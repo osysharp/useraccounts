@@ -1,5 +1,12 @@
 # Osysharp.UserAccounts — changes
 
+## 2.4.0
+- An address change somebody asks for another account (`AskAddressFor`) decides whether the account's address was ever
+  proven from what is stored, whoever its run reads as. Before, it read the account's `EmailVerifiedAt`, which
+  Osysharp.Identity 0.12.0 hides from readers who may not see another account's activity; while the run reads as the
+  system the answer was right, and it now stays right if the run is ever given an actor of its own. Nothing an app
+  writes changes.
+
 ## 2.2.1
 - Adding a passkey on the account page always says how it ended. When nothing was kept — the passkey prompt was closed or
   timed out, the browser could not make one, or the app refused it — the page says "No passkey was added." and why, and

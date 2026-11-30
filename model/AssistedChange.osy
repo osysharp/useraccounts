@@ -185,7 +185,13 @@ public workflow AssistedAddressChange {
   state Moving {
     enter {
       // A change the new address must prove vouches for nothing: an unproven address is replaced, a proven one waits.
-      if (this.Item.MustProve && this.Item.Account.EmailVerifiedAt == null) {
+      // SECURITY-INVARIANT(accounts-an-asked-change-decides-on-the-stored-proof): "unproven" is the STORED fact, read by
+      // `AddressIsProven` (`allow read via` on `User`) — never `Account.EmailVerifiedAt` read here. The run reads as the
+      // system today, which sees the stored value; named an actor (`RunsAs`), it would read Osysharp.Identity's activity
+      // mask, take a proven address's null for "never proven", and REPLACE that account's sign-in address at once instead
+      // of asking the new one to confirm. Guarded by tests/assisted-change.test.osy
+      // (an_asked_change_reads_the_stored_proof_whoever_reads_the_account).
+      if (this.Item.MustProve && !AddressIsProven(this.Item.Account)) {
         ReplaceAnUnprovenAddress(this.Item);
         goto Moved;
       }

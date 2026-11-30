@@ -73,6 +73,10 @@ public entity User : Principal {
     // A presence asks the signed-in account's own password and authenticator code: these two read its own row, past the
     // masks, and answer only whether it fits (SECURITY-INVARIANT presence-proof-is-single-use-and-bound-to-its-act).
     allow read via PresencePasswordFits, PresenceCodeStep;
+    // An asked address change decides on whether the account's address is proven, whoever its run reads as: this one
+    // reads the stored `EmailVerifiedAt` past Osysharp.Identity's activity mask and answers a bool
+    // (SECURITY-INVARIANT accounts-an-asked-change-decides-on-the-stored-proof, AssistedChange.osy).
+    allow read via AddressIsProven;
     deny update SecondFactorOnAt when !IsAuthenticator && !ResetsSecondFactor;
     // SECURITY-INVARIANT(accounts-phone-is-proven-by-a-code): a phone number is written by the sign-in flow alone — a number
     // for texts after a code texted to it came back, so no account can claim a number it does not hold, and with it the
@@ -434,6 +438,13 @@ bool PresencePasswordFits(string password) {
   if (account.PasswordHash == null) { Security.VerifyPassword(password); return false; }
   return Security.VerifyPassword(password, account.PasswordHash);
 }
+
+/// Has `account` proven its address — as STORED, whoever asks? `EmailVerifiedAt` reads as null to a reader
+/// Osysharp.Identity does not let read another account's activity, and a decision on that null would take a proven
+/// address for an unproven one. Named in `User`'s `allow read via`, so its own read is the stored value; it answers a bool
+/// and never the row, and only the kit's own code calls it (`AssistedAddressChange`).
+[SuppressWarning("security-read-via-asks-about-one-row")]   // one account's fact, for the kit's own decision on that account
+bool AddressIsProven(User account) { return account.EmailVerifiedAt != null; }
 
 /// The signed-in account, or null.
 public User? Me() {

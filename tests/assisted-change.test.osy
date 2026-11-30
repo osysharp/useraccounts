@@ -100,3 +100,22 @@ void a_desk_change_to_an_address_another_account_uses_is_refused() {
     Assert.Throws(() => ChangeAddressFor(User.Single(u => u.Email == "bo@desk.test"), "lead@desk.test", "ID checked at the desk"));
   }
 }
+
+/// SECURITY-INVARIANT(accounts-an-asked-change-decides-on-the-stored-proof): the run of an asked change (`AskAddressFor`)
+/// replaces an address at once only when it was NEVER proven. Bo reads Lead's `EmailVerifiedAt` as null (Osysharp.Identity's
+/// activity mask), so a run that read it as Bo — or as any actor that does not read the activity — would take Lead's proven
+/// address for an unproven one. The run asks `AddressIsProven`, which answers what is stored whoever asks.
+[TestFixture(AssistedDesk)]
+void AssistedDeskWithANewcomer() {
+  new User { Email = "fresh@desk.test", DisplayName = "Fresh", PasswordHash = Security.HashPassword("correct-horse-4") };
+}
+
+[Test(AssistedDeskWithANewcomer)]
+void an_asked_change_reads_the_stored_proof_whoever_reads_the_account() {
+  runas (Bo) {
+    var lead = User.Single(u => u.Email == "lead@desk.test");
+    Assert.Null(lead.EmailVerifiedAt);
+    Assert.True(AddressIsProven(lead));
+    Assert.False(AddressIsProven(User.Single(u => u.Email == "fresh@desk.test")));
+  }
+}
