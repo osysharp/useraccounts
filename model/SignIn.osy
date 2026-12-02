@@ -598,7 +598,7 @@ public string RequestVerification(string email) {
 /// Whether the mail carrier reported that mail to `email` in the last few days (a verification's lifetime) could not be
 /// delivered — "" when it did not, else the sentence to show ("Mail to ann@x.com bounced (…)."). What the address step
 /// and an operator's list of unproven addresses ask, so nobody waits for a code that will never come. It needs the
-/// carrier's reports (Osysharp.Mail.Resend's `ResendDeliveryReported`); without them it answers "".
+/// carrier's reports (Osysharp.Mail.Resend's `ResendSender.DeliveryReported`); without them it answers "".
 ///
 /// It says something about an ADDRESS, never about an account: a sign-up mails any address it is given (a code, or
 /// "you already have an account"), so whether mail to an address bounces is no clue to who has an account here.
