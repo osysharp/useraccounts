@@ -1,0 +1,6 @@
+namespace Osysharp.UserAccounts;
+
+[Composable]
+public component AccountScreen() {
+  render { AccountsFrame("Your account", sub: "How you sign in.") { AccountSettings(); } }
+}

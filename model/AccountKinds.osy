@@ -1,0 +1,18 @@
+namespace Osysharp.UserAccounts;
+
+/// What kind of account sign-up makes. An app whose people are its own type derives from `User` and says so here:
+///
+///     public class DeskAccounts : AccountKinds {
+///       public override User New(string email, string name) {
+///         return new Agent { Email = email, Name = name, Team = Team.Support, OnShift = true };
+///       }
+///     }
+///     app.Accounts = new AccountsSetup { …, Kinds = new DeskAccounts() };
+///
+/// `email` is already normalised and checked; the row must carry it (it is how the account signs in, and a row is
+/// complete from the moment it is made). The kit then sets everything else sign-in rests on — the password's hash, the
+/// display name — so an override sets only what is the app's own.
+public class AccountKinds {
+  /// A new account for `email`, for a person who gave `name` (their own words, trimmed; empty when they gave none).
+  public virtual User New(string email, string name) { return new User { Email = email }; }
+}

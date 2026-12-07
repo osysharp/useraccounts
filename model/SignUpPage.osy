@@ -1,0 +1,4 @@
+namespace Osysharp.UserAccounts;
+
+[Route("/sign-up")] [Title("Create an account")] [AllowAnonymous] [Render(CSR)]
+public component SignUpPage() { render { SignUpScreen(); } }

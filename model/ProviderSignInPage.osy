@@ -1,0 +1,4 @@
+namespace Osysharp.UserAccounts;
+
+[Route("/oauth/sign-in")] [Title("Signing in")] [AllowAnonymous] [Render(CSR)]
+public component ProviderSignInPage() { render { ProviderSignInScreen(); } }

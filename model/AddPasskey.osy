@@ -1,0 +1,61 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Mail;
+
+/// Add a passkey to the account `email` names — in two halves, as a browser needs. First (no `addToken`), proof that it
+/// is the account's owner — a passkey it already has (`passkeyToken` + `passkeyResponse`, a confirmation
+/// `StartPasskeySignIn` began), or the password and, with two-step sign-in on, a current `code`, or the `enrolment` token
+/// of a sign-in that answered `User.MustEnrol` — answers the token and the options for `Passkey.Create`. Then the same call
+/// with `addToken` and the browser's answer in `addResponse` keeps the passkey, under `name`, and tells the owner by mail;
+/// for an enrolment it also answers the ticket, since the passkey IS the second step that sign-in was waiting for.
+/// Throws the sentence to show.
+[AuthMethod]
+public PasskeyAdding AddPasskey(string email, string password = "", string code = "", string passkeyToken = "",
+                                string passkeyResponse = "", string enrolment = "", string addToken = "",
+                                string addResponse = "", string name = "") {
+  var now = DateTime.UtcNow;
+  if (addToken == "") {
+    var owner = enrolment != "" ? User.Enrolling(enrolment) : User.ProvenPastAFactor(email, password, code, passkeyToken, passkeyResponse);
+    if (PasskeyCredential.Count(p => p.Account == owner) >= PasskeyCredential.MostPerAccount()) {
+      throw new ValidationException($"An account may have {PasskeyCredential.MostPerAccount()} passkeys — remove one you no longer use first.");
+    }
+    var token = Security.RandomId(32);
+    new PasskeyCeremony { TokenHash = Accounts.TokenHash(token), Account = owner, ForAdd = true, ExpiresAt = now + PasskeyCeremony.Lifetime() };
+    // The account's passkeys are excluded, so a device that already holds one is not registered twice.
+    var held = PasskeyCredential.Where(p => p.Account == owner).Select(p => p.CredentialId).ToList();
+    var options = WebAuthn.CreationOptions(token, PasskeyCeremony.Site(), Accounts.AppName(), owner.PasskeyHandle(), owner.Email,
+                                           owner.DisplayName, held);
+    return new PasskeyAdding { Token = token, Options = options };
+  }
+  var ceremony = PasskeyCeremony.FirstOrDefault(c => c.TokenHash == Accounts.TokenHash(addToken));
+  if (ceremony == null || !ceremony.ForAdd || ceremony.UsedAt != null || ceremony.ExpiresAt < now || ceremony.Account == null
+      || !ceremony.Account.IsActive) {
+    throw new ValidationException("Adding that passkey took too long — start again.");
+  }
+  // Spent now, whatever the answer: a ceremony is answered once (SECURITY-INVARIANT accounts-passkey-challenge-single-use-expiring).
+  ceremony.UsedAt = now;
+  UnitOfWork.Commit();
+  var account = ceremony.Account!;
+  var made = JsonSerializer.Deserialize<PasskeyRegistered>(WebAuthn.Register(addResponse, addToken, PasskeyCeremony.Origin(), PasskeyCeremony.Site()));
+  if (PasskeyCredential.Any(p => p.CredentialId == made.CredentialId)) {
+    throw new ValidationException("That passkey is already on an account here.");
+  }
+  var ticket = "";
+  var via = User.NotThroughAProvider();
+  if (enrolment != "") {
+    if (User.Enrolling(enrolment).Id != account.Id) { throw new ValidationException("That sign-in has expired — start again from the sign-in page."); }
+    via = SignInChallenge.WayOfEnrolment(enrolment);
+    SignInChallenge.SpendEnrolment(enrolment);
+  }
+  var label = name.Trim() == "" ? "Passkey" : name.Trim();
+  new PasskeyCredential { Account = account, CredentialId = made.CredentialId, PublicKey = made.PublicKey,
+                          SignCount = made.SignCount, BackedUp = made.BackedUp, Name = label.Length > 80 ? label.Substring(0, 80) : label,
+                          CreatedAt = now };
+  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasskeyAdded(account, label));
+  if (enrolment != "") {
+    // The passkey just made is this sign-in's second step.
+    via.SecondStep = "passkey";
+    ticket = account.AdmitBy(via);
+  }
+  return new PasskeyAdding { Ticket = ticket };
+}

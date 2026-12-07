@@ -131,7 +131,7 @@ bool AddressProofRequired() { return false; }
 
 // The providers the desk signs people in with — what its sign-in page offers as "Continue with …". The secrets' values
 // are never set here: a test reaches the provider sign-in through `TestOAuth.PendingToken`, the seal the callback makes,
-// and states what is OFFERED with `OfferedSignInProviders.Stub`. `Unfinished` is declared before it was set up — no
+// and states what is OFFERED with `Providers.Offered.Stub`. `Unfinished` is declared before it was set up — no
 // client id — which is what the beta's GitHub was (2026-10-13), and it is never offered.
 app.Secrets = [ new Secret("GoogleSecret"), new Secret("GitHubSecret") ];
 app.OAuthClients = [
@@ -197,7 +197,7 @@ component HomePage() {
 
 /// Read one's own hash — which nobody but the sign-in flow may.
 string? MyHash() {
-  var me = Me();
+  var me = Accounts.Me();
   return me == null ? null : me.PasswordHash;
 }
 
@@ -206,7 +206,7 @@ bool AmEmployee() { return Session.CurrentUser is Employee; }
 
 /// Read one's own two-step secret — which nobody but the sign-in flow may, the account itself included.
 string? MyTotpSecret() {
-  var me = Me();
+  var me = Accounts.Me();
   return me == null ? null : me.TotpSecret;
 }
 

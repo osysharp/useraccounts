@@ -1,0 +1,24 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+
+/// One of an account's one-time recovery codes. Only a keyed fingerprint is kept (`Security.Fingerprint`), so the table
+/// — read by an operator, or from a backup — cannot be turned back into codes, nor guessed against offline.
+///
+/// SECURITY-INVARIANT(accounts-recovery-codes-fingerprinted-single-use): a recovery code is stored only as its keyed
+/// fingerprint, works once, and a new set spends the old one; its owner may see how many are left and nothing else.
+/// Guarded by tests/second-factor.test.osy.
+public entity RecoveryCode {
+  [Required] User Account;
+  [Required, MaxLength(64)] string CodeHash;
+  DateTime? UsedAt;
+  security {
+    allow read when IsAuthenticated || IsAuthenticator where Account == user;
+    allow read when IsAuthenticator;
+    allow create, update when IsAuthenticator;
+    // A second factor's reset spends the codes left — it reads which are unspent, never what they were.
+    allow read when ResetsSecondFactor;
+    allow update UsedAt when ResetsSecondFactor;
+    deny read CodeHash when !IsAuthenticator;
+  }
+}

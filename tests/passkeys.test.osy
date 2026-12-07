@@ -24,7 +24,7 @@ principal Eve => User.Single(u => u.Email == "eve@desk.test");
 /// The user handle a passkey of `email`'s account carries.
 string HandleOf(string email) {
   string handle = "";
-  runas (AuthBootstrap) { handle = PasskeyHandle(User.Single(u => u.Email == email)); }
+  runas (AuthBootstrap) { handle = User.Single(u => u.Email == email).PasskeyHandle(); }
   return handle;
 }
 
@@ -33,7 +33,7 @@ void AddKey(string email, string password, string key, string name, string code)
   PasskeyAdding first = new PasskeyAdding();
   runas (AuthBootstrap) { first = AddPasskey(email, password, code); }
   runas (AuthBootstrap) {
-    AddPasskey(email, "", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyOrigin()), name);
+    AddPasskey(email, "", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyCeremony.Origin()), name);
   }
 }
 
@@ -42,7 +42,7 @@ SignInStep SignInWithKey(string key, string handle, long count) {
   SignInStep step = new SignInStep();
   runas (AuthBootstrap) {
     var start = StartPasskeySignIn();
-    step = SignInWithPasskey(start.Token, WebAuthn.TestGet(key, start.Options, PasskeyOrigin(), handle, count, true));
+    step = SignInWithPasskey(start.Token, WebAuthn.TestGet(key, start.Options, PasskeyCeremony.Origin(), handle, count, true));
   }
   return step;
 }
@@ -51,7 +51,7 @@ SignInStep SignInWithKey(string key, string handle, long count) {
 PasskeyStart ConfirmWith(string key, string handle, long count) {
   PasskeyStart start = new PasskeyStart();
   runas (AuthBootstrap) { start = StartPasskeySignIn(); }
-  return new PasskeyStart { Token = start.Token, Options = WebAuthn.TestGet(key, start.Options, PasskeyOrigin(), handle, count, true) };
+  return new PasskeyStart { Token = start.Token, Options = WebAuthn.TestGet(key, start.Options, PasskeyCeremony.Origin(), handle, count, true) };
 }
 
 int PasskeysOf(string email) {
@@ -63,7 +63,7 @@ int PasskeysOf(string email) {
 [Test(PasskeyDesk)]
 void a_passkey_signs_in_with_no_password_and_no_code() {
   // Ada has two-step sign-in on: her password alone answers a code step…
-  var totp = NewSecondFactorSetup("ada@desk.test").Key;
+  var totp = Accounts.NewSecondFactorSetup("ada@desk.test").Key;
   runas (AuthBootstrap) { EnableSecondFactor("ada@desk.test", "correct-horse-1", totp, Totp.Code(totp)); }
   var key = WebAuthn.NewTestKey();
   AddKey("ada@desk.test", "correct-horse-1", key, "MacBook", Totp.Code(totp, DateTime.UtcNow.AddSeconds(30)));
@@ -72,7 +72,7 @@ void a_passkey_signs_in_with_no_password_and_no_code() {
   Assert.NotEqual("", step.Ticket);
   Assert.Equal("", step.Challenge);
   runas (Ada) {
-    var mine = MyPasskeys();
+    var mine = Accounts.MyPasskeys();
     Assert.Equal(1, mine.Passkeys.Count);
     Assert.Equal("MacBook", mine.Passkeys[0].Name);
     Assert.NotNull(mine.Passkeys[0].LastUsedAt);
@@ -88,13 +88,13 @@ void a_passkey_answer_works_once_and_its_ceremony_dies_in_five_minutes() {
   // The same answer, handed in twice: the first signs in, the replay is refused.
   PasskeyStart start = new PasskeyStart();
   runas (AuthBootstrap) { start = StartPasskeySignIn(); }
-  var answer = WebAuthn.TestGet(key, start.Options, PasskeyOrigin(), handle, 1, true);
+  var answer = WebAuthn.TestGet(key, start.Options, PasskeyCeremony.Origin(), handle, 1, true);
   runas (AuthBootstrap) { Assert.NotEqual("", SignInWithPasskey(start.Token, answer).Ticket); }
   runas (AuthBootstrap) { Assert.Contains("has expired", Assert.Throws<ValidationException>(() => SignInWithPasskey(start.Token, answer)).Message); }
   // A ceremony nobody answered for five minutes is dead.
   PasskeyStart late = new PasskeyStart();
   runas (AuthBootstrap) { late = StartPasskeySignIn(); }
-  var lateAnswer = WebAuthn.TestGet(key, late.Options, PasskeyOrigin(), handle, 2, true);
+  var lateAnswer = WebAuthn.TestGet(key, late.Options, PasskeyCeremony.Origin(), handle, 2, true);
   TestClock.Advance(TimeSpan.FromMinutes(6));
   runas (AuthBootstrap) { Assert.Contains("has expired", Assert.Throws<ValidationException>(() => SignInWithPasskey(late.Token, lateAnswer)).Message); }
   // An answer for one ceremony is not an answer for another: the challenge it signed is the first one's.
@@ -105,7 +105,7 @@ void a_passkey_answer_works_once_and_its_ceremony_dies_in_five_minutes() {
   var forAdd = ConfirmWith(key, handle, 3);
   PasskeyAdding adding = new PasskeyAdding();
   runas (AuthBootstrap) { adding = AddPasskey("ada@desk.test", "", "", forAdd.Token, forAdd.Options); }
-  var forged = WebAuthn.TestGet(key, WebAuthn.RequestOptions(adding.Token, PasskeySite(), []), PasskeyOrigin(), handle, 9, true);
+  var forged = WebAuthn.TestGet(key, WebAuthn.RequestOptions(adding.Token, new Uri(App.BaseUrl).Host, []), PasskeyCeremony.Origin(), handle, 9, true);
   runas (AuthBootstrap) { Assert.Contains("has expired", Assert.Throws<ValidationException>(() => SignInWithPasskey(adding.Token, forged)).Message); }
 }
 
@@ -122,7 +122,7 @@ void a_passkey_used_on_another_site_or_without_the_device_checking_who_held_it_i
   // A device that did not check the person (no PIN, no fingerprint) is one anybody holding it could use.
   runas (AuthBootstrap) {
     var start = StartPasskeySignIn();
-    Assert.Contains("did not check it was you", Assert.Throws<ValidationException>(() => SignInWithPasskey(start.Token, WebAuthn.TestGet(key, start.Options, PasskeyOrigin(), handle, 1, false))).Message);
+    Assert.Contains("did not check it was you", Assert.Throws<ValidationException>(() => SignInWithPasskey(start.Token, WebAuthn.TestGet(key, start.Options, PasskeyCeremony.Origin(), handle, 1, false))).Message);
   }
   // …and adding one made on another site is refused as well.
   PasskeyAdding first = new PasskeyAdding();
@@ -143,7 +143,7 @@ void a_counter_that_does_not_move_forward_is_refused() {
   // A copy of the key, used after the original moved on, answers an older counter.
   runas (AuthBootstrap) {
     var start = StartPasskeySignIn();
-    Assert.Contains("did not move forward", Assert.Throws<ValidationException>(() => SignInWithPasskey(start.Token, WebAuthn.TestGet(key, start.Options, PasskeyOrigin(), handle, 3, true))).Message);
+    Assert.Contains("did not move forward", Assert.Throws<ValidationException>(() => SignInWithPasskey(start.Token, WebAuthn.TestGet(key, start.Options, PasskeyCeremony.Origin(), handle, 3, true))).Message);
   }
   Assert.NotEqual("", SignInWithKey(key, handle, 6).Ticket);
 }
@@ -157,19 +157,19 @@ void a_passkey_belongs_to_one_account() {
   runas (AuthBootstrap) { first = AddPasskey("eve@desk.test", "battery-staple-2"); }
   runas (AuthBootstrap) {
     Assert.Contains("already on an account here", Assert.Throws<ValidationException>(() => AddPasskey("eve@desk.test", "", "", "", "", "", first.Token,
-                                   WebAuthn.TestCreate(key, first.Options, PasskeyOrigin()), "Phone")).Message);
+                                   WebAuthn.TestCreate(key, first.Options, PasskeyCeremony.Origin()), "Phone")).Message);
   }
   Assert.Equal(0, PasskeysOf("eve@desk.test"));
   // …an answer naming another account's handle is refused…
   runas (AuthBootstrap) {
     var start = StartPasskeySignIn();
-    Assert.Contains("belongs to another account", Assert.Throws<ValidationException>(() => SignInWithPasskey(start.Token, WebAuthn.TestGet(key, start.Options, PasskeyOrigin(), HandleOf("eve@desk.test"), 1, true))).Message);
+    Assert.Contains("belongs to another account", Assert.Throws<ValidationException>(() => SignInWithPasskey(start.Token, WebAuthn.TestGet(key, start.Options, PasskeyCeremony.Origin(), HandleOf("eve@desk.test"), 1, true))).Message);
   }
   // …it cannot confirm a change to another account…
   var proof = ConfirmWith(key, HandleOf("ada@desk.test"), 2);
   runas (AuthBootstrap) { Assert.Contains("not one of this account's", Assert.Throws<ValidationException>(() => AddPasskey("eve@desk.test", "", "", proof.Token, proof.Options)).Message); }
   // …and nobody but the sign-in flow reads another's passkeys or moves one.
-  runas (Eve) { Assert.Equal(0, MyPasskeys().Passkeys.Count); }
+  runas (Eve) { Assert.Equal(0, Accounts.MyPasskeys().Passkeys.Count); }
   runas (Ada) { Assert.Denied(() => MovePasskey("ada@desk.test", "eve@desk.test")); }
   runas (Ada) { Assert.Denied(() => SwapPasskeyKey("ada@desk.test", "pQECAyYgASFYIA")); }
 }
@@ -177,7 +177,7 @@ void a_passkey_belongs_to_one_account() {
 [Test(PasskeyDesk)]
 void adding_a_passkey_needs_proof_and_a_code_when_two_step_is_on() {
   runas (AuthBootstrap) { Assert.Contains("not your current password", Assert.Throws<ValidationException>(() => AddPasskey("ada@desk.test", "wrong-guess")).Message); }
-  var totp = NewSecondFactorSetup("ada@desk.test").Key;
+  var totp = Accounts.NewSecondFactorSetup("ada@desk.test").Key;
   runas (AuthBootstrap) { EnableSecondFactor("ada@desk.test", "correct-horse-1", totp, Totp.Code(totp)); }
   // The password alone is not enough once a second step guards the account.
   runas (AuthBootstrap) { Assert.Contains("code is not right", Assert.Throws<ValidationException>(() => AddPasskey("ada@desk.test", "correct-horse-1")).Message); }
@@ -190,13 +190,13 @@ void adding_a_passkey_needs_proof_and_a_code_when_two_step_is_on() {
 [Test(PasskeyDesk)]
 void an_add_with_an_unconfirmed_address_and_two_step_on_keeps_the_passkey_and_lists_it() {
   runas (AuthBootstrap) { User.Single(u => u.Email == "ada@desk.test").EmailVerifiedAt = null; }
-  var totp = NewSecondFactorSetup("ada@desk.test").Key;
+  var totp = Accounts.NewSecondFactorSetup("ada@desk.test").Key;
   runas (AuthBootstrap) { EnableSecondFactor("ada@desk.test", "correct-horse-1", totp, Totp.Code(totp)); }
   AddKey("ada@desk.test", "correct-horse-1", WebAuthn.NewTestKey(), "MacBook", Totp.Code(totp, DateTime.UtcNow.AddSeconds(30)));
   Assert.Equal(1, PasskeysOf("ada@desk.test"));
   Assert.Equal(0, PasskeysOf("eve@desk.test"));
   runas (Ada) {
-    var mine = MyPasskeys().Passkeys;
+    var mine = Accounts.MyPasskeys().Passkeys;
     Assert.Equal(1, mine.Count);
     Assert.Equal("MacBook", mine[0].Name);
   }
@@ -222,7 +222,7 @@ void the_last_way_in_is_never_removed() {
   PasskeyAdding first = new PasskeyAdding();
   runas (AuthBootstrap) { first = AddPasskey("ada@desk.test", "", "", forAdd.Token, forAdd.Options); }
   runas (AuthBootstrap) {
-    AddPasskey("ada@desk.test", "", "", "", "", "", first.Token, WebAuthn.TestCreate(spare, first.Options, PasskeyOrigin()), "Spare key");
+    AddPasskey("ada@desk.test", "", "", "", "", "", first.Token, WebAuthn.TestCreate(spare, first.Options, PasskeyCeremony.Origin()), "Spare key");
   }
   var last = ConfirmWith(spare, handle, 1);
   runas (AuthBootstrap) { RemovePasskey("ada@desk.test", WebAuthn.TestCredentialId(phone), "", "", last.Token, last.Options); }
@@ -244,14 +244,14 @@ void with_password_sign_in_off_no_password_signs_in_until_the_reset_link_sets_on
     Assert.Null(User.Single(u => u.Email == "ada@desk.test").PasswordHash);
     Assert.Equal(1, MailsTo("ada@desk.test", "Password sign-in is off"));
   }
-  runas (Ada) { Assert.True(MyPasskeys().PasswordOff); }
+  runas (Ada) { Assert.True(Accounts.MyPasskeys().PasswordOff); }
   // Every device lost: the mailed link sets a password, and password sign-in is on again.
   runas (AuthBootstrap) { RequestPasswordReset("ada@desk.test"); }
   string token = "";
   runas (AuthBootstrap) { token = TokenIn("ada@desk.test", "/reset-password/"); }
   runas (AuthBootstrap) { ResetPassword(token, "a-new-horse-77"); }
   runas (AuthBootstrap) { Assert.NotEqual("", SignIn("ada@desk.test", "a-new-horse-77").Ticket); }
-  runas (Ada) { Assert.False(MyPasskeys().PasswordOff); }
+  runas (Ada) { Assert.False(Accounts.MyPasskeys().PasswordOff); }
 }
 
 [Test(PasskeyDesk)]
@@ -292,7 +292,7 @@ void an_account_that_must_use_two_step_sign_in_may_set_up_a_passkey_instead() {
   runas (AuthBootstrap) { first = AddPasskey("", "", "", "", "", step.Enrolment); }
   PasskeyAdding done = new PasskeyAdding();
   runas (AuthBootstrap) {
-    done = AddPasskey("", "", "", "", "", step.Enrolment, first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyOrigin()), "Laptop");
+    done = AddPasskey("", "", "", "", "", step.Enrolment, first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyCeremony.Origin()), "Laptop");
   }
   Assert.NotEqual("", done.Ticket);
   // From now on the passkey signs the admin in — both steps at once.

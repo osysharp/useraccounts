@@ -1,0 +1,30 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+
+/// A wrong code, kept for a quarter of an hour. Ten on one account in that time and no code is checked for it — a right
+/// one included — until they age out: six digits is a million guesses, and this makes them a year's work.
+///
+/// SECURITY-INVARIANT(accounts-code-attempts-are-rate-limited): a code is checked against an account only while it has
+/// fewer than ten misses in the last fifteen minutes, and a sign-in challenge dies at its fifth — so neither a new
+/// challenge per guess nor a guess per challenge escapes the limit. Guarded by tests/second-factor.test.osy.
+public entity SecondFactorMiss {
+  [Required] User Account;
+  [Required] DateTime At;
+  security {
+    allow read, create when IsAuthenticator;
+    // A presence (`PresenceProof.Issue`) runs as the signed-in account: it asks its own lockout and counts its own misses.
+    allow read, create when IsAuthenticated where Account == user;
+    // Only the code checks write a miss: `Record`, which every code check calls (the sign-in flow's, a step-up's, a
+    // change that asks a code), and `PresenceProof.Issue`'s own. A session on the account writing one of its own would lock the
+    // account's second step for a quarter of an hour.
+    deny create when !IsAuthenticator except via PresenceProof.Issue, Record;
+  }
+
+  /// Who counts a wrong code against an account: the sign-in flow, and a signed-in account's own code checks (a step-up, a
+  /// change that asks its code), for its own account alone (`SecondFactorMiss`'s grant).
+  public policy RecordsMisses => IsAuthenticator || IsAuthenticated;
+
+  [Server, Authorize(RecordsMisses)]
+  internal static void Record(User account) { new SecondFactorMiss { Account = account, At = DateTime.UtcNow }; }
+}

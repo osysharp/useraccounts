@@ -1,0 +1,19 @@
+namespace Osysharp.UserAccounts;
+
+/// Accounts an app's own door — an application form, a beta's front door — has started and not finished. By default
+/// none. An app whose door takes more than one visit (a code texted to a phone, say) derives and says which:
+///
+///     public class ApplicationsInProgress : OwnDoorPolicy {
+///       public override bool Unfinished(User account) {
+///         return Application.Any(a => a.Account == account && a.Status == ApplicationStatus.Confirming);
+///       }
+///     }
+///     app.Accounts = new AccountsSetup { …, OwnDoor = new ApplicationsInProgress() };
+///
+/// A provider sign-in for such an account answers `SignInStep.OwnDoor` and no ticket, so the provider page shows the
+/// app's own door again (`ProviderSignIn(ownDoor: true)`) and the person picks up where they left off. Asked as the
+/// sign-in flow, so it may read what only that flow may.
+public class OwnDoorPolicy {
+  /// Has the app's own door started `account` and not finished it?
+  public virtual bool Unfinished(User account) { return false; }
+}

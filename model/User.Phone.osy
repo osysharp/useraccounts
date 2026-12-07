@@ -1,0 +1,91 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+using Osysharp.Mail;
+using Osysharp.Sms;
+
+partial entity User {
+  // The account's phone: proving a number, and who holds one for texts.
+
+  /// Text `account` a code that proves `phone`, and answer the number as the kit keeps it (E.164) — for an app's own door:
+  /// an `[AuthMethod]` that has established who this is in its own way (a provider's sealed sign-in, an application it is
+  /// completing) and must prove a number for that account, where `ProvePhone` would ask for a password the account may not
+  /// have. Texted within the same limits as every code (`User.TextCode`). Throws the sentence to show for a number
+  /// with no country code. A number other accounts have proven too is fine — one phone may serve several accounts.
+  public string TextPhoneCode(string phone) {
+    var number = KeptNumber(phone);
+    this.TextCode(CodePurpose.ProvePhone, number);
+    return number;
+  }
+
+  /// Record `phone` as `account`'s number for texts, proven by the `code` that `User.TextPhoneCode` (or `ProvePhone`) texted to it — the other half
+  /// of an app's own door. A wrong or spent code is a wrong try against the account, kept, and the sentence thrown; a right
+  /// one records the number and tells the account's address. Only a code texted for THIS account proves it: a code texted
+  /// to the same number for another account is not one of this account's codes.
+  public void ProvePhoneCode(string phone, string code) {
+    this.RefuseWhileTheNumberIsTheStep();
+    var number = KeptNumber(phone);
+    var match = OneTimeCode.Matching(this.LiveCodesOf(CodePurpose.ProvePhone, number), code);
+    if (match == null) {
+      UnitOfWork.Commit();   // the miss is kept: the throw below would discard it
+      throw new ValidationException(OneTimeCode.WrongCode());
+    }
+    this.Phone = number;
+    this.PhoneVerifiedAt = DateTime.UtcNow;
+    SendRendered(this.Email, App.Setting<AccountsSetup>().Mails.PhoneChanged(this, number, true));
+  }
+
+  /// Throws the sentence to show when `account`'s number is its texted second step: that number is a factor, and moves only
+  /// once the step is off — which asks for a code texted to it (SECURITY-INVARIANT accounts-a-factor-is-added-only-past-a-factor).
+  internal void RefuseWhileTheNumberIsTheStep() {
+    if (this.SmsSecondStep) { throw new ValidationException("Turn off text-message sign-in codes first — this number is your second step."); }
+  }
+
+  /// `phone` as the kit keeps it (E.164), for a number of either purpose, when the app keeps numbers — or the sentence to
+  /// show, thrown.
+  ///
+  /// ⚑ A NUMBER MAY BE PROVEN BY SEVERAL ACCOUNTS — people may keep more than one. Each proves
+  ///   it with a code texted for that account alone (`User.LiveCodesOf` reads only the account's own codes), so proving it for
+  ///   one account says nothing about another, and its second step and contact use are each account's own. Where a number
+  ///   IDENTIFIES an account — signing in by text — a shared one identifies nobody (`SignInWithPhone`).
+  internal static string KeptNumber(string phone) {
+    if (!Accounts.PhonesOffered()) { throw new ValidationException($"{Accounts.AppName()} does not keep phone numbers."); }
+    var number = PhoneNumber.Normalised(phone);
+    if (number == "") {
+      throw new ValidationException("Write the number with a + and its country code — +46 70 123 45 67, not 070 123 45 67.");
+    }
+    return number;
+  }
+
+  /// Where `account` may be texted: its number when that is a number for texts whose code came back — else "". The ONE
+  /// answer to "may this account be texted, and where": every text the kit sends an account (a sign-in code, a texted
+  /// second step, "use your password") takes its number from here, and an app texting its people (an alert to staff)
+  /// should too. A number for calls answers "".
+  ///
+  /// SECURITY-INVARIANT(accounts-only-a-confirmed-number-for-texts-is-texted): nothing is texted to an account's number
+  /// unless it is a number for texts whose code came back. Every reader that texts an account goes through this, and
+  /// `User.TextCode` refuses any code but the confirming one to a number this does not answer. The confirming code is the one
+  /// text an unconfirmed number gets — only when its own account asks to use it for texts, within `User.TextCode`'s limits.
+  /// Guarded by tests/sms.test.osy (a_texts_number_is_used_only_after_its_code_is_confirmed — red with this check removed).
+  public string NumberToText() {
+    if (this.Phone == null || this.PhoneVerifiedAt == null) { return ""; }
+    return this.Phone;
+  }
+
+  /// The accounts a texted code to `number` could sign in: active, the number theirs for texts (`User.NumberToText`), and not one
+  /// whose second step is this very phone (one phone is one factor). A number for calls signs nobody in.
+  [SuppressWarning("cost-unbounded-read")]   // the accounts behind one phone number — a handful at most
+  internal static List<User> SignInHoldersOf(string number) {
+    if (number == "") { return new List<User>(); }
+    return User.Where(u => u.Phone == number && u.IsActive).ToList()
+      .Where(u => u.NumberToText() == number && !u.TextedSecondStep()).ToList();
+  }
+
+  /// An account behind `number` whose second step is that phone, or null.
+  [SuppressWarning("cost-unbounded-read")]   // the accounts behind one phone number — a handful at most
+  internal static User? SecondStepHolderOf(string number) {
+    if (number == "") { return null; }
+    return User.Where(u => u.Phone == number && u.IsActive).ToList()
+      .Where(u => u.NumberToText() == number && u.TextedSecondStep()).FirstOrDefault();
+  }
+}

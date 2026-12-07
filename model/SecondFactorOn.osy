@@ -1,0 +1,8 @@
+namespace Osysharp.UserAccounts;
+
+/// Two-step sign-in is on: a ticket (the password and a code were both given), and the recovery codes — shown once,
+/// never again, since only their fingerprints are kept.
+public class SecondFactorOn {
+  public string Ticket = "";
+  public List<string> RecoveryCodes = [];
+}

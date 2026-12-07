@@ -1,0 +1,8 @@
+namespace Osysharp.UserAccounts;
+
+/// What a passkey ceremony starts with: the challenge `Token` to hand back with the answer, and the `Options` for the
+/// browser (`Passkey.Get(start.Options)`).
+public class PasskeyStart {
+  public string Token = "";
+  public string Options = "";
+}

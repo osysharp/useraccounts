@@ -1,0 +1,21 @@
+namespace Osysharp.UserAccounts;
+
+// ⚠ Appended, never inserted.
+public enum CodePurpose {
+  /// Confirms an address — the account's own, or one it is moving to. Travels with an `EmailCheck`'s link.
+  ProveAddress,
+  /// Confirms a phone number the account added.
+  ProvePhone,
+  /// Signs in with a proven number, in place of the password.
+  SignIn,
+  /// The second step of a sign-in, for an account that chose a texted code as it.
+  SecondStep,
+  /// Turns the texted second step off — a password alone must not remove a second step.
+  SecondStepOff,
+  /// Proves, now, that the signed-in person controls the account's address before they make a request about their
+  /// personal data (`StepUp.Start`) — a session left open on a shared computer cannot make one.
+  PrivacyRequest,
+  /// Confirms an address at an app's own door that asks for nothing to sign in with — a waitlist, an application form
+  /// (`OneTimeCode.MailDoorCode`, `User.ProveDoorCode`). Mailed alone, with no link: the door it finishes is the page that asked.
+  DoorCode,
+}

@@ -1,0 +1,14 @@
+namespace Osysharp.UserAccounts;
+
+/// Start a passkey sign-in — or a confirmation that it is you, before a change (the same ceremony; what the answer is
+/// handed to decides which). Answers the challenge token and the options for `Passkey.Get`: they ask for any passkey
+/// this browser holds for the app, so nobody types an address, and nothing about any account is in them.
+[AuthMethod]
+public PasskeyStart StartPasskeySignIn() {
+  var token = Security.RandomId(32);
+  var now = DateTime.UtcNow;
+  // The table holds only live ceremonies and recent ones: a few of the long-expired go each time one starts.
+  foreach (var old in PasskeyCeremony.Where(c => c.ExpiresAt < now - TimeSpan.FromDays(1)).Take(20).ToList()) { old.Delete(); }
+  new PasskeyCeremony { TokenHash = Accounts.TokenHash(token), ExpiresAt = now + PasskeyCeremony.Lifetime() };
+  return new PasskeyStart { Token = token, Options = WebAuthn.RequestOptions(token, PasskeyCeremony.Site(), []) };
+}

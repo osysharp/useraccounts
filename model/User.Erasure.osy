@@ -1,0 +1,73 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+using Osysharp.Mail;
+using Osysharp.Sms;
+
+partial entity User {
+  // Erasing an account: its address forgotten, its ways in cleared, the mail to it dropped.
+
+  /// The address an erased account is left with: unique (the column is), and on a domain that cannot receive mail.
+  internal static string ErasedAddress(Principal account) { return $"erased-{account.Id}@erased.invalid"; }
+
+  /// An erased account's address goes — one of the three ways an account's address changes (`User`'s
+  /// `deny update Email except via …`). Called by `User.Erase` alone.
+  [Server, Authorize(IsAuthenticator)]
+  public void ForgetAddress() { this.Email = ErasedAddress(this); }
+
+  /// An erased account's last used authenticator step goes with its key — one of the ways the step changes (`User`'s
+  /// `deny update TotpLastStep … except via …`). Called by `User.Erase` alone.
+  [Server, Authorize(IsAuthenticator)]
+  public void ForgetSecondFactorStep() { this.TotpLastStep = -1; }
+
+  /// Erase `account`: every way in, every way to reach it, and every record of how it signed in. Written as the run that
+  /// erases — a workflow body, as the system — so call it from one: in a request the kit's own rules refuse it, as they
+  /// refuse every other write to an account's address and credentials.
+  ///
+  /// SECURITY-INVARIANT(accounts-an-erased-account-has-no-way-in): after `User.Erase` the account is inactive, has no
+  /// password, no passkey, no second factor, no phone, no linked provider and no role, every session it had is ended, and no reset
+  /// link, address link or code issued to it still works. Guarded by tests/erasure.test.osy.
+  [SuppressWarning("cost-unbounded-read")]   // one person's links, codes and mail — an erasure reaches every one
+  public void Erase() {
+    var address = this.Email;
+    Security.EndOtherSessions(this.Id);
+    foreach (var provider in Security.OAuthLinkedProviders(this.Id)) { Security.UnlinkOAuth(this.Id, provider); }
+    foreach (var r in PasswordReset.Where(r => r.Account == this).ToList()) { r.Delete(); }
+    foreach (var c in OneTimeCode.Where(c => c.Account == this).ToList()) { c.Delete(); }
+    foreach (var c in EmailCheck.Where(c => c.Account == this).ToList()) { c.Delete(); }
+    foreach (var c in SignInChallenge.Where(c => c.Account == this).ToList()) { c.Delete(); }
+    foreach (var c in RecoveryCode.Where(c => c.Account == this).ToList()) { c.Delete(); }
+    foreach (var m in SecondFactorMiss.Where(m => m.Account == this).ToList()) { m.Delete(); }
+    foreach (var p in PasskeyCredential.Where(p => p.Account == this).ToList()) { p.Delete(); }
+    foreach (var c in PasskeyCeremony.Where(c => c.Account == this).ToList()) { c.Delete(); }
+    foreach (var s in StepUp.Where(s => s.Account == this).ToList()) { s.Destination = ""; }
+    foreach (var c in AddressChangeRequest.Where(c => c.Account == this).ToList()) {
+      c.OldAddress = "";
+      c.NewAddress = "erased";
+      c.Reason = "(erased at the person's request)";
+    }
+    // A managed account's record names the person it was made for, and who looks after them: the name goes with the
+    // person, and an erased guardian looks after nobody.
+    foreach (var m in ManagedAccountRequest.Where(m => m.Account == this).ToList()) { m.Name = "(erased)"; }
+    foreach (var m in ManagedAccountRequest.Where(m => m.Guardian == this).ToList()) { m.Guardian = null; }
+    foreach (var m in ManagedAccountAddress.Where(m => m.Account == this).ToList()) { m.Address = "erased"; }
+    foreach (var g in RoleGrant.Where(g => g.Member == this).ToList()) { g.Delete(); }
+    foreach (var g in RoleGivenAtSignup.Where(g => g.Member == this).ToList()) { g.Delete(); }
+    EraseMailTo(address);
+    this.ForgetAddress();
+    this.DisplayName = "";
+    this.IsActive = false;
+    this.ExternalId = null;
+    this.PasswordHash = null;
+    this.PasswordChangedAt = null;
+    this.TotpSecret = null;
+    this.ForgetSecondFactorStep();
+    this.SecondFactorOnAt = null;
+    this.Phone = null;
+    this.PhoneVerifiedAt = null;
+    this.SmsSecondStep = false;
+    this.PasswordSignInOff = false;
+    this.ApiKeyHash = null;
+    this.ApiKeyHash2 = null;
+  }
+}

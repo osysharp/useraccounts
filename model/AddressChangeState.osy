@@ -1,0 +1,31 @@
+namespace Osysharp.UserAccounts;
+
+// An address change somebody who looks after the app's people makes for a person — the desk helping somebody whose old
+// address is gone. The desk answers for the business and can see who is in front of it (an ID, a contract), so its
+// change applies at once; both addresses are told, and neither has to confirm anything.
+//
+// ⚑ THE DESK'S CHANGE APPLIES AT ONCE, AND IS NEVER SILENT. The person cannot open a link at an address they lost, and
+//   the desk answers for the business — so the account moves when the desk makes the change, with the REASON the desk
+//   gives ("ID checked at the desk") recorded beside who made it and when. Both addresses are told — the old one that
+//   the account moved, the new one that it is theirs now — and neither mail asks for anything to be clicked.
+// ⚑ THE PERSON'S OWN CHANGE IS UNCHANGED: `ChangeEmail` still mails a link to the new address and moves nothing until
+//   it is opened (an address is where a password is reset to, and a stranger with the password must not move it).
+// ⚑ WHO MAY MAKE ONE IS THE APP'S TO SAY — `ChangesAccountsFor`, nobody until the app answers it
+//   (`policy ChangesAccountsFor => IsDesk;`) — and a change is made only by `AddressChangeRequest.ChangeAddressFor`, which checks the address
+//   and the reason first (`deny create except via ChangeAddressFor`). The address itself is written by
+//   the change's run, never by the desk's own context (Osysharp.Identity's `deny update Email when !IsAuthenticator`).
+// ⚑ A CHANGE THE NEW ADDRESS MUST PROVE (`AddressChangeRequest.AskAddressFor`) is the other kind: somebody who looks after the people moves an
+//   account WITHOUT vouching for the new address — an operator console, where nobody stands at a desk. Its run trusts the
+//   new address no more than the person's own change would: an account whose address was never proven gets the new one in
+//   its place, still unproven, and a fresh proof mailed to it (every link and code to the old one spent, every session
+//   ended); an account whose address IS proven keeps signing in with it, the new one is mailed a confirmation, and the old
+//   one is told who asked and gets the link that calls it off — exactly the person's own `ChangeEmail`, named.
+
+/// Where a desk's address change stands — tracked by `AssistedAddressChange`. ⚠ Appended, never inserted.
+public enum AddressChangeState {
+  [Label("Moving the account")] Moving,
+  [Label("Moved")] Moved,
+  /// A change the new address must prove, of an account whose address is proven: the confirmation is mailed to the new
+  /// address and the account moves when it is opened (`User.ConfirmAddressChange`), unless the old one calls it off first.
+  [Label("Waiting for the new address")] Asked,
+}

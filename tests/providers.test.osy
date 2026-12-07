@@ -42,7 +42,7 @@ void a_new_visitor_signs_up_with_a_provider_and_the_same_identity_signs_in_again
   runas (AuthBootstrap) { step = SignInWithProvider(TestOAuth.PendingToken("nils@desk.test", "Google")); }
   Assert.NotEqual("", step.Ticket);
   runas (AuthBootstrap) { Assert.Equal(1, User.Count(u => u.Email == "nils@desk.test")); }
-  runas (Nils) { Assert.True(MyProviders().Linked.Contains("Google")); }
+  runas (Nils) { Assert.True(Accounts.MyProviders().Linked.Contains("Google")); }
 }
 
 [Test(ProviderDesk)]
@@ -54,7 +54,7 @@ void an_account_that_has_proven_its_address_is_linked_signed_in_and_told() {
     Assert.Equal(1, User.Count(u => u.Email == "ada@desk.test"));
     Assert.Equal(1, MailsTo("ada@desk.test", "Google now signs in"));
   }
-  runas (Ada) { Assert.True(MyProviders().Linked.Contains("Google")); }
+  runas (Ada) { Assert.True(Accounts.MyProviders().Linked.Contains("Google")); }
 }
 
 [Test(ProviderDesk)]
@@ -81,7 +81,7 @@ void once_the_address_is_proven_the_same_provider_sign_in_goes_through() {
 
 [Test(ProviderDesk)]
 void with_two_step_on_a_provider_sign_in_asks_for_the_code_before_any_ticket() {
-  var key = NewSecondFactorSetup("ada@desk.test").Key;
+  var key = Accounts.NewSecondFactorSetup("ada@desk.test").Key;
   runas (AuthBootstrap) { EnableSecondFactor("ada@desk.test", "correct-horse-1", key, Totp.Code(key)); }
   SignInStep step = new SignInStep();
   runas (AuthBootstrap) { step = SignInWithProvider(TestOAuth.PendingToken("ada@desk.test", "Google")); }
@@ -103,7 +103,7 @@ void an_account_the_app_requires_it_of_sets_two_step_up_after_a_provider_sign_in
   Assert.Equal("", step.Ticket);
   Assert.NotEqual("", step.Enrolment);
   Assert.Equal("root@desk.test", step.Account);
-  var key = NewSecondFactorSetup(step.Account).Key;
+  var key = Accounts.NewSecondFactorSetup(step.Account).Key;
   // The enrolment token is not a code challenge…
   runas (AuthBootstrap) { Assert.Throws(() => SignInWithCode(step.Enrolment, Totp.Code(key)).Ticket); }
   // …and it proves the first step in place of a password nobody was asked for.
@@ -118,7 +118,7 @@ void an_account_the_app_requires_it_of_sets_two_step_up_after_a_provider_sign_in
 
 [Test(ProviderDesk)]
 void a_made_up_enrolment_token_turns_nothing_on() {
-  var key = NewSecondFactorSetup("root@desk.test").Key;
+  var key = Accounts.NewSecondFactorSetup("root@desk.test").Key;
   runas (AuthBootstrap) { Assert.Throws(() => EnableSecondFactor("", "", key, Totp.Code(key), "not-a-token")); }
   runas (AuthBootstrap) { Assert.True(SignIn("root@desk.test", "correct-horse-9").MustEnrol); }
 }
@@ -141,7 +141,7 @@ void linking_from_the_account_page_takes_the_password_and_then_that_identity_sig
   runas (Ada) { runas (AuthBootstrap) { Assert.Throws(() => LinkProvider("ada@desk.test", "wrong-guess", github)); } }
   // The account page is signed in: the platform links a provider only to the account the page is signed in to.
   runas (Ada) { runas (AuthBootstrap) { LinkProvider("ada@desk.test", "correct-horse-1", github); } }
-  runas (Ada) { Assert.True(MyProviders().Linked.Contains("GitHub")); }
+  runas (Ada) { Assert.True(Accounts.MyProviders().Linked.Contains("GitHub")); }
   // A GitHub account with an address of its own now signs in to Ada — and made no account for that address.
   runas (AuthBootstrap) { Assert.NotEqual("", SignInWithProvider(TestOAuth.PendingToken("ada.codes@elsewhere.test", "GitHub")).Ticket); }
   runas (AuthBootstrap) {
@@ -156,7 +156,7 @@ void an_identity_that_signs_in_to_one_account_cannot_be_linked_to_another() {
   runas (Ada) { runas (AuthBootstrap) {
     Assert.Throws(() => LinkProvider("ada@desk.test", "correct-horse-1", TestOAuth.PendingToken("nils@desk.test", "Google")));
   } }
-  runas (Ada) { Assert.False(MyProviders().Linked.Contains("Google")); }
+  runas (Ada) { Assert.False(Accounts.MyProviders().Linked.Contains("Google")); }
 }
 
 [Test(ProviderDesk)]
@@ -164,9 +164,9 @@ void unlinking_takes_the_password_and_the_provider_stops_signing_in() {
   var github = TestOAuth.PendingToken("ada.codes@elsewhere.test", "GitHub");
   runas (Ada) { runas (AuthBootstrap) { LinkProvider("ada@desk.test", "correct-horse-1", github); } }
   runas (AuthBootstrap) { Assert.Throws(() => UnlinkProvider("ada@desk.test", "wrong-guess", "GitHub")); }
-  runas (Ada) { Assert.True(MyProviders().Linked.Contains("GitHub")); }
+  runas (Ada) { Assert.True(Accounts.MyProviders().Linked.Contains("GitHub")); }
   runas (AuthBootstrap) { UnlinkProvider("ada@desk.test", "correct-horse-1", "GitHub"); }
-  runas (Ada) { Assert.False(MyProviders().Linked.Contains("GitHub")); }
+  runas (Ada) { Assert.False(Accounts.MyProviders().Linked.Contains("GitHub")); }
   runas (AuthBootstrap) { Assert.Equal(1, MailsTo("ada@desk.test", "GitHub no longer signs in")); }
   // The GitHub identity is no longer Ada's: signing in with it makes an account of its own address instead.
   runas (AuthBootstrap) { SignInWithProvider(TestOAuth.PendingToken("ada.codes@elsewhere.test", "GitHub")); }
@@ -175,9 +175,9 @@ void unlinking_takes_the_password_and_the_provider_stops_signing_in() {
 
 [Test(ProviderDesk)]
 void the_account_page_lists_the_providers_the_app_offers() {
-  OfferedSignInProviders.Stub(() => new List<string> { "Google", "GitHub" });
+  Providers.Offered.Stub(() => new List<string> { "Google", "GitHub" });
   runas (Ada) {
-    var facts = MyProviders();
+    var facts = Accounts.MyProviders();
     Assert.Equal(2, facts.Offered.Count);
     Assert.True(facts.Offered.Contains("Google"));
     Assert.True(facts.Offered.Contains("GitHub"));
@@ -191,9 +191,9 @@ void the_account_page_lists_the_providers_the_app_offers() {
 // does not set, and is held in C# (OAuthServiceTests.AProviderThatCannotFinish_IsNeitherOfferedNorStarted).
 [Test(ProviderDesk)]
 void a_provider_declared_without_a_client_id_is_never_offered() {
-  Assert.False(OfferedSignInProviders().Contains("Unfinished"));
-  Assert.False(AccountsPageFacts().Providers.Contains("Unfinished"));
-  runas (Ada) { Assert.False(MyProviders().Offered.Contains("Unfinished")); }
+  Assert.False(Providers.Offered().Contains("Unfinished"));
+  Assert.False(Accounts.PageFacts().Providers.Contains("Unfinished"));
+  runas (Ada) { Assert.False(Accounts.MyProviders().Offered.Contains("Unfinished")); }
 }
 
 [Test(ProviderDesk)]
@@ -216,25 +216,25 @@ void asking_for_a_new_verification_link_mails_one_and_says_nothing_about_who_has
 // desk's "Acme SSO"); anything else gets the plain sign-in glyph, never a blank square.
 [Test]
 void each_provider_button_shows_its_providers_mark() {
-  Assert.Equal(Icons.Github, ProviderIcon("GitHub"));
-  Assert.Equal(Icons.Google, ProviderIcon("Google"));
-  Assert.Equal(Icons.Microsoft, ProviderIcon("Microsoft"));
-  Assert.Equal(Icons.Building, ProviderIcon("Acme SSO"));
-  Assert.Equal(Icons.Login, ProviderIcon("Okta"));
+  Assert.Equal(Icons.Github, Providers.IconOf("GitHub"));
+  Assert.Equal(Icons.Google, Providers.IconOf("Google"));
+  Assert.Equal(Icons.Microsoft, Providers.IconOf("Microsoft"));
+  Assert.Equal(Icons.Building, Providers.IconOf("Acme SSO"));
+  Assert.Equal(Icons.Login, Providers.IconOf("Okta"));
 }
 
 // …and the marks reach both pages: the sign-in page's facts and the account page's, which are what their buttons draw.
 [Test(ProviderDesk)]
 void both_pages_are_handed_each_offered_providers_mark() {
-  OfferedSignInProviders.Stub(() => new List<string> { "GitHub", "Acme SSO", "Okta" });
-  var signIn = AccountsPageFacts();
-  Assert.Equal(Icons.Github, MarkOf(signIn.Marks, "GitHub"));
-  Assert.Equal(Icons.Building, MarkOf(signIn.Marks, "Acme SSO"));
-  Assert.Equal(Icons.Login, MarkOf(signIn.Marks, "Okta"));
+  Providers.Offered.Stub(() => new List<string> { "GitHub", "Acme SSO", "Okta" });
+  var signIn = Accounts.PageFacts();
+  Assert.Equal(Icons.Github, Providers.MarkOf(signIn.Marks, "GitHub"));
+  Assert.Equal(Icons.Building, Providers.MarkOf(signIn.Marks, "Acme SSO"));
+  Assert.Equal(Icons.Login, Providers.MarkOf(signIn.Marks, "Okta"));
   runas (Ada) {
-    var account = MyProviders();
-    Assert.Equal(Icons.Building, MarkOf(account.Marks, "Acme SSO"));
-    Assert.Equal(Icons.Github, MarkOf(account.Marks, "GitHub"));
+    var account = Accounts.MyProviders();
+    Assert.Equal(Icons.Building, Providers.MarkOf(account.Marks, "Acme SSO"));
+    Assert.Equal(Icons.Github, Providers.MarkOf(account.Marks, "GitHub"));
   }
 }
 

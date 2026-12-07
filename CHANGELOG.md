@@ -1,5 +1,87 @@
 # Osysharp.UserAccounts — changes
 
+## 3.0.0
+- Grouped into classes (`osy restructure`). Calls move:
+  - `AccountsAppName()` → `Accounts.AppName()`
+  - `AccountsLink(…)` → `Accounts.Link(…)`
+  - `AccountsPageFacts()` → `Accounts.PageFacts()`
+  - `AddressIsProven(account)` → `account.AddressIsProven()`
+  - `Admit(account)` → `account.Admit()`
+  - `AskAddressFor(…)` → `AddressChangeRequest.AskAddressFor(…)`
+  - `CancelMyAddressChange()` → `EmailCheck.CancelMyAddressChange()`
+  - `ChangeAddressFor(…)` → `AddressChangeRequest.ChangeAddressFor(…)`
+  - `Claim(check, …)` → `check.Claim(…)`
+  - `ClearSecondFactor(account)` → `account.ClearSecondFactor()`
+  - `ConfirmAddressChange(…)` → `User.ConfirmAddressChange(…)`
+  - `ContinueSignIn(account)` → `account.ContinueSignIn()`
+  - `DropSpentPresence()` → `PresenceProof.DropSpent()`
+  - `EndPresenceOf(…)` → `PresenceProof.EndFor(…)`
+  - `EraseAccount(account)` → `account.Erase()`
+  - `ForgetAccountAddress(account)` → `account.ForgetAddress()`
+  - `ForgetSecondFactorStep(account)` → `account.ForgetSecondFactorStep()`
+  - `GiveManagedAccountAnAddress(…)` → `ManagedAccountAddress.Give(…)`
+  - `HasNoWayIn(account)` → `account.HasNoWayIn()`
+  - `IsManaged(account)` → `account.IsManaged()`
+  - `MailDoorCode(…)` → `OneTimeCode.MailDoorCode(…)`
+  - `MakeManagedAccount(…)` → `ManagedAccountRequest.Make(…)`
+  - `MarkOf(…)` → `Providers.MarkOf(…)`
+  - `MaskedEmail(…)` → `Accounts.MaskedEmail(…)`
+  - `MaskedPhone(…)` → `Accounts.MaskedPhone(…)`
+  - `Me()` → `Accounts.Me()`
+  - `MoveAccountForTheDesk(…)` → `User.MoveAccountForTheDesk(…)`
+  - `MustEnrol(account, …)` → `account.MustEnrol(…)`
+  - `MustProveAddress(account)` → `account.MustProveAddress()`
+  - `MyAddress()` → `Accounts.MyAddress()`
+  - `MyPasskeys()` → `Accounts.MyPasskeys()`
+  - `MyPhone()` → `Accounts.MyPhone()`
+  - `MyProviders()` → `Accounts.MyProviders()`
+  - `MySecondFactor()` → `Accounts.MySecondFactor()`
+  - `NewSecondFactorSetup(…)` → `Accounts.NewSecondFactorSetup(…)`
+  - `NumberToText(account)` → `account.NumberToText()`
+  - `OfferedSignInProviders()` → `Providers.Offered()`
+  - `PasskeyHandle(account)` → `account.PasskeyHandle()`
+  - `PasskeyOrigin()` → `PasskeyCeremony.Origin()`
+  - `PasswordProblem(…)` → `Accounts.PasswordProblem(…)`
+  - `PresenceCodeStep(…)` → `User.PresenceCodeStep(…)`
+  - `PresenceFactorSince(…)` → `PresenceProof.FactorSince(…)`
+  - `PresencePasswordFits(…)` → `User.PresencePasswordFits(…)`
+  - `Prove(check)` → `check.Prove()`
+  - `ProveDoorCode(…)` → `User.ProveDoorCode(…)`
+  - `ProvePhoneCode(account, …)` → `account.ProvePhoneCode(…)`
+  - `ProvePresence(…)` → `PresenceProof.Issue(…)`
+  - `ProveStepUp(check, …)` → `check.Prove(…)`
+  - `ProviderIcon(…)` → `Providers.IconOf(…)`
+  - `ProviderIdentityOf(…)` → `Providers.IdentityOf(…)`
+  - `ProviderKind(…)` → `Providers.KindOf(…)`
+  - `ProviderLabel(…)` → `Providers.NameOf(…)`
+  - `ProviderMark` → `Providers.ProviderMark` (a class)
+  - `ProviderOnlyProblem(…)` → `User.ProviderOnlyProblem(…)`
+  - `ProviderSignInAddress(…)` → `Providers.SignInAddress(…)`
+  - `ProviderWayOf(…)` → `SignInChallenge.ProviderWayOf(…)`
+  - `RenamePasskey(…)` → `PasskeyCredential.Rename(…)`
+  - `SecondFactorRequired(account)` → `account.SecondFactorRequired()`
+  - `SignUpAtDoor(…)` → `User.SignUpAtDoor(…)`
+  - `SpendPendingChangesForTheDesk(…)` → `EmailCheck.SpendPendingChangesForTheDesk(…)`
+  - `SpendStepUp(…)` → `StepUp.Spend(…)`
+  - `StartPresence(…)` → `PasskeyCeremony.StartPresence(…)`
+  - `StartStepUp(…)` → `StepUp.Start(…)`
+  - `TakePresence(…)` → `PresenceProof.Spend(…)`
+  - `TextPhoneCode(account, …)` → `account.TextPhoneCode(…)`
+  - `TokenHash(…)` → `Accounts.TokenHash(…)`
+  - `Verified(…)` → `Accounts.Verified(…)`
+- No longer public, so a project cannot call them: `AccountAddressChangeMail`, `AccountsBrand`, `AccountsQrCode`, `AddressCodeStep`, `AddressDomain(…)`, `AddressMailProblem(…)`, `AsksForCode(…)`, `AskTheNewAddress(…)`, `Asserted(…)`, `CameThrough(…)`, `ChallengeLifetime()`, `ChallengeMissesAllowed()`, `ChangeTitle(…)`, `CleanCode(…)`, `CodeDigits(…)`, `CodeFingerprint(…)`, `CodeFits(account, `CodeLifetime()`, `CodeMatching(…)`, `CodeMissesAllowed()`, `ConfirmLine(…)`, `ConfirmPasswordStep`, `DropLapsedSeals(…)`, `Enrolling(…)`, `EnrolmentLifetime()`, `EnrolOrAdmitByTheProvider(account, `EnsureVerification(account)`, `ErasedAddress(…)`, `GrantNewAccountRoles(account, `HoldsASecondFactor(account)`, `IsFirstPerson(…)`, `IsFirstProofOfAPassword(check)`, `IsPasskeyChange(…)`, `IssueCode(account, `IssueRecoveryCodes(account)`, `KeptNumber(…)`, `KeyInGroups(…)`, `LabelOf(…)`, `LiveCodes(…)`, `LiveCodesOf(account, `MailsADay()`, `MailsAnHour()`, `ManagedAddress()`, `MayMailACheck(account, `MissesAllowed()`, `MissWindow()`, `NewCode()`, `NewEnrolment(…)`, `NoTrailingDot(…)`, `NotThroughAProvider()`, `PasskeyLifetime()`, `PasskeyLine(…)`, `PasskeysAllowed()`, `PasskeySite()`, `PasswordProvesNoFactor(…)`, `PhoneForCallsLine(…)`, `PhonesOffered()`, `PresenceActHash(…)`, `PresenceActLength()`, `PresenceCeremonyLapsed()`, `PresenceLifetime()`, `ProvenOwner(…)`, `ProvenPastAFactor(…)`, `ProviderFactorCountsFor(…)`, `ProviderMarksOf(…)`, `ProviderOnlyDomains(…)`, `ProviderRuleIn(…)`, `ProviderTypeName(…)`, `ProvingTextsToANumberADay()`, `QrRuns(…)`, `RecoveryFingerprint(…)`, `RefuseAnUnfitAct(…)`, `RefuseOffTheRule(account, `RefuseWhenLockedOut(account)`, `RefuseWhileTheNumberIsTheStep(account)`, `RefuseWithoutTheSecondStep(…)`, `ReplaceAnUnprovenAddress(…)`, `RequireCode(account, `ResetLifetime()`, `SealToKeep(…)`, `SecondStepHolderOf(…)`, `SendCheck(account, `SignInHoldersOf(…)`, `SignInHoursOf(…)`, `SignInWithTextedCode(pending, `SignUpWithProvider(…)`, `SpendChallenge(pending)`, `SpendEnrolment(…)`, `StartOver(account)`, `StepCounts(…)`, `StepCountsAsPresence(…)`, `StepMeetsTheRule(account, `TellAddressIsTaken(…)`, `TextCode(account, `TextedChallenge(…)`, `TextedSecondStep(account)`, `TextOnceAnHour(…)`, `TextsADay()`, `UseYourFactor()`, `UseYourTextedStep()`, `VerificationLifetime()`, `WayOfChallenge(pending)`, `WayOfEnrolment(…)`, `WaysIn(account)`, `WrongCode()`, …)`.
+- Removed: `ManagedAccountsOf(…)` (list a guardian's accounts with `ManagedAccountRequest.Where(r => r.Guardian == guardian && r.Account != null)`), and the 1.5 form `NumberThisAccountMayProve(account, …)` (`account.TextPhoneCode(…)` keeps and proves a number).
+- Published tools, actions and actors keep their names: what calls them by name is unchanged.
+- The mail components (`AccountVerifyMail`, `AccountResetMail`, `AccountPasskeyMail` and the rest) are no longer public:
+  `AccountMails` draws them, and an override writes its own mail or calls `base.<Mail>(…)` to keep the kit's.
+- The sign-in doors (`[AuthMethod]`: `SignIn`, `SignUp`, `AddPasskey`, `ProvePhone`, …) stay top-level, each in a file of its
+  own: a call to one is unchanged.
+- A name the app calls the kit by in `osy run` is the member's: `osy run Accounts.NewSecondFactorSetup`.
+- `PasskeyNotAddedLine(…)` is gone: the account page writes "No passkey was added. …" where it shows it.
+- The ticket is minted by `User.Mint`: under an organisation's two-step rule, a platform that knows the kit's mint only as a
+  top-level `Mint` refuses every sign-in. Run 3.x on the platform release that carries PLATFORM-1109.
+- A project moves when it bumps the kit: `use Osysharp.UserAccounts@3;`, then the calls above.
+
 ## 2.4.0
 - An address change somebody asks for another account (`AskAddressFor`) decides whether the account's address was ever
   proven from what is stored, whoever its run reads as. Before, it read the account's `EmailVerifiedAt`, which

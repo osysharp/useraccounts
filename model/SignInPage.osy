@@ -1,0 +1,4 @@
+namespace Osysharp.UserAccounts;
+
+[Route("/login")] [Title("Sign in")] [AllowAnonymous] [Render(CSR)]
+public component SignInPage() { render { SignInScreen(); } }

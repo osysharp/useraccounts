@@ -1,0 +1,4 @@
+namespace Osysharp.UserAccounts;
+
+[Route("/cancel-address-change/{token}")] [Title("Cancel the address change")] [AllowAnonymous] [Render(CSR)]
+public component CancelAddressChangePage(string token) { render { CancelAddressChangeScreen(token); } }

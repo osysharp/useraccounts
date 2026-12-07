@@ -1,0 +1,16 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountDoorCodeMail(string address, string code) {
+  subject => $"Your code for {Accounts.AppName()}";
+  render {
+    EmailLayout(Accounts.AppName(), preview: $"Your code is {code}.") {
+      EmailHeading("Confirm your address");
+      EmailText($"Somebody — we hope you — asked {Accounts.AppName()} to confirm {address}.");
+      EmailText($"Type this code where you were asked for it: {code}");
+      EmailNote("The code works for fifteen minutes. If you did not ask, ignore this mail — nothing changes.");
+    }
+  }
+}

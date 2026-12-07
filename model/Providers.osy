@@ -20,20 +20,6 @@ namespace Osysharp.UserAccounts;
 using Osysharp.Identity;
 using Osysharp.Mail;
 
-/// Who a provider sign-in is for, as its sign-in page shows it — to the person holding the sealed token, who is the
-/// person the provider just verified.
-public class ProviderIdentity {
-  public string Provider = "";
-  public string Email = "";
-}
-
-/// The provider and the verified address a provider sign-in carries ("" and "" for a token that is not good).
-[AllowAnonymous]
-public ProviderIdentity ProviderIdentityOf(string pendingToken) {
-  return new ProviderIdentity { Provider = Security.PendingOAuthProvider(pendingToken),
-                                Email = Security.VerifyPendingOAuthEmail(pendingToken) };
-}
-
 /// Sign in with a provider: the sealed token the provider sign-in page was handed. Answers a `SignInStep` — see the
 /// order at the top of this file. Throws the sentence to show when the provider did not verify an address, or when an
 /// account has the address but has not proven it.
@@ -53,7 +39,7 @@ public SignInStep SignInWithProvider(string pendingToken) {
     // The app's own door has not finished with this account: back to the door, which finishes it from the same seal.
     if (App.Setting<AccountsSetup>().OwnDoor.Unfinished(mine)) { return new SignInStep { OwnDoor = true, Account = mine.Email }; }
     // THIS sign-in's seal says the way, never the link (SECURITY-INVARIANT provider-only-on-every-door).
-    return ContinueSignInBy(mine, ProviderWayOf(pendingToken));
+    return mine.ContinueSignInBy(SignInChallenge.ProviderWayOf(pendingToken));
   }
   var verified = Security.VerifyPendingOAuthEmail(pendingToken);
   if (verified == "") {
@@ -68,172 +54,105 @@ public SignInStep SignInWithProvider(string pendingToken) {
     if (!Security.LinkOAuthByAddress(account.Id, pendingToken)) {
       // Nothing linked: the account has not proven the address, and the provider's word is not enough to hand it over.
       // Its owner gets a link (kept past the throw), and can link the provider from the account page once in.
-      EnsureVerification(account);
+      account.EnsureVerification();
       UnitOfWork.Commit();
       throw new ValidationException($"There is an account for {address}, but it has not confirmed its address yet. We have sent a link to confirm it — then sign in with {provider} again, or sign in with your password.");
     }
     SendRendered(account.Email, setup.Mails.ProviderLinked(account, provider));
-    return ContinueSignInBy(account, ProviderWayOf(pendingToken));
+    return account.ContinueSignInBy(SignInChallenge.ProviderWayOf(pendingToken));
   }
   // Some other kind of account (not a `User`) has the address: it does not sign in here, and a new `User` cannot take it.
   if (Principal.Any(p => p.Email == address)) { return new SignInStep(); }
   if (!setup.SignupOpen) { return new SignInStep { NoAccount = true, Account = address }; }
-  return SignUpWithProvider(pendingToken, address);
+  return Providers.SignUp(pendingToken, address);
 }
 
-/// A new account for a provider-verified address: proven already, no password, linked to the provider — then the step
-/// after it (setting two-step sign-in up first, when the app requires it).
-SignInStep SignUpWithProvider(string pendingToken, string address) {
-  var setup = App.Setting<AccountsSetup>();
-  var first = IsFirstPerson(address);
-  var now = DateTime.UtcNow;
-  var given = Security.PendingOAuthName(pendingToken).Trim();
-  var account = setup.Kinds.New(address, given);
-  if (account.Email != address) {
-    throw new ValidationException("The app's AccountKinds.New made an account for another address — it must use the one it was given.");
+/// The sign-in providers the app offers (Google, GitHub, …): their names, kinds and marks, and signing in or up with one.
+public static class Providers {
+  /// The provider and the verified address a provider sign-in carries ("" and "" for a token that is not good).
+  /// A door the browser calls (`ProviderSignIn`'s `on mount`); it reads only what the token it is given carries.
+  [Server]
+  [AllowAnonymous]
+  public static ProviderIdentity IdentityOf(string pendingToken) {
+    return new ProviderIdentity { Provider = Security.PendingOAuthProvider(pendingToken),
+                                  Email = Security.VerifyPendingOAuthEmail(pendingToken) };
   }
-  account.EmailVerifiedAt = now;
-  account.LastLoginAt = now;
-  account.DisplayName = given != "" ? given : address.Substring(0, address.IndexOf("@"));
-  // The same roles a password sign-up is given, told to the app the same way —
-  // SECURITY-INVARIANT(accounts-signup-grants-only-the-apps-choice).
-  GrantNewAccountRoles(account, first);
-  Security.LinkOAuthFromPending(account.Id, pendingToken);
-  var via = ProviderWayOf(pendingToken);
-  if (SecondFactorRequired(account)) { return EnrolOrAdmitByTheProvider(account, via); }
-  return new SignInStep { Ticket = AdmitBy(account, via) };
-}
 
-/// Link a provider to the account, from its account page: the address and CURRENT password (and a current code with
-/// two-step sign-in on), and the sealed token the provider sign-in page was handed. Answers "", or throws the sentence
-/// to show. The owner is told by mail.
-[AuthMethod]
-public string LinkProvider(string email, string password, string pendingToken, string code = "") {
-  var account = Verified(email, password);
-  // A password proved this, so it is judged as a sign-in through no provider: a bound account links nothing here — its
-  // provider is linked by signing in through it (OP-IdP1b5, review N1; SECURITY-INVARIANT provider-only-on-every-door).
-  RefuseOffTheRule(account, NotThroughAProvider());
-  if (account.TotpSecret != null) { RequireCode(account, code); }
-  var provider = Security.PendingOAuthProvider(pendingToken);
-  if (provider == "") {
-    throw new ValidationException("That sign-in could not be verified, or the provider has not confirmed your address — start again.");
+  /// A new account for a provider-verified address: proven already, no password, linked to the provider — then the step
+  /// after it (setting two-step sign-in up first, when the app requires it).
+  internal static SignInStep SignUp(string pendingToken, string address) {
+    var setup = App.Setting<AccountsSetup>();
+    var first = Accounts.IsFirstPerson(address);
+    var now = DateTime.UtcNow;
+    var given = Security.PendingOAuthName(pendingToken).Trim();
+    var account = setup.Kinds.New(address, given);
+    if (account.Email != address) {
+      throw new ValidationException("The app's AccountKinds.New made an account for another address — it must use the one it was given.");
+    }
+    account.EmailVerifiedAt = now;
+    account.LastLoginAt = now;
+    account.DisplayName = given != "" ? given : address.Substring(0, address.IndexOf("@"));
+    // The same roles a password sign-up is given, told to the app the same way —
+    // SECURITY-INVARIANT(accounts-signup-grants-only-the-apps-choice).
+    account.GrantNewAccountRoles(first);
+    Security.LinkOAuthFromPending(account.Id, pendingToken);
+    var via = SignInChallenge.ProviderWayOf(pendingToken);
+    if (account.SecondFactorRequired()) { return account.EnrolOrAdmitByTheProvider(via); }
+    return new SignInStep { Ticket = account.AdmitBy(via) };
   }
-  var linked = Security.PendingOAuthLinkedUser(pendingToken);
-  if (linked != null) {
-    if (linked.Value == account.Id) { return ""; }
-    throw new ValidationException($"That {provider} account already signs in to another account here.");
+
+  /// The providers this app OFFERS for sign-in: declared in `app.OAuthClients` with `OAuthCapability.Login` AND able to sign
+  /// somebody in on this installation — a client id, and a value for its secret. A provider declared before it is set up is
+  /// not offered, so no "Continue with …" button sends a visitor to a provider that cannot finish. The one place every
+  /// sign-in page and the account page read it, so a test states what is offered with
+  /// `Offered.Stub(() => new List<string> { "GitHub" })` rather than depending on whose secrets it runs with.
+  public static List<string> Offered() { return Security.SignInProviders(); }
+
+  /// What a provider's buttons say: "Continue with {label}". On a zone an organisation that binds its people to its own identity
+  /// provider has that client offered here too, named `org:<key>`; its label is the one the organisation registered ("Acme Okta").
+  /// Any other provider's label is its name. A test states one with `NameOf.Stub(p => …)`.
+  public static string NameOf(string provider) { return Security.SignInProviderLabel(provider); }
+
+  /// An organisation client's provider kind (`oidc`, `google`, `microsoft`) — "" for any other provider. Its button shows the mark
+  /// of its kind: Google's for a google client, the plain sign-in glyph for an OpenID Connect one.
+  public static string KindOf(string provider) { return Security.SignInProviderKind(provider); }
+
+  /// A provider and the mark its buttons show — what the pages are handed, so the setup itself stays on the server.
+  public class ProviderMark {
+    public string Provider = "";
+    /// What its buttons say (`NameOf`).
+    public string Label = "";
+    public Icons Mark = Icons.Login;
   }
-  if (Security.OAuthLinkedProviders(account.Id).Contains(provider)) {
-    throw new ValidationException($"A {provider} account already signs in to this one — unlink it first.");
+
+  /// The mark a provider's button shows — the ONE mapping (`AccountsSetup.Marks`), so "Continue with …" on the sign-in
+  /// page and "Link …" on the account page cannot drift apart.
+  public static Icons IconOf(string provider) {
+    if (provider.StartsWith("org:")) { return App.Setting<AccountsSetup>().Marks.For(KindOf(provider)); }
+    return App.Setting<AccountsSetup>().Marks.For(provider);
   }
-  Security.LinkOAuthFromPending(account.Id, pendingToken);
-  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.ProviderLinked(account, provider));
-  return "";
-}
 
-/// Stop a provider signing in to the account: the address and CURRENT password (and a current code with two-step
-/// sign-in on). An account needs its password to do this, so it can never unlink its last way in. Answers "", or throws
-/// the sentence to show. The owner is told by mail.
-[AuthMethod]
-public string UnlinkProvider(string email, string password, string provider, string code = "") {
-  var account = Verified(email, password);
-  if (account.TotpSecret != null) { RequireCode(account, code); }
-  if (!Security.UnlinkOAuth(account.Id, provider)) {
-    throw new ValidationException($"{provider} does not sign in to this account.");
+  /// Each of `providers` with its mark, for a page to draw from (`MarkOf`).
+  internal static List<ProviderMark> MarksOf(List<string> providers) {
+    List<ProviderMark> marks = [];
+    foreach (var p in providers) { marks.Add(new ProviderMark { Provider = p, Label = NameOf(p), Mark = IconOf(p) }); }
+    return marks;
   }
-  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.ProviderUnlinked(account, provider));
-  return "";
-}
 
-/// The providers that sign in to the signed-in account, and the ones the app offers — for its account page.
-public class ProviderFacts {
-  public List<string> Linked = [];
-  public List<string> Offered = [];
-  /// The mark each offered provider's button shows.
-  public List<ProviderMark> Marks = [];
-}
-
-/// The providers this app OFFERS for sign-in: declared in `app.OAuthClients` with `OAuthCapability.Login` AND able to sign
-/// somebody in on this installation — a client id, and a value for its secret. A provider declared before it is set up is
-/// not offered, so no "Continue with …" button sends a visitor to a provider that cannot finish. The one place every
-/// sign-in page and the account page read it, so a test states what is offered with
-/// `OfferedSignInProviders.Stub(() => new List<string> { "GitHub" })` rather than depending on whose secrets it runs with.
-public List<string> OfferedSignInProviders() { return Security.SignInProviders(); }
-
-/// What a provider's buttons say: "Continue with {label}". On a zone an organisation that binds its people to its own identity
-/// provider has that client offered here too, named `org:<key>`; its label is the one the organisation registered ("Acme Okta").
-/// Any other provider's label is its name. A test states one with `ProviderLabel.Stub(p => …)`.
-public string ProviderLabel(string provider) { return Security.SignInProviderLabel(provider); }
-
-/// An organisation client's provider kind (`oidc`, `google`, `microsoft`) — "" for any other provider. Its button shows the mark
-/// of its kind: Google's for a google client, the plain sign-in glyph for an OpenID Connect one.
-public string ProviderKind(string provider) { return Security.SignInProviderKind(provider); }
-
-/// The signed-in account's providers. Runs as the account itself: it answers only about its own.
-public ProviderFacts MyProviders() {
-  var me = Me();
-  var facts = new ProviderFacts { Offered = OfferedSignInProviders() };
-  facts.Marks = ProviderMarksOf(facts.Offered);
-  if (me != null) { facts.Linked = Security.OAuthLinkedProviders(me.Id); }
-  return facts;
-}
-
-/// The mark each provider's button shows — "Continue with …" on the sign-in page, "Link …" on the account page. The
-/// built-in marks cover GitHub, Google and Microsoft, so no app draws them; any other provider (an OpenID Connect one
-/// the app names itself) gets the plain sign-in glyph until the app says otherwise. To give one its own mark, derive
-/// and override `For`, falling back to the kit's answer:
-///
-///     public class DeskMarks : ProviderMarks {
-///       public override Icons For(string provider) { return provider == "Acme SSO" ? Icons.Acme : base.For(provider); }
-///     }
-///     app.Accounts = new AccountsSetup { …, Marks = new DeskMarks() };
-///
-/// `Icons.Acme` is the app's own `model/icons/acme.svg` — one icon vocabulary, the app's and the kit's together.
-public class ProviderMarks {
-  public virtual Icons For(string provider) {
-    var name = provider.ToLower();
-    if (name == "github") { return Icons.Github; }
-    if (name == "google") { return Icons.Google; }
-    if (name == "microsoft") { return Icons.Microsoft; }
+  /// The mark `provider` shows, from the marks a page was handed — the plain sign-in glyph for one it was not.
+  public static Icons MarkOf(List<ProviderMark> marks, string provider) {
+    foreach (var m in marks) { if (m.Provider == provider) { return m.Mark; } }
     return Icons.Login;
   }
-}
 
-/// A provider and the mark its buttons show — what the pages are handed, so the setup itself stays on the server.
-public class ProviderMark {
-  public string Provider = "";
-  /// What its buttons say (`ProviderLabel`).
-  public string Label = "";
-  public Icons Mark = Icons.Login;
-}
+  /// What `provider`'s buttons say, from the marks a page was handed — its name for one it was not.
+  internal static string LabelOf(List<ProviderMark> marks, string provider) {
+    foreach (var m in marks) { if (m.Provider == provider && m.Label != "") { return m.Label; } }
+    return provider;
+  }
 
-/// The mark a provider's button shows — the ONE mapping (`AccountsSetup.Marks`), so "Continue with …" on the sign-in
-/// page and "Link …" on the account page cannot drift apart.
-public Icons ProviderIcon(string provider) {
-  if (provider.StartsWith("org:")) { return App.Setting<AccountsSetup>().Marks.For(ProviderKind(provider)); }
-  return App.Setting<AccountsSetup>().Marks.For(provider);
-}
-
-/// Each of `providers` with its mark, for a page to draw from (`MarkOf`).
-public List<ProviderMark> ProviderMarksOf(List<string> providers) {
-  List<ProviderMark> marks = [];
-  foreach (var p in providers) { marks.Add(new ProviderMark { Provider = p, Label = ProviderLabel(p), Mark = ProviderIcon(p) }); }
-  return marks;
-}
-
-/// The mark `provider` shows, from the marks a page was handed — the plain sign-in glyph for one it was not.
-public Icons MarkOf(List<ProviderMark> marks, string provider) {
-  foreach (var m in marks) { if (m.Provider == provider) { return m.Mark; } }
-  return Icons.Login;
-}
-
-/// What `provider`'s buttons say, from the marks a page was handed — its name for one it was not.
-public string LabelOf(List<ProviderMark> marks, string provider) {
-  foreach (var m in marks) { if (m.Provider == provider && m.Label != "") { return m.Label; } }
-  return provider;
-}
-
-/// Where a "Continue with …" button goes: the platform's provider sign-in, which comes back to `/oauth/sign-in`.
-public string ProviderSignInAddress(string provider) {
-  return $"/api/oauth/authorize?provider={Uri.EscapeDataString(provider)}";
+  /// Where a "Continue with …" button goes: the platform's provider sign-in, which comes back to `/oauth/sign-in`.
+  public static string SignInAddress(string provider) {
+    return $"/api/oauth/authorize?provider={Uri.EscapeDataString(provider)}";
+  }
 }

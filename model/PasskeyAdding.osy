@@ -1,0 +1,9 @@
+namespace Osysharp.UserAccounts;
+
+/// What `AddPasskey` answers. Its first half (no `addToken`): the `Token` and the `Options` for `Passkey.Create`. Its
+/// second half: done — with a `Ticket` when it was the passkey an account set up at sign-in (`SignInStep.Enrolment`).
+public class PasskeyAdding {
+  public string Token = "";
+  public string Options = "";
+  public string Ticket = "";
+}

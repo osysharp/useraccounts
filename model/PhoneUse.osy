@@ -1,0 +1,8 @@
+namespace Osysharp.UserAccounts;
+
+/// What a phone number on an account is for — the account page's choice. Not stored: a number for texts is one whose
+/// code came back (`User.NumberToText`).
+public enum PhoneUse {
+  [Label("Calls — any number, a landline too. Never texted.")] Calls,
+  [Label("Texts — a mobile. We text it a code to confirm it.")] Texts,
+}

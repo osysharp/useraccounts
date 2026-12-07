@@ -1,0 +1,31 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+using Osysharp.Mail;
+
+/// Link a provider to the account, from its account page: the address and CURRENT password (and a current code with
+/// two-step sign-in on), and the sealed token the provider sign-in page was handed. Answers "", or throws the sentence
+/// to show. The owner is told by mail.
+[AuthMethod]
+public string LinkProvider(string email, string password, string pendingToken, string code = "") {
+  var account = Accounts.Verified(email, password);
+  // A password proved this, so it is judged as a sign-in through no provider: a bound account links nothing here — its
+  // provider is linked by signing in through it (OP-IdP1b5, review N1; SECURITY-INVARIANT provider-only-on-every-door).
+  account.RefuseOffTheRule(User.NotThroughAProvider());
+  if (account.TotpSecret != null) { account.RequireCode(code); }
+  var provider = Security.PendingOAuthProvider(pendingToken);
+  if (provider == "") {
+    throw new ValidationException("That sign-in could not be verified, or the provider has not confirmed your address — start again.");
+  }
+  var linked = Security.PendingOAuthLinkedUser(pendingToken);
+  if (linked != null) {
+    if (linked.Value == account.Id) { return ""; }
+    throw new ValidationException($"That {provider} account already signs in to another account here.");
+  }
+  if (Security.OAuthLinkedProviders(account.Id).Contains(provider)) {
+    throw new ValidationException($"A {provider} account already signs in to this one — unlink it first.");
+  }
+  Security.LinkOAuthFromPending(account.Id, pendingToken);
+  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.ProviderLinked(account, provider));
+  return "";
+}

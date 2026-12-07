@@ -1,0 +1,13 @@
+namespace Osysharp.UserAccounts;
+
+/// What the account page shows about the signed-in account's phone. Runs as the account itself.
+public class PhoneFacts {
+  public string Number = "";
+  /// The number is for texts and its code came back — the only kind anything is texted to. False: a number for calls.
+  public bool Proven = false;
+  public bool SecondStep = false;
+  /// The account may add (or change to) a number here — one for calls, whenever the app keeps numbers.
+  public bool MayAdd = false;
+  /// …and one for texts — the app's `AccountsSetup.Phone.ForTexts` offers it texts.
+  public bool MayText = false;
+}

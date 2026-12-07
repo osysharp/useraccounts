@@ -1,0 +1,40 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Mail;
+
+/// Turn two-step sign-in on: the account's address and password — or, straight after a sign-in that answered
+/// `User.MustEnrol`, its `Enrolment` token in their place (a provider sign-in has no password to ask for again) — the key
+/// `Accounts.NewSecondFactorSetup` gave, and the code the authenticator app now shows. An account that already signs in with a passkey
+/// confirms with one of them (`passkeyToken` + `passkeyResponse`, a confirmation `StartPasskeySignIn` began) in place of the
+/// password; one whose second step is a texted code sets it up past that text, at the sign-in's enrolment
+/// (SECURITY-INVARIANT accounts-a-factor-is-added-only-past-a-factor). Answers a ticket and the recovery codes, or throws
+/// the sentence to show.
+[AuthMethod]
+public SecondFactorOn EnableSecondFactor(string email, string password, string key, string code, string enrolment = "",
+                                         string passkeyToken = "", string passkeyResponse = "") {
+  var account = enrolment != "" ? User.Enrolling(enrolment) : User.ProvenPastAFactor(email, password, "", passkeyToken, passkeyResponse);
+  var via = enrolment != "" ? SignInChallenge.WayOfEnrolment(enrolment) : User.NotThroughAProvider();
+  // Before the factor is kept: a sign-in the rule refuses sets nothing up on the account.
+  account.RefuseOffTheRule(via);
+  if (account.TotpSecret != null) {
+    throw new ValidationException("Two-step sign-in is already on. To move it to another phone, turn it off first — that asks for a code.");
+  }
+  account.RefuseWhenLockedOut();
+  long step = -1;
+  try { step = Totp.Verify(key, code, -1); }
+  catch (Exception) { throw new ValidationException("That key is not one this page made — start setting it up again."); }
+  if (step < 0) {
+    SecondFactorMiss.Record(account);
+    UnitOfWork.Commit();
+    throw new ValidationException("That code does not match — type the newest code your app shows, and check your phone's clock is set automatically.");
+  }
+  if (enrolment != "") { SignInChallenge.SpendEnrolment(enrolment); }
+  account.TotpSecret = Crypto.Encrypt(key);
+  account.TotpLastStep = step;
+  account.SecondFactorOnAt = DateTime.UtcNow;
+  var codes = account.IssueRecoveryCodes();
+  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.SecondFactorOn(account));
+  // The code just checked against the new key is this sign-in's second step.
+  via.SecondStep = "app";
+  return new SecondFactorOn { Ticket = account.AdmitBy(via), RecoveryCodes = codes };
+}

@@ -1,0 +1,8 @@
+namespace Osysharp.UserAccounts;
+
+/// What setting up two-step sign-in shows, once: the key to type into an authenticator app, and the QR code that
+/// carries it (rows of modules, '1' dark — `Qr.Encode`).
+public class SecondFactorSetup {
+  public string Key = "";
+  public List<string> Qr = [];
+}

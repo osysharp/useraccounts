@@ -1,0 +1,9 @@
+namespace Osysharp.UserAccounts;
+
+/// What the account page shows about the signed-in account's two-step sign-in.
+public class SecondFactorFacts {
+  public bool On = false;
+  public bool Required = false;
+  public DateTime? OnSince = null;
+  public int RecoveryCodesLeft = 0;
+}

@@ -1,0 +1,19 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountSecondFactorMail(User account, bool on) {
+  subject => on ? $"Two-step sign-in is on for {Accounts.AppName()}" : $"Two-step sign-in is off for {Accounts.AppName()}";
+  render {
+    EmailLayout(Accounts.AppName(), preview: on ? "Signing in now asks for a code from your app." : "Signing in now asks only for your password.") {
+      EmailHeading(on ? "Two-step sign-in is on" : "Two-step sign-in is off");
+      EmailText(on
+        ? $"Signing in to {Accounts.AppName()} as {account.Email} now asks for a code from your authenticator app after the password."
+        : $"Signing in to {Accounts.AppName()} as {account.Email} now asks only for the password.");
+      EmailNote(on
+        ? "Keep your recovery codes somewhere safe — each one signs you in once if you lose your phone."
+        : "If this was not you, choose a new password at once and turn two-step sign-in back on: whoever did it knows your password and had a code.");
+    }
+  }
+}

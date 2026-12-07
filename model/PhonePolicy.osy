@@ -1,0 +1,19 @@
+namespace Osysharp.UserAccounts;
+
+/// Which accounts may keep a phone number FOR TEXTS, added themselves on the account page (`ProvePhone`). By default every
+/// account, when the app keeps numbers (`ProvePhones`, `SmsSignIn`, `SmsSecondStep`). Every number for texts costs the app
+/// a text to confirm it, so an app that texts some people only — staff an alert is texted to, say — derives and says whose:
+///
+///     public class StaffAreTexted : PhonePolicy {
+///       public override bool ForTexts(User account) { return RoleGrant.Any(g => g.Member == account && g.Role == AppRole.Staff); }
+///     }
+///     app.Accounts = new AccountsSetup { …, ProvePhones = true, Phone = new StaffAreTexted() };
+///
+/// An account it does not offer texts to is refused a new number for texts — nothing is texted — and its account page
+/// offers it a number for calls only; a number it already has may still be removed, or kept for calls. An app's own door
+/// that proves a number (`User.TextPhoneCode`, `User.ProvePhoneCode`) decides for itself and is not asked.
+public class PhonePolicy {
+  /// May `account` keep a number for texts — confirmed by a texted code? Asked as the sign-in flow, and as the account
+  /// itself (its account page).
+  public virtual bool ForTexts(User account) { return true; }
+}

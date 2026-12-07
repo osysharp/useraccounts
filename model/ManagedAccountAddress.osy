@@ -1,0 +1,62 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+
+/// An address given to a managed account, waiting for its person to open the link — the record of who gave it, and when.
+/// Its run sends the link; the account moves only when it is opened.
+public entity ManagedAccountAddress {
+  [Required] User Account;
+  [Required, MaxLength(255)] string Address;
+  [CreatedBy] Guid? GivenBy;
+  [CreatedAt] DateTime GivenAt;
+  ManagedAccountState State;                          // no default — ManagedAccountLinking owns it
+  security {
+    allow read when IsAuthenticator || MakesManagedAccounts;
+    allow create when MakesManagedAccounts;
+    deny create except via Give;
+  }
+
+  /// Give the managed `account` an address of its own: a link goes to `address`, and the account moves there only when
+  /// it is opened — then its person signs in by choosing a password ("forgot password"). Only the account's guardian may,
+  /// or — for an account made with none — whoever may make managed accounts. Throws the sentence to show.
+  ///
+  /// An address another account uses is answered exactly as a free one, and is mailed nothing — the account can never move
+  /// there (`User.ConfirmAddressChange`) — so this says nothing about who has an account
+  /// (SECURITY-INVARIANT(accounts-an-address-change-does-not-say-who-has-an-account)). Mailed at most as `User.MayMailACheck`
+  /// allows, per account and per address (SECURITY-INVARIANT(accounts-mail-to-an-address-is-rate-limited)) — asked by
+  /// its run, which reads every check; past it, nothing is sent, and the answer is the same. Guarded by tests/managed.test.osy
+  /// (giving_an_address_is_mailed_within_the_limits_and_a_taken_address_is_answered_as_a_free_one).
+  [Server, Authorize(MakesManagedAccounts)]
+  public static void Give(User account, string address) {
+    var record = ManagedAccountRequest.FirstOrDefault(r => r.Account == account);
+    if (record == null || !account.IsManaged()) { throw new ValidationException("That account already has an address of its own."); }
+    var me = CurrentPrincipal();
+    if (record.Guardian != null && (me == null || record.Guardian.Id != me.Id)) {
+      throw new ValidationException("Only the person who looks after this account can give it an address.");
+    }
+    var normalised = NormalisedEmail(address);
+    if (!LooksLikeEmail(normalised)) { throw new ValidationException("That does not look like an email address."); }
+    new ManagedAccountAddress { Account = account, Address = normalised };
+  }
+}
+
+/// Sends the link that gives a managed account its address — as the system, in the commit that gave it — when
+/// `User.MayMailACheck` allows. An address another account uses gets its check recorded (it counts against the limits) and is
+/// mailed nothing.
+public workflow ManagedAccountLinking {
+  Tracks    = ManagedAccountAddress.State;
+  Autostart = true;
+  Initial   = Making;
+
+  state Making {
+    enter {
+      var address = this.Item.Address;
+      if (this.Item.Account.MayMailACheck(address)) {
+        this.Item.Account.IssueEmailCheck(address, true, mail: !Principal.Any(p => p.Email == address));
+      }
+      goto Made;
+    }
+  }
+
+  terminal success Made { }
+}

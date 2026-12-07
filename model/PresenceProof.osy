@@ -1,0 +1,211 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+
+/// Proof, once, that the signed-in PERSON is acting, for one named act (an approval, a seat given): made by `Issue`
+/// from a user-verified passkey or the password and a current authenticator code, taken by `Spend`. Only the proof's
+/// hash is kept. A ticket's claims are never presence: every ticket an agent's grant mints carries them.
+///
+/// SECURITY-INVARIANT(presence-proof-is-single-use-and-bound-to-its-act): a presence proof is made only by `Issue`
+/// for the signed-in account, from a user-verified passkey answer to a ceremony started for that account and act, or from
+/// its password and an unused authenticator code under the kit's lockout; never from a texted or mailed code, a recovery
+/// code, a provider, or a ticket's claims. It is stored hashed, lives five minutes, and `Spend` accepts it once,
+/// for the same account and act, of any number of takes at the same moment, and deletes it. A sign-out everywhere, a new
+/// password and a reset second step end the account's live proofs. A presence ceremony is never a sign-in, and a sign-in
+/// ceremony is never presence. Guarded by tests/presence.test.osy and
+/// Platform.Tests PresenceTakenOnceUnderARaceTests.
+public entity PresenceProof {
+  [Required, Immutable] User Account;
+  /// The act's hash (`HashOf`).
+  [Required, Immutable, MaxLength(64)] string ActHash;
+  [Required, Immutable, Unique, MaxLength(64)] string TokenHash;
+  /// The step that proved it: "passkey" or "app" (`StepCountsAsPresence`).
+  [Required, Immutable, MaxLength(10)] string Way;
+  /// The credential id of the passkey that proved it (`PasskeyCredential.CredentialId`); null for the code way.
+  [Immutable, MaxLength(1400)] string? CredentialId;
+  [Required, Immutable] DateTime ExpiresAt;
+  /// Taken once: of two takes at the same moment, one update lands and the other is refused at its commit.
+  [ConcurrencyCheck] DateTime? TakenAt;
+  security {
+    allow create when IsAuthenticated where Account == user;
+    allow update TakenAt when IsAuthenticated where Account == user;
+    allow delete when IsAuthenticated where Account == user;
+    // A sign-out everywhere, a new password and a reset second step end the account's live proofs (`EndFor`).
+    allow read, delete when IsAuthenticator || ResetsSecondFactor;
+    allow read via Spend, DropSpent, FactorSince;
+    deny create except via Issue;
+    deny update except via Spend;
+    deny delete except via Spend, EndFor, DropSpent;
+  }
+
+  /// Who ends an account's live proofs: the sign-in flow, and the run that resets a second step.
+  public policy EndsPresence => IsAuthenticator || ResetsSecondFactor;
+
+  /// Prove that the signed-in person is here, for `act`: a passkey answer (`passkeyToken` + `passkeyResponse`, a ceremony
+  /// `PasskeyCeremony.StartPresence` began for this account and this act), or the account's password and the current code of its
+  /// authenticator app. Answers a proof for `Spend`, good once within five minutes. Throws the sentence to show. Every
+  /// wrong password, code or passkey counts toward the account's lockout. A texted or mailed code, a recovery code, a provider
+  /// and a ticket's claims prove nothing here.
+  [Server, Authorize(IsAuthenticated)]
+  public static string Issue(string act, string passkeyToken = "", string passkeyResponse = "", string password = "",
+                              string code = "") {
+    var me = Accounts.Me();
+    if (me == null) { throw new ValidationException("Sign in first."); }
+    RefuseAnUnfitAct(act);
+    me.RefuseWhenLockedOut();
+    var now = DateTime.UtcNow;
+    var actHash = HashOf(act);
+    var way = "";
+    string? credential = null;
+    if (passkeyResponse != "") {
+      var ceremony = PasskeyCeremony.FirstOrDefault(c => c.TokenHash == Accounts.TokenHash(passkeyToken));
+      if (ceremony == null || ceremony.ActHash != actHash || ceremony.Account == null || ceremony.Account.Id != me.Id
+          || ceremony.UsedAt != null || ceremony.ExpiresAt < now) {
+        throw new ValidationException(CeremonyLapsed());
+      }
+      // Spent now, whatever the answer (SECURITY-INVARIANT accounts-passkey-challenge-single-use-expiring).
+      ceremony.UsedAt = now;
+      UnitOfWork.Commit();
+      var id = WebAuthn.CredentialId(passkeyResponse);
+      var key = id == "" ? null : PasskeyCredential.FirstOrDefault(p => p.CredentialId == id && p.Account == me);
+      if (key == null) {
+        new SecondFactorMiss { Account = me, At = DateTime.UtcNow };
+        UnitOfWork.Commit();
+        throw new ValidationException("That passkey is not one of this account's.");
+      }
+      long count = -1;
+      var refusal = "";
+      try { count = WebAuthn.Verify(passkeyResponse, key.PublicKey, key.SignCount, passkeyToken, PasskeyCeremony.Origin(), PasskeyCeremony.Site(), me.PasskeyHandle()); }
+      catch (ValidationException e) { refusal = e.Message; }
+      if (refusal != "") {
+        new SecondFactorMiss { Account = me, At = DateTime.UtcNow };
+        UnitOfWork.Commit();
+        throw new ValidationException(refusal);
+      }
+      key.SignCount = count;
+      key.LastUsedAt = now;
+      way = "passkey";
+      credential = key.CredentialId;
+    } else {
+      if (!User.PresencePasswordFits(password)) {
+        new SecondFactorMiss { Account = me, At = DateTime.UtcNow };
+        UnitOfWork.Commit();
+        throw new ValidationException("That is not your current password.");
+      }
+      var step = User.PresenceCodeStep(code);
+      if (step == -2) {
+        if (PasskeyCredential.Any(p => p.Account == me)) { throw new ValidationException("This account has no authenticator app — approve with your passkey."); }
+        throw new ValidationException("Add a passkey or two-step sign-in to approve this.");
+      }
+      if (code.Trim() == "") { throw new ValidationException("Type the current code from your authenticator app as well."); }
+      if (step < 0) {
+        new SecondFactorMiss { Account = me, At = DateTime.UtcNow };
+        UnitOfWork.Commit();
+        throw new ValidationException("That code is not right — type the newest code your app shows.");
+      }
+      me.TotpLastStep = step;
+      way = "app";
+    }
+    if (!StepCountsAsPresence(way)) { throw new ValidationException("Add a passkey or two-step sign-in to approve this."); }
+    DropSpent();
+    var proof = Security.RandomId(32);
+    new PresenceProof { Account = me, ActHash = actHash, TokenHash = Accounts.TokenHash(proof), Way = way, CredentialId = credential,
+                        ExpiresAt = now + Lifetime() };
+    UnitOfWork.Commit();
+    return proof;
+  }
+
+  /// The sentence for a presence answer to no live presence ceremony of this account and act.
+  internal static string CeremonyLapsed() { return "That confirmation has expired — start again."; }
+
+  /// Throws for an act presence is not proven for: none, or longer than `ActLength`.
+  internal static void RefuseAnUnfitAct(string act) {
+    if (act.Trim() == "" || act.Length > ActLength()) { throw new ValidationException("That is not something presence is proven for."); }
+  }
+
+  /// The ways that prove a person is present for an act (`Issue`): the steps that count (`User.StepCounts`), less a provider's
+  /// — there is no fresh provider ceremony at an act. A recovery code is never asked there: "app" is the authenticator's code.
+  internal static bool StepCountsAsPresence(string way) {
+    return way != "provider" && User.StepCounts(way);
+  }
+
+  /// How long a presence proof, and the passkey ceremony that makes one, may wait.
+  internal static TimeSpan Lifetime() { return TimeSpan.FromMinutes(5); }
+
+  /// The longest act a presence is proven for.
+  internal static int ActLength() { return 200; }
+
+  /// What is kept of an act: its hash.
+  internal static string HashOf(string act) { return Crypto.Sha256Hex("presence:" + act); }
+
+  /// Take a presence proof for `act`: true once, for the signed-in account that proved it, for that act, within five minutes
+  /// — and it is spent. Call it as the signed-in caller, before any `runas`: a run as an actor or the system has nobody signed
+  /// in, and its answer is false.
+  [Authorize(IsAuthenticated)]
+  [SuppressWarning("security-read-via-asks-about-one-row")]   // a proof is asked about by its own token, for the signed-in account only
+  public static bool Spend(string proof, string act) {
+    var me = Session.CurrentUser;
+    if (me == null || proof.Trim() == "") { return false; }
+    var now = DateTime.UtcNow;
+    var held = PresenceProof.FirstOrDefault(p => p.TokenHash == Accounts.TokenHash(proof));
+    if (held == null || held.TakenAt != null || held.ExpiresAt <= now || held.Account.Id != me.Id
+        || held.ActHash != HashOf(act)) {
+      return false;
+    }
+    try {
+      held.TakenAt = now;
+      UnitOfWork.Commit();
+    } catch (ConflictException e) {
+      UnitOfWork.Discard();   // another take landed a moment before this one
+      return false;
+    }
+    held.Delete();
+    UnitOfWork.Commit();
+    return true;
+  }
+
+  /// Which factor answered the signed-in account's live, untaken presence proof `proof`, and since when the account holds it:
+  /// the passkey the proof names, or the authenticator app. Ask it before `Spend` spends the proof. It reads the
+  /// proof without taking it, and answers nothing about anyone else's.
+  [Authorize(IsAuthenticated)]
+  [SuppressWarning("security-read-via-asks-about-one-row")]   // a proof is asked about by its own token, for the signed-in account only
+  public static PresenceFactor FactorSince(string proof) {
+    var factor = new PresenceFactor();
+    var me = Session.CurrentUser;
+    if (me == null || proof.Trim() == "") { return factor; }
+    var held = PresenceProof.FirstOrDefault(p => p.TokenHash == Accounts.TokenHash(proof));
+    if (held == null || held.TakenAt != null || held.ExpiresAt <= DateTime.UtcNow || held.Account.Id != me.Id) { return factor; }
+    factor.Way = held.Way;
+    if (held.Way == "passkey") {
+      var id = held.CredentialId;
+      if (id != null) {
+        var key = PasskeyCredential.FirstOrDefault(k => k.CredentialId == id && k.Account.Id == me.Id);
+        if (key != null) { factor.Since = key.CreatedAt; }
+      }
+    } else if (held.Way == "app") {
+      factor.Since = User.Single(u => u.Id == me.Id).SecondFactorOnAt;
+    }
+    return factor;
+  }
+
+  /// End every presence proof the account `accountId` holds, taken or not: after a sign-out everywhere, a new password or a reset second
+  /// step, no proof made before it approves anything. Runs where the sign-in flow or a second step's reset runs.
+  [Authorize(EndsPresence)]
+  [SuppressWarning("cost-unbounded-read")]   // one account's proofs, each alive five minutes
+  public static void EndFor(Guid accountId) {
+    foreach (var proof in PresenceProof.Where(p => p.Account.Id == accountId).ToList()) { proof.Delete(); }
+  }
+
+  /// Delete the signed-in account's lapsed proofs: `Issue` asks it before it writes a new one.
+  [Authorize(IsAuthenticated), CommitsAlone]
+  [SuppressWarning("cost-unbounded-read")]   // one account's lapsed proofs, gone each time it proves again
+  [SuppressWarning("security-read-via-asks-about-one-row")]   // the lapsed proofs of the signed-in account only
+  public static void DropSpent() {
+    var me = Session.CurrentUser;
+    if (me == null) { return; }
+    var now = DateTime.UtcNow;
+    foreach (var old in PresenceProof.Where(p => p.Account.Id == me.Id && (p.TakenAt != null || p.ExpiresAt <= now)).ToList()) {
+      old.Delete();
+    }
+  }
+}

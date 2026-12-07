@@ -1,0 +1,4 @@
+namespace Osysharp.UserAccounts;
+
+[Route("/verify-email/{token}")] [Title("Confirm your address")] [AllowAnonymous] [Render(CSR)]
+public component VerifyEmailPage(string token) { render { VerifyEmailScreen(token); } }

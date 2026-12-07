@@ -1,0 +1,5 @@
+namespace Osysharp.UserAccounts;
+
+/// Who may move somebody else's account to a new address. Nobody, until the app says who
+/// (`policy ChangesAccountsFor => IsDesk;`).
+virtual policy ChangesAccountsFor => false;

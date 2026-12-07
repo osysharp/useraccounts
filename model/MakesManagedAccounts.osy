@@ -1,0 +1,5 @@
+namespace Osysharp.UserAccounts;
+
+/// Who may make an account for somebody who will not sign in themselves. Nobody, until the app says who —
+/// `policy MakesManagedAccounts => IsDesk;` for a desk, or `=> IsAuthenticated;` when any member may add a child.
+virtual policy MakesManagedAccounts => false;

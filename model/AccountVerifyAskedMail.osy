@@ -1,0 +1,17 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountVerifyAskedMail(User account, string address, string link, string code, string askedBy) {
+  subject => $"Confirm your new address for {Accounts.AppName()}";
+  render {
+    EmailLayout(Accounts.AppName(), preview: $"Your code is {code} — or one click and it is confirmed.") {
+      EmailHeading("Confirm your new address");
+      EmailText($"{askedBy} at {Accounts.AppName()} asked to move your account to {address}. Confirm it is yours, and your account moves to it.");
+      EmailText($"Type this code where you were asked for it: {code}");
+      EmailButton("Confirm my new address", link);
+      EmailNote("The code works for fifteen minutes, the link for three days. If this is not your account, ignore this mail — nothing changes.");
+    }
+  }
+}

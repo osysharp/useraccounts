@@ -1,0 +1,168 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+using Osysharp.Mail;
+using Osysharp.Sms;
+
+partial entity User {
+  // The organisation's sign-in rule: which provider a domain must come through, and whether that provider's factor counts.
+
+  /// A sign-in that came through no provider.
+  internal static SignInWay NotThroughAProvider() { return new SignInWay(); }
+
+  /// A challenge row's pending token, as it is kept: sealed under the app's key (`Crypto.Encrypt`, as `TotpSecret` is), so
+  /// the row — read from a backup or an export — holds no usable token; null for a sign-in through no provider.
+  internal static string? SealToKeep(SignInWay via) { return via.Seal == "" ? null : Crypto.Encrypt(via.Seal); }
+
+  /// Drop the pending token of every challenge of `account` that is spent or has lapsed — run when a new one is made.
+  [SuppressWarning("cost-unbounded-read")]   // one account's challenges that still hold a token — a handful at most
+  internal void DropLapsedSeals() {
+    var now = DateTime.UtcNow;
+    foreach (var old in SignInChallenge.Where(c => c.Account == this && c.PendingToken != null
+                                                   && (c.UsedAt != null || c.ExpiresAt < now)).ToList()) {
+      old.PendingToken = null;
+    }
+  }
+
+  /// The rule `value` (`<provider> <domain>[,<domain>…]`, or `client:<key> <domain>[,…]`) makes for the address `email`: null when the value names no
+  /// rule, or the address is on none of its domains. An address on a SUBDOMAIN of a listed domain is bound too
+  /// (`ada@eu.acme.com` by `acme.com`), and one trailing dot is dropped first (`ada@acme.com.` still gets Acme's mail). A
+  /// value that is not a rule binds nobody HERE — `User.RefuseOffTheRule` refuses every sign-in under one first (fails closed).
+  internal static ProviderRule? ProviderRuleIn(string value, string email) {
+    if (ProviderOnlyProblem(value) != "" || value.Trim() == "") { return null; }
+    var domain = AddressDomain(email);
+    if (domain == "") { return null; }
+    var text = value.Trim();
+    var space = text.IndexOf(" ");
+    var domains = ProviderOnlyDomains(text.Substring(space + 1));
+    foreach (var listed in domains) {
+      if (domain == listed || domain.EndsWith("." + listed)) {
+        return new ProviderRule { Provider = text.Substring(0, space).ToLower(), Domain = listed, Domains = domains };
+      }
+    }
+    return null;
+  }
+
+  /// The domain of an address, lower-case, without one trailing dot; "" for an address with none.
+  internal static string AddressDomain(string email) {
+    var at = email.LastIndexOf("@");
+    if (at < 0) { return ""; }
+    return NoTrailingDot(email.Substring(at + 1).Trim().ToLower());
+  }
+
+  /// `domain` without one trailing dot (`acme.com.` is `acme.com`).
+  internal static string NoTrailingDot(string domain) {
+    if (domain.EndsWith(".")) { return domain.Substring(0, domain.Length - 1); }
+    return domain;
+  }
+
+  /// The domains of a rule's list, lower-case: separated by commas (spaces around them are fine).
+  internal static List<string> ProviderOnlyDomains(string list) {
+    List<string> domains = [];
+    foreach (var part in list.Split(",")) {
+      var d = part.Trim().ToLower();
+      if (d != "" && !domains.Contains(d)) { domains.Add(d); }
+    }
+    return domains;
+  }
+
+  /// What is wrong with `value` as a "Sign-in only through the provider" rule, in a sentence — or "" when it is a rule
+  /// (or empty: no rule). A provider whose organisation is its own (google, microsoft) or `client:<key>` (the key of one of
+  /// the organisation's own sign-in clients, ORGPOL OP-OC1c1-2), a space, then one or more domains separated by commas. The
+  /// organisation's save asks it, so a value that would bind nobody is never stored.
+  public static string ProviderOnlyProblem(string value) {
+    var text = value.Trim();
+    if (text == "") { return ""; }
+    var space = text.IndexOf(" ");
+    if (space < 0) {
+      return "Write the provider, a space, then the domains it signs in: for example google acme.com,acme.se.";
+    }
+    var provider = text.Substring(0, space).ToLower();
+    // ⚑ NOT oidc: every OpenID Connect issuer is of type oidc and names its own organisations, so a rule on the type would
+    //   let one issuer's value pass for another's. Google's and Microsoft's values are theirs alone.
+    var named = provider.StartsWith("client:");
+    if (named && !Regex.IsMatch(provider.Substring(7), "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$")) {
+      return $"'{provider.Substring(7)}' is not a client key: write client: and the key of one of your organisation's sign-in clients, for example client:acme-okta acme.com.";
+    }
+    if (!named && provider != "google" && provider != "microsoft") {
+      return $"'{provider}' is not a provider a rule can name: write google (its Workspace's primary domains), microsoft (its tenant id) or client: and your organisation's sign-in client.";
+    }
+    var domains = ProviderOnlyDomains(text.Substring(space + 1));
+    if (domains.Count == 0) { return "Name at least one domain after the provider, for example google acme.com."; }
+    foreach (var d in domains) {
+      // Microsoft's organisation is its tenant id (`tid`), so a Microsoft rule lists the tenant beside its domains.
+      if (provider == "microsoft" && Regex.IsMatch(d, "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")) { continue; }
+      if (!Regex.IsMatch(d, "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")) {
+        return $"'{d}' is not a domain. Write domains such as acme.com, separated by commas.";
+      }
+    }
+    return "";
+  }
+
+  /// The name a person knows a provider type by; a `client:<key>` rule's client by its key.
+  internal static string ProviderTypeName(string provider) {
+    if (provider.StartsWith("client:")) { return provider.Substring(7); }
+    if (provider == "google") { return "Google"; }
+    if (provider == "microsoft") { return "Microsoft"; }
+    return "your organisation's sign-in";
+  }
+
+  /// SECURITY-INVARIANT(provider-only-on-every-door): an account a "Sign-in only through the provider" rule binds
+  /// (`AccountsSetup.SignInRules.ProviderOnly`) is given a ticket only for a sign-in that came through that provider's TYPE
+  /// with one of the rule's hosted domains in THIS sign-in's seal — the two compared together, so another provider saying
+  /// the same domain, or the right provider with another organisation (or none: a consumer account, a guest), is refused.
+  /// Every ticket the kit issues passes here (`User.AdmitBy`, and the fresh tickets of a changed or removed password), so a
+  /// password, a reset link, a passkey, a texted code and an app's own door are refused at the same place. The link's
+  /// stored domain is never read. A `client:<key>` rule (ORGPOL OP-OC1c1-2) admits only a sign-in through the organisation's
+  /// client `org:<key>` — plus one of the rule's hosted domains when that client is a google kind (Google's issuer is
+  /// everyone's); the client's registered issuer is judged by the platform where it mints the ticket (`IProviderOnlyRule`),
+  /// which every ticket the kit issues passes. The LOCKED value is judged first, always; an app's `SignInRules` can only add a binding.
+  /// A locked value that is not a rule fails CLOSED: every sign-in is refused, with a Warning. Two waivers, each asked only for a
+  /// verified passkey: the app's BREAK-GLASS waiver of the lock (`SignInRulePolicy.BreakGlassWaivesTheLock`, OP-IdP3-O), asked
+  /// before the locked value is judged and only when it binds; and the override's own waiver (`SignInRulePolicy.Waives`), asked
+  /// only of a binding the override added (OP-IdP1d). Nothing else reaches the locked value. Guarded by
+  /// tests/provider-only.test.osy (`the_lock_beats_a_break_glass_passkey`, `a_password_is_never_waived`) and, for the
+  /// break-glass waiver, Platform.Tests OwnerSignInHoldsTests (`the_glass_passkey_passes_a_locked_rule`,
+  /// `owner_password_and_github_stay_refused`, `glass_for_an_org_out_of_scope_is_refused`).
+  internal void RefuseOffTheRule(SignInWay via) {
+    var setup = App.Setting<AccountsSetup>();
+    if (ProviderOnlyProblem(setup.ProviderOnly) != "") {
+      Log.Warning("Sign-in: the locked rule AccountsSetup.ProviderOnly is not a rule this kit can read; every sign-in is refused");
+      throw new ValidationException("Signing in is not possible here right now. Contact your administrator.");
+    }
+    var locked = ProviderRuleIn(setup.ProviderOnly, this.Email);
+    // The break-glass waiver of the lock, asked BEFORE the lock is judged: only a verified passkey, only when the lock binds.
+    if (locked != null && via.Passkey != "" && setup.SignInRules.BreakGlassWaivesTheLock(this, via.Passkey)) { return; }
+    var rule = locked ?? setup.SignInRules.ProviderOnly(this);
+    if (rule == null) { return; }
+    if (CameThrough(rule!, via)) { return; }
+    if (locked == null && via.Passkey != "" && setup.SignInRules.Waives(this, via.Passkey)) { return; }
+    throw new ValidationException($"{rule!.Domain} accounts sign in with {ProviderTypeName(rule!.Provider)}.");
+  }
+
+  /// Did a sign-in that came in `via` come through what `rule` names: its provider's TYPE with one of its hosted domains in
+  /// THIS sign-in's seal, or, for a `client:<key>` rule, the organisation's client `org:<key>` (with one of its hosted domains
+  /// when that client is a google kind)?
+  internal static bool CameThrough(ProviderRule rule, SignInWay via) {
+    if (rule.Provider.StartsWith("client:")) {
+      return via.ProviderName == "org:" + rule.Provider.Substring(7)
+          && (via.ProviderType != "google" || (via.HostedDomain != "" && rule.Domains.Contains(via.HostedDomain)));
+    }
+    return via.ProviderType == rule.Provider && via.HostedDomain != "" && rule.Domains.Contains(via.HostedDomain);
+  }
+
+  /// SECURITY-INVARIANT(provider-factor-counts-only-when-pinned): the provider's own second factor stands in for the kit's only
+  /// when the app's `ProviderFactorCounts` says so, a rule binds the account (the lock, else the app's `SignInRules`) and THIS
+  /// sign-in came through it (never by a waiver), and the platform judges the sealed factor fresh and of the organisation's pin
+  /// (its own sign-in client, or a Microsoft tenant its rule lists), never Google's (`Security.PendingOAuthSecondFactor`). An
+  /// account no rule binds, a sign-in that did not pass the rule, and a Google one are asked for the kit's own step. Guarded by
+  /// Platform.Tests' KitProviderFactorTests (`pinned_entra_mfa_counts_when_allowed`, `google_never_satisfies_the_factor`,
+  /// `entra_mfa_ignored_when_not_allowed`, `unbound_entra_mfa_does_not_count`).
+  internal bool ProviderFactorCountsFor(SignInWay via) {
+    var setup = App.Setting<AccountsSetup>();
+    if (!setup.ProviderFactorCounts || via.Seal == "") { return false; }
+    var rule = ProviderRuleIn(setup.ProviderOnly, this.Email) ?? setup.SignInRules.ProviderOnly(this);
+    if (rule == null || !CameThrough(rule!, via)) { return false; }
+    return Security.PendingOAuthSecondFactor(via.Seal);
+  }
+}

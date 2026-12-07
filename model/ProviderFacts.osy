@@ -1,0 +1,9 @@
+namespace Osysharp.UserAccounts;
+
+/// The providers that sign in to the signed-in account, and the ones the app offers — for its account page.
+public class ProviderFacts {
+  public List<string> Linked = [];
+  public List<string> Offered = [];
+  /// The mark each offered provider's button shows.
+  public List<Providers.ProviderMark> Marks = [];
+}

@@ -1,0 +1,31 @@
+namespace Osysharp.UserAccounts;
+
+// Sign-in only through the provider (OP-IdP1b): an organisation that says "acme.com signs in with Google" means every way
+// in — a password, a reset link, a passkey, a texted code, an app's own door — is refused for an acme.com account, and only
+// a Google sign-in whose sealed hosted domain is Acme's lets it in.
+//
+// ⚑ THE WAY IS THIS SIGN-IN'S, NEVER THE LINK'S. What a sign-in came through (`SignInWay`) is read from THIS sign-in's
+//   seal — the provider's type and the hosted domain the platform validated and sealed — and kept on the challenge row
+//   when a code or an enrolment follows. `UserOAuthLink.HostedDomain` is what the domain was when the link was made, for a
+//   page to show; nothing here reads it, so a person who has left Acme's Workspace is not let in by an old link.
+
+/// How a sign-in came in: through a provider (its TYPE — "google", "microsoft", "oidc", "github" — and the hosted domain
+/// its seal carries), or not through one (both empty: a password, a reset link, a passkey, a texted code, a door code).
+/// Not public: only the kit makes one, from a seal (`SignInChallenge.ProviderWayOf`) or as `User.NotThroughAProvider`.
+class SignInWay {
+  public string ProviderType = "";
+  public string HostedDomain = "";
+  /// The client's NAME as the seal carries it (`org:acme-okta` for an organisation's own client; "" for no provider): a
+  /// `client:<key>` rule admits only `org:<key>` (ORGPOL OP-OC1c1-2).
+  public string ProviderName = "";
+  /// The pending token itself ("" for no provider), so a code step or an enrolment in a LATER request reopens it there
+  /// (OP-IdP1b5, review N2): the platform's mint judges only a seal opened in the request that mints.
+  public string Seal = "";
+  /// The credential id of the passkey THIS sign-in was made with ("" for any other way): set only by `SignInWithPasskey`,
+  /// after `WebAuthn.Verify` accepted it, so the override's waiver (`SignInRulePolicy.Waives`) is asked of a proven key.
+  public string Passkey = "";
+  /// The second step THIS sign-in proved, set by the kit where the step was checked: "app" (an authenticator or recovery
+  /// code), "sms" (a texted code, which never meets a requirement), "passkey", "provider" (a counted provider factor), or
+  /// "" for none. Never kept on a challenge: a step is proven in the request that mints.
+  public string SecondStep = "";
+}

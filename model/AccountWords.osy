@@ -1,0 +1,95 @@
+// The account pages' wording: the lines a change, a confirmation or a passkey shows.
+namespace Osysharp.UserAccounts;
+
+/// The words the account pages show for a change, its confirmation and a passkey.
+public static class AccountWords {
+  /// A key in groups of four, as it is easiest to read off a screen and type (the app ignores the spaces).
+  internal static string KeyInGroups(string key) {
+    var groups = new List<string>();
+    var i = 0;
+    while (i < key.Length) {
+      groups.Add(key.Substring(i, Math.Min(4, key.Length - i)));
+      i = i + 4;
+    }
+    return string.Join(" ", groups);
+  }
+
+  /// What a passkey prompt closed before it answered — dismissed, or timed out — means for an add.
+  internal static string PasskeyPromptClosed() { return "Nothing was added — the passkey prompt was closed."; }
+
+  /// The title of the account page's dialog for `change`.
+  internal static string ChangeTitle(string change, string provider, bool hasPhone) {
+    if (change == "address") { return "Change address"; }
+    if (change == "password") { return "Change password"; }
+    if (change == "two-step-on") { return "Set up two-step sign-in"; }
+    if (change == "recovery-codes") { return "New recovery codes"; }
+    if (change == "two-step-off") { return "Turn off two-step sign-in"; }
+    if (change == "phone") { return hasPhone ? "Change number" : "Add a number"; }
+    if (change == "phone-remove") { return "Remove the number"; }
+    if (change == "texted-on") { return "Texted sign-in codes"; }
+    if (change == "texted-off") { return "Turn off texted codes"; }
+    if (change == "passkey-add") { return "Add a passkey"; }
+    if (change == "passkey-rename") { return "Rename the passkey"; }
+    if (change == "passkey-remove") { return "Remove the passkey"; }
+    if (change == "password-remove") { return "Turn off password sign-in"; }
+    return $"Unlink {provider}";
+  }
+
+  /// What the confirmation step says it confirms.
+  internal static string ConfirmLine(string change, string newEmail, string newPhone, string provider) {
+    if (change == "address") { return $"To move your account to {newEmail.Trim()}, confirm it is you."; }
+    if (change == "password") { return "To save your new password, confirm it is you."; }
+    if (change == "two-step-on") { return "To set up two-step sign-in, confirm it is you."; }
+    if (change == "recovery-codes") { return "New codes replace the ones you have. Confirm it is you."; }
+    if (change == "two-step-off") { return "To turn off two-step sign-in, confirm it is you."; }
+    if (change == "phone") { return $"To add {newPhone.Trim()}, confirm it is you — then we text it a code."; }
+    if (change == "phone-remove") { return "To remove your number, confirm it is you."; }
+    if (change == "texted-on") { return "Signing in will ask for a code texted to your phone. Confirm it is you."; }
+    if (change == "texted-off") { return "To turn texted codes off, confirm it is you — then we text you a code."; }
+    if (change == "passkey-add") { return "To add a passkey, confirm it is you — then your device makes it."; }
+    if (change == "passkey-remove") { return "To remove this passkey, confirm it is you."; }
+    if (change == "password-remove") {
+      return "Your password is removed, and you sign in with your passkeys. Confirm with one of them — it proves it works.";
+    }
+    return $"To stop {provider} signing you in, confirm it is you.";
+  }
+
+  /// What the confirmation step says for a number for calls — nothing is texted, so there is no code to wait for.
+  internal static string PhoneForCallsLine(string newPhone) { return $"To keep {newPhone.Trim()} for calls, confirm it is you. Nothing is texted to it."; }
+
+  /// Does confirming `change` ask for a code from the app (with two-step sign-in on)? A number for texts asks for it at its
+  /// last step, with the texted code (a number for calls, at this step); setting up two-step sign-in and texted codes happen only while it is off.
+  internal static bool AsksForCode(string change) {
+    return change == "address" || change == "password" || change == "recovery-codes" || change == "two-step-off"
+           || change == "phone-remove" || change == "unlink" || change == "passkey-add" || change == "passkey-remove";
+  }
+
+  /// Is `change` one a passkey may confirm in place of the password? The address is one: it is how an account with
+  /// password sign-in off is recovered, so that account must be able to move it.
+  internal static bool IsPasskeyChange(string change) {
+    return change == "passkey-add" || change == "passkey-remove" || change == "password-remove" || change == "address";
+  }
+
+  /// When a passkey was added, and when it last signed in.
+  internal static string PasskeyLine(PasskeyFacts k) {
+    var added = k.CreatedAt.ToString("d MMM yyyy");
+    if (k.LastUsedAt == null) { return $"Added {added}"; }
+    var used = k.LastUsedAt.Value.ToString("d MMM yyyy");
+    return $"Added {added} · last used {used}";
+  }
+
+  /// A row of QR modules as its runs, left to right: a dark run's length positive, a light one's negative. Kept for apps
+  /// written against 1.1, which offered it.
+  internal static List<int> QrRuns(string row) {
+    List<int> runs = [];
+    var i = 0;
+    while (i < row.Length) {
+      var c = row.Substring(i, 1);
+      var j = i;
+      while (j < row.Length && row.Substring(j, 1) == c) { j = j + 1; }
+      runs.Add(c == "1" ? j - i : i - j);
+      i = j;
+    }
+    return runs;
+  }
+}

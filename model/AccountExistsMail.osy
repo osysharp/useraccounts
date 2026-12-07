@@ -1,0 +1,17 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountExistsMail(string address, string signInLink, string resetLink) {
+  subject => $"You already have an account with {Accounts.AppName()}";
+  render {
+    EmailLayout(Accounts.AppName(), preview: "Sign in, or choose a new password.") {
+      EmailHeading("You already have an account");
+      EmailText($"Somebody — we hope you — tried to make a new account for {address}. There already is one, so nothing new was made.");
+      EmailButton("Sign in", signInLink);
+      EmailText($"Forgotten the password? Choose a new one: {resetLink}");
+      EmailNote("If this was not you, ignore this mail — your account has not changed.");
+    }
+  }
+}

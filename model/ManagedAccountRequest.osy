@@ -1,0 +1,67 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+
+/// The record of a managed account: the name it was made with, who made it and when, who looks after it, and the
+/// account itself — written by the run that makes it.
+///
+/// SECURITY-INVARIANT(accounts-a-managed-account-is-made-by-its-function-and-recorded): a managed account is made only
+/// by `Make` — behind `[Authorize(MakesManagedAccounts)]`, which no caller satisfies until the app answers
+/// it — and only as an account with no password and an address on a domain that cannot receive mail, so it cannot be
+/// signed into. Who made it is recorded, and only its guardian (or, for one made with none, whoever may make them) can
+/// give it an address — which moves it only once that address confirms. Guarded by tests/managed.test.osy.
+public entity ManagedAccountRequest {
+  /// The name the account was made with — "Sam (age 9)".
+  [Required, MaxLength(200)] string Name;
+  /// Who looks after the account — the person who made it, unless it was made for nobody in particular (a walk-in).
+  Principal? Guardian;
+  /// The account — written by the run, in the commit that made the request.
+  User? Account;
+  /// Who made it, and when — written by the platform on commit, whatever the caller sent.
+  [CreatedBy] Guid? MadeBy;
+  [CreatedAt] DateTime MadeAt;
+  ManagedAccountState State;                          // no default — ManagedAccountMaking owns it
+  security {
+    allow read when IsAuthenticator || MakesManagedAccounts;
+    allow create when MakesManagedAccounts;
+    deny create except via Make;
+  }
+
+  /// The address a managed account is given: unique (the column is), and on a domain that cannot receive mail (RFC 2606),
+  /// so no message is ever sent to it and nobody can sign in with it.
+  internal static string PlaceholderAddress() { return $"managed-{Guid.NewGuid().ToString("N")}@managed.invalid"; }
+
+  /// Make an account for `name`, who will not sign in themselves — a child, a walk-in. `lookAfterIt` (the default) makes
+  /// the caller its guardian: the person who may give it an address later. Answers the record; its `Account` is the
+  /// account, made in the same commit. Throws the sentence to show for a name that is empty or too long.
+  [Server, Authorize(MakesManagedAccounts)]
+  public static ManagedAccountRequest Make(string name, bool lookAfterIt = true) {
+    var trimmed = name.Trim();
+    if (trimmed == "") { throw new ValidationException("Give the account a name — the person's name as you know it."); }
+    if (trimmed.Length > 200) { throw new ValidationException("Give a name of at most 200 characters."); }
+    return new ManagedAccountRequest { Name = trimmed, Guardian = lookAfterIt ? CurrentPrincipal() : null };
+  }
+}
+
+/// Makes the account — as the system, in the commit that made the request: the app's kind of account
+/// (`AccountKinds.New`), with an address that cannot receive mail and no password.
+public workflow ManagedAccountMaking {
+  Tracks    = ManagedAccountRequest.State;
+  Autostart = true;
+  Initial   = Making;
+
+  state Making {
+    enter {
+      var address = ManagedAccountRequest.PlaceholderAddress();
+      var account = App.Setting<AccountsSetup>().Kinds.New(address, this.Item.Name);
+      if (account.Email != address) {
+        throw new ValidationException("The app's AccountKinds.New made an account for another address — it must use the one it was given.");
+      }
+      account.DisplayName = this.Item.Name;
+      this.Item.Account = account;
+      goto Made;
+    }
+  }
+
+  terminal success Made { }
+}

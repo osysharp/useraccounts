@@ -1,0 +1,5 @@
+namespace Osysharp.UserAccounts;
+
+/// Who switches a `User` off and on besides the sign-in flow — `Osysharp.Identity`'s question of the same name, asked of
+/// this kit's accounts: nobody, until the app says so — or a kit that uses this one, for its own actor alone.
+[Extensible] virtual policy DeactivatesAccounts => false;

@@ -1,0 +1,18 @@
+namespace Osysharp.UserAccounts;
+
+/// A fresh set of recovery codes, and what they are for. They are shown once: only their fingerprints are kept.
+[Composable]
+public component RecoveryCodeList(List<string> codes) {
+  render {
+    Stack(gap: 2) {
+      Text("Your recovery codes", fontWeight: FontWeight.Semibold);
+      Text("If you lose your phone, each of these signs you in once. Save them somewhere safe — a password manager, or on paper. This is the only time they are shown.",
+           color: Colors.TextMuted);
+      Box(bg: Colors.Muted, rounded: Radius.Md, p: 3) {
+        Stack(gap: 1) {
+          foreach (var c in codes) { Text(c, fontFamily: Font.Mono, letterSpacing: "0.06em"); }
+        }
+      }
+    }
+  }
+}

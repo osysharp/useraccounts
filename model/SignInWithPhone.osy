@@ -1,0 +1,43 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Sms;
+
+/// Sign in with a code texted to a proven number, in place of the password — when the app offers it (`SmsSignIn`). With no
+/// `code`, a code is texted if the number belongs to an account that may sign in this way, and the answer is `CodeSent`
+/// either way, so it says nothing about which numbers have accounts. With the code, answers the step that follows, as a
+/// password would: a ticket, an authenticator's code, or setting one up. Throws the sentence to show for a wrong code.
+///
+/// ⚑ AN ACCOUNT WHOSE SECOND STEP IS THIS PHONE IS NOT SIGNED IN BY IT ALONE: one phone is one factor. It is texted how to
+///   sign in instead (`AccountTexts.UsePasswordToSignIn`), and a code is never issued for it.
+///
+/// SECURITY-INVARIANT(accounts-a-shared-number-signs-in-no-one-by-itself): a number more than one account could sign in
+/// with identifies none of them, so it signs in nobody — no code is issued for it, the phone is texted to sign in with an
+/// address and password instead (`AccountTexts.UsePasswordOnASharedNumber`), and the caller is answered exactly as for
+/// any other number. A code issued before the number became shared is refused when typed. Never "the first account with
+/// that number": that is an arbitrary account, chosen by row order. Guarded by tests/sms.test.osy
+/// (a_number_two_accounts_share_is_proven_by_each_and_signs_in_neither).
+[AuthMethod]
+public SignInStep SignInWithPhone(string phone, string code = "") {
+  if (!App.Setting<AccountsSetup>().SmsSignIn) { throw new ValidationException($"{Accounts.AppName()} does not sign people in by text message."); }
+  var number = PhoneNumber.Normalised(phone);
+  var holders = User.SignInHoldersOf(number);
+  if (code.Trim() == "") {
+    var texts = App.Setting<AccountsSetup>().Texts;
+    if (holders.Count == 1) {
+      holders[0].TextCode(CodePurpose.SignIn, number);
+    } else if (holders.Count > 1) {
+      Accounts.TextOnceAnHour(number, texts.UsePasswordOnASharedNumber());
+    } else {
+      var stepHolder = User.SecondStepHolderOf(number);
+      if (stepHolder != null) { Accounts.TextOnceAnHour(number, texts.UsePasswordToSignIn(stepHolder)); }
+    }
+    return new SignInStep { CodeSent = true, Account = number == "" ? "" : Accounts.MaskedPhone(number) };
+  }
+  var match = number == "" ? null : OneTimeCode.Matching(Accounts.LiveCodes(CodePurpose.SignIn, number), code);
+  if (match == null || !match.Account.IsActive || match.Account.TextedSecondStep()
+      || holders.Count != 1 || holders[0].Id != match.Account.Id) {
+    UnitOfWork.Commit();   // the miss is kept: the throw below would discard it
+    throw new ValidationException(OneTimeCode.WrongCode());
+  }
+  return match.Account.ContinueSignIn();
+}

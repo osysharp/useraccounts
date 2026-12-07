@@ -1,0 +1,6 @@
+namespace Osysharp.UserAccounts;
+
+[Composable]
+internal component CancelAddressChangeScreen(string token) {
+  render { AccountsFrame("Cancel the address change") { CancelAddressChangeResult(token); } }
+}

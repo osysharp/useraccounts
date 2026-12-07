@@ -1,0 +1,175 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+using Osysharp.Mail;
+using Osysharp.Sms;
+
+/// An account that signs in with an address and a password — the default kind of `Principal`. An app that needs more
+/// about its people derives from it (`entity Employee : User { Department Department; }`) and every one of them signs in
+/// here, with every rule below still holding.
+public entity User : Principal {
+  /// The password's hash — never the password. Null for an account that signs in some other way (an identity provider).
+  [MaxLength(200)] string? PasswordHash;
+  /// When the password was last set.
+  DateTime? PasswordChangedAt;
+  /// The authenticator app's secret for two-step sign-in, sealed with the app's own key (`Crypto.Encrypt`) — null while
+  /// two-step sign-in is off. Only the sign-in flow reads it, and only to check a code.
+  [MaxLength(400)] string? TotpSecret;
+  /// The step (`Totp.Verify`) of the last code accepted: a code for it or any earlier step is refused, so each code
+  /// works once. -1 before the first.
+  long TotpLastStep = -1;
+  /// When two-step sign-in was turned on — null while it is off. The account's owner reads it (the account page).
+  DateTime? SecondFactorOnAt;
+  /// The account's phone number, E.164 — set by the sign-in flow alone (`ProvePhone`): a number for texts once a texted
+  /// code proved it, a number for calls once the person confirmed it is them (Phone.osy). NOT unique: one person may keep several accounts behind one phone, and each proves the number
+  /// with a code of its own. A number SHARED that way identifies none of them, so it signs nobody in by itself
+  /// (SECURITY-INVARIANT accounts-a-shared-number-signs-in-no-one-by-itself, Phone.osy).
+  [MaxLength(20)] string? Phone;
+  /// When the number's texted code came back — set only for a number FOR TEXTS, the one kind anything is texted to
+  /// (`User.NumberToText`); null for a number for calls, or none.
+  DateTime? PhoneVerifiedAt;
+  /// The account chose a texted code as its second step (`SetSmsSecondStep`) — never the factor an app can require.
+  bool SmsSecondStep = false;
+
+  /// Password sign-in is off (`RemovePassword`): the account signs in with its passkeys, and its password was removed.
+  /// The reset link sets one again and turns this back off. What the account page reads, since the hash is not its own
+  /// to read.
+  bool PasswordSignInOff = false;
+
+  // ⚠ This block is the floor every type derived from `User` stands on — one rule per kind of caller, derived exactly.
+  security {
+    allow read when IsAuthenticated || IsAuthenticator;
+    allow create when IsAuthenticator || MakesAccounts;
+    allow update when IsAuthenticated || IsAuthenticator where Id == user.Id;
+    allow update when IsAuthenticator;
+    // An administrator's reset of a lost second factor (`User.ClearSecondFactor`, run by a kit's recorded change) clears the
+    // second-step columns, and no other.
+    allow update TotpSecret, TotpLastStep, SecondFactorOnAt, SmsSecondStep when ResetsSecondFactor;
+    // `Osysharp.Identity` asks the same two questions of every account, and says which of its columns each writes
+    // (`IsActive`; the API key slots). Here they open a `User`'s row to it — and `Principal` still caps every column.
+    // Entity-wide because a subtype names no inherited column in an `allow`: every column `User` declares itself is
+    // denied to both below, and a type an app derives from `User` narrows its own with its own rules.
+    allow update when DeactivatesAccounts || KeepsApiKeys;
+    // SECURITY-INVARIANT(accounts-hash-is-the-sign-in-flows-alone): nobody but the sign-in flow reads the hash or
+    // writes it — not the account itself, not an app's staff, not an app's subtype of `User` (the package floor
+    // carries both denies to every subtype). The `when` is not optional: an unconditional deny drops the column from
+    // the sign-in's own read and nobody could sign in. Guarded by tests/security.test.osy.
+    deny read PasswordHash when !IsAuthenticator;
+    deny update PasswordHash when !IsAuthenticator;
+    deny update PasswordChangedAt when !IsAuthenticator;
+    deny update PasswordSignInOff when !IsAuthenticator;
+    // SECURITY-INVARIANT(accounts-second-factor-secret-is-the-sign-in-flows-alone): nobody but the sign-in flow reads
+    // the authenticator secret — the account itself included, once it is on — or writes any of the three fields that
+    // say whether a second factor guards the account. Else a borrowed session could read the secret (and mint every
+    // future code), or clear it, or set one of its own. Stored sealed besides, so a backup or an operator's query is
+    // not a factor either. Guarded by tests/second-factor.test.osy.
+    deny read TotpSecret when !IsAuthenticator;
+    deny update TotpSecret when !IsAuthenticator && !ResetsSecondFactor;
+    // A presence spends the step its code was (`PresenceProof.Issue`), so the code proves nothing again; an administrator's
+    // reset of a lost second factor (`User.ClearSecondFactor`, judged for the manager) sets it back with the rest, and an
+    // erasure (`User.ForgetSecondFactorStep`, called by `User.Erase` alone) forgets it with the key.
+    deny update TotpLastStep when !IsAuthenticator && !ResetsSecondFactor
+      except via PresenceProof.Issue, ClearSecondFactor, ForgetSecondFactorStep;
+    // A presence asks the signed-in account's own password and authenticator code: these two read its own row, past the
+    // masks, and answer only whether it fits (SECURITY-INVARIANT presence-proof-is-single-use-and-bound-to-its-act).
+    allow read via PresencePasswordFits, PresenceCodeStep;
+    // An asked address change decides on whether the account's address is proven, whoever its run reads as: this one
+    // reads the stored `EmailVerifiedAt` past Osysharp.Identity's activity mask and answers a bool
+    // (SECURITY-INVARIANT accounts-an-asked-change-decides-on-the-stored-proof, AssistedChange.osy).
+    allow read via AddressIsProven;
+    deny update SecondFactorOnAt when !IsAuthenticator && !ResetsSecondFactor;
+    // SECURITY-INVARIANT(accounts-phone-is-proven-by-a-code): a phone number is written by the sign-in flow alone — a number
+    // for texts after a code texted to it came back, so no account can claim a number it does not hold, and with it the
+    // sign-ins and the second step that number carries; a number for calls carries neither and is never texted
+    // (accounts-only-a-confirmed-number-for-texts-is-texted). And another account's number is nobody's to read.
+    // Guarded by tests/sms.test.osy (an_account_cannot_write_its_own_number_and_nobody_reads_anothers).
+    deny update Phone when !IsAuthenticator;
+    deny update PhoneVerifiedAt when !IsAuthenticator;
+    deny update SmsSecondStep when !IsAuthenticator && !ResetsSecondFactor;
+    deny read Phone when !IsAuthenticator where Id != user.Id;
+    // SECURITY-INVARIANT(accounts-an-address-moves-only-when-the-new-one-confirms): the address that signs in — and that a
+    // reset link goes to — changes only once the NEW address has confirmed it (`ConfirmAddressChange`, SignIn.osy),
+    // through the desk's recorded change (`MoveAccountForTheDesk`, called by AssistedChange.osy's run alone — which, for a
+    // change the new address must prove (`AddressChangeRequest.AskAddressFor`), replaces only an address that was never proven, and leaves the
+    // new one unproven: SECURITY-INVARIANT(accounts-an-asked-address-is-trusted-only-once-proven)), or when the
+    // account is erased (`User.ForgetAddress`, called by `User.Erase` alone). The three functions below are every way
+    // it changes: no workflow step or handler writes it either, the kit's own included. `Email` is Osysharp.Identity's;
+    // this narrows it on every account the kit makes. Guarded by tests/email.test.osy, tests/assisted-change.test.osy and
+    // tests/erasure.test.osy.
+    deny update Email except via ConfirmAddressChange, MoveAccountForTheDesk, ForgetAddress;
+  }
+
+  /// How long an address-verification link works.
+  internal static TimeSpan VerificationLifetime() { return TimeSpan.FromDays(3); }
+
+  /// How many codes one account is texted in a day, outside a sign-in's own second step, on top of five an hour for one
+  /// purpose (`User.TextCode`).
+  internal static int TextsADay() { return 10; }
+
+  /// How many codes that prove a number one number is texted in a day, whichever accounts ask (`User.TextCode`).
+  internal static int ProvingTextsToANumberADay() { return 10; }
+
+  /// Does `password` fit the signed-in account's own password, for a presence (`PresenceProof.Issue`)? False for an account with
+  /// none, after the same time spent.
+  public static bool PresencePasswordFits(string password) {
+    var me = Session.CurrentUser;
+    if (me == null) { Security.VerifyPassword(password); return false; }
+    var account = User.Single(u => u.Id == me.Id);
+    if (account.PasswordHash == null) { Security.VerifyPassword(password); return false; }
+    return Security.VerifyPassword(password, account.PasswordHash);
+  }
+
+  /// Has `account` proven its address — as STORED, whoever asks? `EmailVerifiedAt` reads as null to a reader
+  /// Osysharp.Identity does not let read another account's activity, and a decision on that null would take a proven
+  /// address for an unproven one. Named in `User`'s `allow read via`, so its own read is the stored value; it answers a bool
+  /// and never the row, and only the kit's own code calls it (`AssistedAddressChange`).
+  [SuppressWarning("security-read-via-asks-about-one-row")]   // one account's fact, for the kit's own decision on that account
+  public bool AddressIsProven() { return this.EmailVerifiedAt != null; }
+
+  /// The desk's recorded change moves the account to its new address — one of the three ways an account's address changes
+  /// (`User`'s `deny update Email except via …`). Called by the change's own run and by nothing else: in a request, where
+  /// the caller is asked, Osysharp.Identity's `deny update Email when !IsAuthenticator` refuses the desk's own context.
+  [Server, Authorize(ChangesAccountsFor)]
+  public static void MoveAccountForTheDesk(AddressChangeRequest change) {
+    var account = change.Account;
+    account.Email = change.NewAddress;
+  }
+
+  /// Is `account` one that was made for somebody and has not been given an address of its own yet?
+  public bool IsManaged() { return this.Email.EndsWith("@managed.invalid"); }
+
+  /// The user handle a passkey of `account` carries — the account's id, which says nothing about the person.
+  public string PasskeyHandle() { return this.Id.ToString(); }
+
+  /// How many ways into `account` there are: a password, each passkey, each linked provider.
+  internal int WaysIn() {
+    var ways = this.PasswordHash != null ? 1 : 0;
+    ways = ways + PasskeyCredential.Count(p => p.Account == this);
+    return ways + Security.OAuthLinkedProviders(this.Id).Count;
+  }
+
+  /// The account `email` names, proven to be its owner's: by one of its own passkeys (`passkeyToken` + `passkeyResponse`
+  /// — a confirmation `StartPasskeySignIn` began), or by its password and, with two-step sign-in on, a current `code`. A
+  /// passkey is both at once, so it needs no code. Throws the sentence to show.
+  internal static User ProvenOwner(string email, string password, string code, string passkeyToken, string passkeyResponse) {
+    if (passkeyResponse != "") {
+      var key = PasskeyCredential.Asserted(passkeyToken, passkeyResponse);
+      if (key.Account.Email != NormalisedEmail(email)) { throw new ValidationException("That passkey is not one of this account's."); }
+      return key.Account;
+    }
+    var account = Accounts.Verified(email, password);
+    if (account.TotpSecret != null) { account.RequireCode(code); }
+    return account;
+  }
+
+  /// `ProvenOwner`, where a factor is added or removed: the password alone is refused for an account that holds a second
+  /// factor or a texted step, which is asked instead — one of its passkeys, or the authenticator's code (SECURITY-INVARIANT
+  /// accounts-a-factor-is-added-only-past-a-factor). The one proof a function that writes a factor goes through, but for the
+  /// enrolment of an account with none (`Enrolling`) and the few that Platform.Tests' FactorWriteGuardTests lists, each with
+  /// the proof it takes instead.
+  internal static User ProvenPastAFactor(string email, string password, string code, string passkeyToken, string passkeyResponse) {
+    var account = ProvenOwner(email, password, code, passkeyToken, passkeyResponse);
+    if (passkeyResponse == "" && account.TotpSecret == null) { account.PasswordProvesNoFactor(); }
+    return account;
+  }
+}

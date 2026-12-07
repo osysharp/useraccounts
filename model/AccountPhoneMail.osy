@@ -1,0 +1,17 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountPhoneMail(User account, string phone, bool added) {
+  subject => added ? $"A phone number was added to your {Accounts.AppName()} account" : $"A phone number was removed from your {Accounts.AppName()} account";
+  render {
+    EmailLayout(Accounts.AppName(), preview: added ? $"{Accounts.MaskedPhone(phone)} is now on your account." : "If this was you, there is nothing to do.") {
+      EmailHeading(added ? "A phone number was added" : "A phone number was removed");
+      EmailText(added
+        ? $"The number ending {Accounts.MaskedPhone(phone)} is now on the account {account.Email}."
+        : $"The number ending {Accounts.MaskedPhone(phone)} is no longer on the account {account.Email}.");
+      EmailNote("If this was not you, choose a new password at once: whoever did it knows your password.");
+    }
+  }
+}

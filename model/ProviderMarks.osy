@@ -1,0 +1,22 @@
+namespace Osysharp.UserAccounts;
+
+/// The mark each provider's button shows — "Continue with …" on the sign-in page, "Link …" on the account page. The
+/// built-in marks cover GitHub, Google and Microsoft, so no app draws them; any other provider (an OpenID Connect one
+/// the app names itself) gets the plain sign-in glyph until the app says otherwise. To give one its own mark, derive
+/// and override `For`, falling back to the kit's answer:
+///
+///     public class DeskMarks : ProviderMarks {
+///       public override Icons For(string provider) { return provider == "Acme SSO" ? Icons.Acme : base.For(provider); }
+///     }
+///     app.Accounts = new AccountsSetup { …, Marks = new DeskMarks() };
+///
+/// `Icons.Acme` is the app's own `model/icons/acme.svg` — one icon vocabulary, the app's and the kit's together.
+public class ProviderMarks {
+  public virtual Icons For(string provider) {
+    var name = provider.ToLower();
+    if (name == "github") { return Icons.Github; }
+    if (name == "google") { return Icons.Google; }
+    if (name == "microsoft") { return Icons.Microsoft; }
+    return Icons.Login;
+  }
+}

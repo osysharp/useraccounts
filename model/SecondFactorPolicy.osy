@@ -1,0 +1,18 @@
+namespace Osysharp.UserAccounts;
+
+/// Who must use two-step sign-in. By default nobody must and everybody may; an app that needs it for some people
+/// derives and says who:
+///
+///     public class AdminsUseCodes : SecondFactorPolicy {
+///       public override bool Required(User account) {
+///         return RoleGrant.Any(g => g.Member == account && (g.Role == AppRole.Admin || g.Role == AppRole.Lead));
+///       }
+///     }
+///     app.Accounts = new AccountsSetup { …, SecondFactor = new AdminsUseCodes() };
+///
+/// An account that must and has not set it up is taken through setting it up at sign-in, before it is signed in at
+/// all — so there is no page it reaches first.
+public class SecondFactorPolicy {
+  /// Must `account` use two-step sign-in? Asked at each sign-in and sign-up, as the sign-in flow.
+  public virtual bool Required(User account) { return false; }
+}

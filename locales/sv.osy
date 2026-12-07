@@ -5,39 +5,44 @@
 
 translations sv {
   // ── AccountAddressChangeAskedMail ──
+  /// AccountAddressChangeAskedMail · a button's label · at most ~48 characters
+  /// shown through EmailButton.label
+  /// beside: "Your address is changing", "If you did not ask for this, cancel it: the move is called off, and every browser signed in to your account is signed out."
+  /// also in AccountAddressChangeMail
+  button "This wasn't me — cancel the change" => "Det var inte jag, avbryt ändringen";
   /// AccountAddressChangeAskedMail · the preview line an inbox shows beside an email's subject
   /// placeholders: {askedBy} = askedBy (string), {newAddress} = newAddress (string)
   /// shown through EmailLayout.preview
   mailPreview "{askedBy} asked to move your account to {newAddress}." => "{askedBy} har bett om att flytta ditt konto till {newAddress}.";
+  /// AccountAddressChangeAskedMail · an email's subject line
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  /// also in AccountAddressChangeMail
+  mailSubject "Your {AppName} address is changing" => "Din adress hos {AppName} ändras";
   /// AccountAddressChangeAskedMail · text on the page
   /// shown through EmailText.text
   /// beside: "Your address is changing", "This wasn't me — cancel the change"
   text "If you did not ask for this, cancel it: the move is called off, and every browser signed in to your account is signed out." => "Om du inte bad om det här, avbryt det: flytten stoppas och alla webbläsare som är inloggade på ditt konto loggas ut.";
   /// AccountAddressChangeAskedMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// shown through EmailNote.text
   /// beside: "Your address is changing", "If you did not ask for this, cancel it: the move is called off, and every browser signed in to your account is signed out.", "This wasn't me — cancel the change"
-  text "The link works once. Then tell {AccountsAppName} at once." => "Länken fungerar en gång. Säg sedan till {AccountsAppName} genast.";
+  text "The link works once. Then tell {AppName} at once." => "Länken fungerar en gång. Säg sedan till {AppName} genast.";
   /// AccountAddressChangeAskedMail · text on the page
-  /// placeholders: {askedBy} = askedBy (string), {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string), {newAddress} = newAddress (string)
+  /// shown through EmailHeading.text
+  /// beside: "If you did not ask for this, cancel it: the move is called off, and every browser signed in to your account is signed out.", "This wasn't me — cancel the change"
+  /// also in AccountAddressChangeMail
+  text "Your address is changing" => "Din adress ändras";
+  /// AccountAddressChangeAskedMail · text on the page
+  /// placeholders: {askedBy} = askedBy (string), {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string), {newAddress} = newAddress (string)
   /// shown through EmailText.text
   /// beside: "Your address is changing", "If you did not ask for this, cancel it: the move is called off, and every browser signed in to your account is signed out.", "This wasn't me — cancel the change"
-  text "{askedBy} at {AccountsAppName} asked to move the account for {account.Email} to {newAddress}. Until that address confirms it, you go on signing in with this one." => "{askedBy} hos {AccountsAppName} har bett om att flytta kontot för {account.Email} till {newAddress}. Tills den adressen har bekräftat det loggar du in med den här som vanligt.";
+  text "{askedBy} at {AppName} asked to move the account for {account.Email} to {newAddress}. Until that address confirms it, you go on signing in with this one." => "{askedBy} hos {AppName} har bett om att flytta kontot för {account.Email} till {newAddress}. Tills den adressen har bekräftat det loggar du in med den här som vanligt.";
 
   // ── AccountAddressChangeMail ──
-  /// AccountAddressChangeMail · a button's label · at most ~48 characters
-  /// shown through EmailButton.label
-  /// beside: "If this was not you, cancel it: the move is called off, and every browser signed in to your account is signed out.", "Then choose a new password: whoever asked knows it. The link works once."
-  /// also in AccountAddressChangeAskedMail
-  button "This wasn't me — cancel the change" => "Det var inte jag, avbryt ändringen";
   /// AccountAddressChangeMail · the preview line an inbox shows beside an email's subject
   /// placeholders: {newAddress} = newAddress (string)
   /// shown through EmailLayout.preview
   mailPreview "A request to sign in with {newAddress} instead." => "En begäran om att logga in med {newAddress} i stället.";
-  /// AccountAddressChangeMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  /// also in AccountAddressChangeAskedMail
-  mailSubject "Your {AccountsAppName} address is changing" => "Din adress hos {AccountsAppName} ändras";
   /// AccountAddressChangeMail · text on the page
   /// shown through EmailText.text
   /// beside: "This wasn't me — cancel the change", "Then choose a new password: whoever asked knows it. The link works once."
@@ -51,10 +56,6 @@ translations sv {
   /// shown through EmailNote.text
   /// beside: "If this was not you, cancel it: the move is called off, and every browser signed in to your account is signed out.", "This wasn't me — cancel the change"
   text "Then choose a new password: whoever asked knows it. The link works once." => "Välj sedan ett nytt lösenord: den som bad om ändringen känner till det. Länken fungerar en gång.";
-  /// AccountAddressChangeMail · text on the page
-  /// shown through EmailHeading.text
-  /// also in AccountAddressChangeAskedMail
-  text "Your address is changing" => "Din adress ändras";
 
   // ── AccountAddressChangedMail ──
   /// AccountAddressChangedMail · the preview line an inbox shows beside an email's subject
@@ -62,18 +63,18 @@ translations sv {
   /// shown through EmailLayout.preview
   mailPreview "The account now signs in with {newAddress}." => "Kontot loggar nu in med {newAddress}.";
   /// AccountAddressChangedMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Your {AccountsAppName} address was changed" => "Din adress hos {AccountsAppName} har ändrats";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Your {AppName} address was changed" => "Din adress hos {AppName} har ändrats";
   /// AccountAddressChangedMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {oldAddress} = oldAddress (string), {newAddress} = newAddress (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {oldAddress} = oldAddress (string), {newAddress} = newAddress (string)
   /// shown through EmailText.text
   /// beside: "Your address was changed"
-  text "At your request, somebody at {AccountsAppName} moved the account for {oldAddress} to {newAddress}. It signs in with that address from now on, with the same password." => "På din begäran har någon på {AccountsAppName} flyttat kontot för {oldAddress} till {newAddress}. Det loggar in med den adressen från och med nu, med samma lösenord.";
+  text "At your request, somebody at {AppName} moved the account for {oldAddress} to {newAddress}. It signs in with that address from now on, with the same password." => "På din begäran har någon på {AppName} flyttat kontot för {oldAddress} till {newAddress}. Det loggar in med den adressen från och med nu, med samma lösenord.";
   /// AccountAddressChangedMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// shown through EmailNote.text
   /// beside: "Your address was changed"
-  text "If you did not ask for this, tell {AccountsAppName} at once." => "Om du inte bad om det här, säg till {AccountsAppName} genast.";
+  text "If you did not ask for this, tell {AppName} at once." => "Om du inte bad om det här, säg till {AppName} genast.";
   /// AccountAddressChangedMail · text on the page
   /// shown through EmailHeading.text
   text "Your address was changed" => "Din adress har ändrats";
@@ -83,8 +84,8 @@ translations sv {
   /// shown through EmailLayout.preview
   mailPreview "Sign in with this address from now on." => "Logga in med den här adressen från och med nu.";
   /// AccountAddressMovedHereMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Your {AccountsAppName} account now uses this address" => "Ditt konto hos {AccountsAppName} använder nu den här adressen";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Your {AppName} account now uses this address" => "Ditt konto hos {AppName} använder nu den här adressen";
   /// AccountAddressMovedHereMail · text on the page
   /// shown through EmailNote.text
   /// beside: "Welcome to your account at this address"
@@ -94,10 +95,10 @@ translations sv {
   /// beside: "Forgotten the password? Choose a new one from the sign-in page: the link comes here now."
   text "Welcome to your account at this address" => "Välkommen till ditt konto på den här adressen";
   /// AccountAddressMovedHereMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {oldAddress} = oldAddress (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {oldAddress} = oldAddress (string)
   /// shown through EmailText.text
   /// beside: "Welcome to your account at this address", "Forgotten the password? Choose a new one from the sign-in page: the link comes here now."
-  text "Your {AccountsAppName} account, which used {oldAddress}, now signs in with this address — with the same password. There is nothing you need to do." => "Ditt konto hos {AccountsAppName}, som använde {oldAddress}, loggar nu in med den här adressen — med samma lösenord. Du behöver inte göra något.";
+  text "Your {AppName} account, which used {oldAddress}, now signs in with this address — with the same password. There is nothing you need to do." => "Ditt konto hos {AppName}, som använde {oldAddress}, loggar nu in med den här adressen — med samma lösenord. Du behöver inte göra något.";
 
   // ── AccountDoorCodeMail ──
   /// AccountDoorCodeMail · the preview line an inbox shows beside an email's subject
@@ -106,19 +107,19 @@ translations sv {
   /// also in AccountStepUpMail
   mailPreview "Your code is {code}." => "Din kod är {code}.";
   /// AccountDoorCodeMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// also in AccountStepUpMail
-  mailSubject "Your code for {AccountsAppName}" => "Din kod för {AccountsAppName}";
+  mailSubject "Your code for {AppName}" => "Din kod för {AppName}";
   /// AccountDoorCodeMail · text on the page
   /// shown through EmailHeading.text
   /// beside: "The code works for fifteen minutes. If you did not ask, ignore this mail — nothing changes."
   /// also in AccountVerifyMail
   text "Confirm your address" => "Bekräfta din adress";
   /// AccountDoorCodeMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {address} = address (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {address} = address (string)
   /// shown through EmailText.text
   /// beside: "Confirm your address", "The code works for fifteen minutes. If you did not ask, ignore this mail — nothing changes."
-  text "Somebody — we hope you — asked {AccountsAppName} to confirm {address}." => "Någon, förhoppningsvis du, bad {AccountsAppName} att bekräfta {address}.";
+  text "Somebody — we hope you — asked {AppName} to confirm {address}." => "Någon, förhoppningsvis du, bad {AppName} att bekräfta {address}.";
   /// AccountDoorCodeMail · text on the page
   /// shown through EmailNote.text
   /// beside: "Confirm your address"
@@ -127,8 +128,8 @@ translations sv {
   /// placeholders: {code} = code (string)
   /// shown through EmailText.text
   /// beside: "Confirm your address", "The code works for fifteen minutes. If you did not ask, ignore this mail — nothing changes."
-  /// also in AccountVerifyMail
   /// also in AccountVerifyAskedMail
+  /// also in AccountVerifyMail
   /// also in AccountStepUpMail
   text "Type this code where you were asked for it: {code}" => "Skriv in den här koden där du blev ombedd: {code}";
 
@@ -142,8 +143,8 @@ translations sv {
   /// shown through EmailLayout.preview
   mailPreview "Sign in, or choose a new password." => "Logga in, eller välj ett nytt lösenord.";
   /// AccountExistsMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "You already have an account with {AccountsAppName}" => "Du har redan ett konto hos {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "You already have an account with {AppName}" => "Du har redan ett konto hos {AppName}";
   /// AccountExistsMail · text on the page
   /// placeholders: {resetLink} = resetLink (string)
   /// shown through EmailText.text
@@ -178,11 +179,11 @@ translations sv {
   /// shown through EmailLayout.preview
   mailPreview "\"{name}\" now signs you in." => "\"{name}\" loggar nu in dig.";
   /// AccountPasskeyMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "A passkey was added to your {AccountsAppName} account" => "En nyckel har lagts till på ditt konto hos {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "A passkey was added to your {AppName} account" => "En nyckel har lagts till på ditt konto hos {AppName}";
   /// AccountPasskeyMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "A passkey was removed from your {AccountsAppName} account" => "En nyckel har tagits bort från ditt konto hos {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "A passkey was removed from your {AppName} account" => "En nyckel har tagits bort från ditt konto hos {AppName}";
   /// AccountPasskeyMail · text on the page
   /// shown through EmailHeading.text
   text "A passkey was added" => "En nyckel har lagts till";
@@ -196,18 +197,23 @@ translations sv {
   /// shown through EmailNote.text
   text "If this was not you, remove it from your account page at once and choose a new password." => "Om det inte var du, ta bort den från din kontosida direkt och välj ett nytt lösenord.";
   /// AccountPasskeyMail · text on the page
-  /// placeholders: {name} = name (string), {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {name} = name (string), {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
-  text "The passkey \"{name}\" no longer signs in to {AccountsAppName} as {account.Email}." => "Nyckeln \"{name}\" loggar inte längre in på {AccountsAppName} som {account.Email}.";
+  text "The passkey \"{name}\" no longer signs in to {AppName} as {account.Email}." => "Nyckeln \"{name}\" loggar inte längre in på {AppName} som {account.Email}.";
   /// AccountPasskeyMail · text on the page
-  /// placeholders: {name} = name (string), {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {name} = name (string), {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
-  text "The passkey \"{name}\" now signs in to {AccountsAppName} as {account.Email} — with no password and no code." => "Nyckeln \"{name}\" loggar nu in på {AccountsAppName} som {account.Email}, utan lösenord och utan kod.";
+  text "The passkey \"{name}\" now signs in to {AppName} as {account.Email} — with no password and no code." => "Nyckeln \"{name}\" loggar nu in på {AppName} som {account.Email}, utan lösenord och utan kod.";
 
   // ── AccountPasswordChangedMail ──
+  /// AccountPasswordChangedMail · the preview line an inbox shows beside an email's subject
+  /// shown through EmailLayout.preview
+  /// also in AccountPhoneMail
+  /// also in AccountProviderMail
+  mailPreview "If this was you, there is nothing to do." => "Om det var du behöver du inte göra något.";
   /// AccountPasswordChangedMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Your {AccountsAppName} password was changed" => "Ditt lösenord hos {AccountsAppName} har ändrats";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Your {AppName} password was changed" => "Ditt lösenord hos {AppName} har ändrats";
   /// AccountPasswordChangedMail · text on the page
   /// shown through EmailNote.text
   /// beside: "Your password was changed"
@@ -227,8 +233,8 @@ translations sv {
   /// shown through EmailLayout.preview
   mailPreview "You sign in with your passkeys now." => "Du loggar in med dina nycklar nu.";
   /// AccountPasswordRemovedMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Password sign-in is off for {AccountsAppName}" => "Inloggning med lösenord är avstängd hos {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Password sign-in is off for {AppName}" => "Inloggning med lösenord är avstängd hos {AppName}";
   /// AccountPasswordRemovedMail · text on the page
   /// shown through EmailNote.text
   /// beside: "Password sign-in is off"
@@ -238,27 +244,22 @@ translations sv {
   /// beside: "Lost every device with a passkey? "Forgot your password?" on the sign-in page mails you a link that sets a password again."
   text "Password sign-in is off" => "Inloggning med lösenord är avstängd";
   /// AccountPasswordRemovedMail · text on the page
-  /// placeholders: {account.Email} = account.Email (string), {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {account.Email} = account.Email (string), {AppName} = Accounts.AppName(…) (string)
   /// shown through EmailText.text
   /// beside: "Password sign-in is off", "Lost every device with a passkey? "Forgot your password?" on the sign-in page mails you a link that sets a password again."
-  text "{account.Email} no longer has a password for {AccountsAppName}: it signs in with its passkeys, and nothing that knows only a password can sign it in." => "{account.Email} har inte längre något lösenord hos {AccountsAppName}: kontot loggar in med sina nycklar, och inget som bara kan ett lösenord kan logga in det.";
+  text "{account.Email} no longer has a password for {AppName}: it signs in with its passkeys, and nothing that knows only a password can sign it in." => "{account.Email} har inte längre något lösenord hos {AppName}: kontot loggar in med sina nycklar, och inget som bara kan ett lösenord kan logga in det.";
 
   // ── AccountPhoneMail ──
   /// AccountPhoneMail · the preview line an inbox shows beside an email's subject
-  /// shown through EmailLayout.preview
-  /// also in AccountPasswordChangedMail
-  /// also in AccountProviderMail
-  mailPreview "If this was you, there is nothing to do." => "Om det var du behöver du inte göra något.";
-  /// AccountPhoneMail · the preview line an inbox shows beside an email's subject
-  /// placeholders: {MaskedPhone} = MaskedPhone(…) (string)
+  /// placeholders: {MaskedPhone} = Accounts.MaskedPhone(…) (string)
   /// shown through EmailLayout.preview
   mailPreview "{MaskedPhone} is now on your account." => "{MaskedPhone} finns nu på ditt konto.";
   /// AccountPhoneMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "A phone number was added to your {AccountsAppName} account" => "Ett telefonnummer har lagts till på ditt konto hos {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "A phone number was added to your {AppName} account" => "Ett telefonnummer har lagts till på ditt konto hos {AppName}";
   /// AccountPhoneMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "A phone number was removed from your {AccountsAppName} account" => "Ett telefonnummer har tagits bort från ditt konto hos {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "A phone number was removed from your {AppName} account" => "Ett telefonnummer har tagits bort från ditt konto hos {AppName}";
   /// AccountPhoneMail · text on the page
   /// shown through EmailHeading.text
   /// beside: "If this was not you, choose a new password at once: whoever did it knows your password."
@@ -272,12 +273,12 @@ translations sv {
   /// also in AccountProviderMail
   text "If this was not you, choose a new password at once: whoever did it knows your password." => "Om det inte var du, välj ett nytt lösenord genast: den som gjorde det känner till ditt lösenord.";
   /// AccountPhoneMail · text on the page
-  /// placeholders: {MaskedPhone} = MaskedPhone(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {MaskedPhone} = Accounts.MaskedPhone(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
   /// beside: "If this was not you, choose a new password at once: whoever did it knows your password."
   text "The number ending {MaskedPhone} is no longer on the account {account.Email}." => "Numret som slutar på {MaskedPhone} finns inte längre på kontot {account.Email}.";
   /// AccountPhoneMail · text on the page
-  /// placeholders: {MaskedPhone} = MaskedPhone(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {MaskedPhone} = Accounts.MaskedPhone(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
   /// beside: "If this was not you, choose a new password at once: whoever did it knows your password."
   text "The number ending {MaskedPhone} is now on the account {account.Email}." => "Numret som slutar på {MaskedPhone} finns nu på kontot {account.Email}.";
@@ -288,22 +289,22 @@ translations sv {
   /// shown through EmailLayout.preview
   mailPreview "Continue with {provider} signs you in from now on." => "Fortsätt med {provider} loggar in dig från och med nu.";
   /// AccountProviderMail · an email's subject line
-  /// placeholders: {provider} = provider (string), {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "{provider} no longer signs in to {AccountsAppName}" => "{provider} loggar inte längre in i {AccountsAppName}";
+  /// placeholders: {provider} = provider (string), {AppName} = Accounts.AppName(…) (string)
+  mailSubject "{provider} no longer signs in to {AppName}" => "{provider} loggar inte längre in i {AppName}";
   /// AccountProviderMail · an email's subject line
-  /// placeholders: {provider} = provider (string), {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "{provider} now signs in to {AccountsAppName}" => "{provider} loggar nu in i {AccountsAppName}";
+  /// placeholders: {provider} = provider (string), {AppName} = Accounts.AppName(…) (string)
+  mailSubject "{provider} now signs in to {AppName}" => "{provider} loggar nu in i {AppName}";
   /// AccountProviderMail · text on the page
   /// shown through EmailNote.text
   text "If this was not you, unlink it from your account page and choose a new password at once." => "Om det inte var du, koppla bort det från din kontosida och välj genast ett nytt lösenord.";
   /// AccountProviderMail · text on the page
-  /// placeholders: {provider} = provider (string), {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {provider} = provider (string), {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
-  text "Your {provider} account no longer signs in to {AccountsAppName} as {account.Email}." => "Ditt {provider}-konto loggar inte längre in i {AccountsAppName} som {account.Email}.";
+  text "Your {provider} account no longer signs in to {AppName} as {account.Email}." => "Ditt {provider}-konto loggar inte längre in i {AppName} som {account.Email}.";
   /// AccountProviderMail · text on the page
-  /// placeholders: {provider} = provider (string), {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {provider} = provider (string), {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
-  text "Your {provider} account now signs in to {AccountsAppName} as {account.Email}." => "Ditt {provider}-konto loggar nu in i {AccountsAppName} som {account.Email}.";
+  text "Your {provider} account now signs in to {AppName} as {account.Email}." => "Ditt {provider}-konto loggar nu in i {AppName} som {account.Email}.";
   /// AccountProviderMail · text on the page
   /// placeholders: {provider} = provider (string)
   /// shown through EmailHeading.text
@@ -319,8 +320,8 @@ translations sv {
   /// shown through EmailLayout.preview
   mailPreview "{left} of your recovery codes are left." => { one: "En av dina återställningskoder finns kvar.", other: "{left} av dina återställningskoder finns kvar." };
   /// AccountRecoveryCodeUsedMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "A recovery code was used for {AccountsAppName}" => "En återställningskod har använts för {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "A recovery code was used for {AppName}" => "En återställningskod har använts för {AppName}";
   /// AccountRecoveryCodeUsedMail · text on the page
   /// shown through EmailHeading.text
   /// beside: "If this was not you, choose a new password and ask for new recovery codes from your account page at once."
@@ -344,8 +345,8 @@ translations sv {
   /// shown through EmailLayout.preview
   mailPreview "The link works once, for an hour." => "Länken fungerar en gång, i en timme.";
   /// AccountResetMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Choose a new password for {AccountsAppName}" => "Välj ett nytt lösenord för {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Choose a new password for {AppName}" => "Välj ett nytt lösenord för {AppName}";
   /// AccountResetMail · text on the page
   /// shown through EmailHeading.text
   /// beside: "The link works once, for an hour. If you did not ask, ignore this mail: your password has not changed."
@@ -372,12 +373,16 @@ translations sv {
   /// AccountSecondFactorMail · the preview line an inbox shows beside an email's subject
   /// shown through EmailLayout.preview
   mailPreview "Signing in now asks for a code from your app." => "Inloggningen kräver nu en kod från din app.";
+  /// AccountSecondFactorMail · the preview line an inbox shows beside an email's subject
+  /// shown through EmailLayout.preview
+  /// also in AccountTextedStepMail
+  mailPreview "Signing in now asks only for your password." => "Inloggningen kräver nu bara ditt lösenord.";
   /// AccountSecondFactorMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Two-step sign-in is off for {AccountsAppName}" => "Tvåstegsinloggning är av för {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Two-step sign-in is off for {AppName}" => "Tvåstegsinloggning är av för {AppName}";
   /// AccountSecondFactorMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Two-step sign-in is on for {AccountsAppName}" => "Tvåstegsinloggning är på för {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Two-step sign-in is on for {AppName}" => "Tvåstegsinloggning är på för {AppName}";
   /// AccountSecondFactorMail · text on the page
   /// shown through EmailNote.text
   text "If this was not you, choose a new password at once and turn two-step sign-in back on: whoever did it knows your password and had a code." => "Om det inte var du, välj genast ett nytt lösenord och slå på tvåstegsinloggning igen: den som gjorde det känner till ditt lösenord och hade en kod.";
@@ -385,9 +390,14 @@ translations sv {
   /// shown through EmailNote.text
   text "Keep your recovery codes somewhere safe — each one signs you in once if you lose your phone." => "Förvara dina återställningskoder på ett säkert ställe. Var och en loggar in dig en gång om du tappar bort telefonen.";
   /// AccountSecondFactorMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
-  text "Signing in to {AccountsAppName} as {account.Email} now asks for a code from your authenticator app after the password." => "När du loggar in i {AccountsAppName} som {account.Email} krävs nu en kod från din autentiseringsapp efter lösenordet.";
+  text "Signing in to {AppName} as {account.Email} now asks for a code from your authenticator app after the password." => "När du loggar in i {AppName} som {account.Email} krävs nu en kod från din autentiseringsapp efter lösenordet.";
+  /// AccountSecondFactorMail · text on the page
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
+  /// shown through EmailText.text
+  /// also in AccountTextedStepMail
+  text "Signing in to {AppName} as {account.Email} now asks only for the password." => "När du loggar in i {AppName} som {account.Email} krävs nu bara lösenordet.";
   /// AccountSecondFactorMail · text on the page
   /// shown through EmailHeading.text
   text "Two-step sign-in is off" => "Tvåstegsinloggning är av";
@@ -400,8 +410,8 @@ translations sv {
   /// shown through EmailLayout.preview
   mailPreview "Set it up again the next time you sign in." => "Ställ in det igen nästa gång du loggar in.";
   /// AccountSecondFactorResetMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Your two-step sign-in for {AccountsAppName} was reset" => "Din tvåstegsinloggning för {AccountsAppName} har återställts";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Your two-step sign-in for {AppName} was reset" => "Din tvåstegsinloggning för {AppName} har återställts";
   /// AccountSecondFactorResetMail · text on the page
   /// shown through EmailNote.text
   /// beside: "Your two-step sign-in was reset", "Sign in with your password and set two-step sign-in up again from your account page — or, where it is required of you, the sign-in itself will ask."
@@ -411,10 +421,10 @@ translations sv {
   /// beside: "Your two-step sign-in was reset", "If you did not ask for this, tell the person who runs the app at once, and choose a new password."
   text "Sign in with your password and set two-step sign-in up again from your account page — or, where it is required of you, the sign-in itself will ask." => "Logga in med ditt lösenord och ställ in tvåstegsinloggning igen från din kontosida. Om det krävs av dig frågar inloggningen själv efter det.";
   /// AccountSecondFactorResetMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
   /// beside: "Your two-step sign-in was reset", "Sign in with your password and set two-step sign-in up again from your account page — or, where it is required of you, the sign-in itself will ask.", "If you did not ask for this, tell the person who runs the app at once, and choose a new password."
-  text "Somebody who looks after {AccountsAppName}'s people reset two-step sign-in for {account.Email} — usually because a phone was lost. Your authenticator app and your recovery codes no longer sign you in, and you were signed out everywhere." => "Någon som hanterar användarna i {AccountsAppName} har återställt tvåstegsinloggningen för {account.Email}, oftast för att en telefon har kommit bort. Din autentiseringsapp och dina återställningskoder fungerar inte längre för inloggning, och du har loggats ut överallt.";
+  text "Somebody who looks after {AppName}'s people reset two-step sign-in for {account.Email} — usually because a phone was lost. Your authenticator app and your recovery codes no longer sign you in, and you were signed out everywhere." => "Någon som hanterar användarna i {AppName} har återställt tvåstegsinloggningen för {account.Email}, oftast för att en telefon har kommit bort. Din autentiseringsapp och dina återställningskoder fungerar inte längre för inloggning, och du har loggats ut överallt.";
   /// AccountSecondFactorResetMail · text on the page
   /// shown through EmailHeading.text
   /// beside: "Sign in with your password and set two-step sign-in up again from your account page — or, where it is required of you, the sign-in itself will ask.", "If you did not ask for this, tell the person who runs the app at once, and choose a new password."
@@ -439,6 +449,10 @@ translations sv {
   /// AccountSettings · a button's label · at most ~23 characters
   /// shown through Button.label
   button "Change password…" => "Ändra lösenord…";
+  /// AccountSettings · a button's label · at most ~13 characters
+  /// shown through Button.label
+  /// also in AddressCodeStep
+  button "Confirm" => "Bekräfta";
   /// AccountSettings · a button's label · at most ~31 characters
   /// shown through Button.label
   button "Confirm with a passkey" => "Bekräfta med en nyckel";
@@ -446,7 +460,7 @@ translations sv {
   /// shown through Button.label
   button "I have saved them" => "Jag har sparat dem";
   /// AccountSettings · a button's label · at most ~20 characters
-  /// placeholders: {LabelOf} = LabelOf(…) (string)
+  /// placeholders: {LabelOf} = Providers.LabelOf(…) (string)
   /// shown through Button.label
   button "Link {LabelOf}" => "Koppla {LabelOf}";
   /// AccountSettings · a button's label · at most ~31 characters
@@ -477,6 +491,10 @@ translations sv {
   /// AccountSettings · a button's label · at most ~34 characters
   /// shown through Button.label
   button "Set up two-step sign-in…" => "Ställ in tvåstegsinloggning…";
+  /// AccountSettings · a button's label · at most ~20 characters
+  /// shown through Button.label
+  /// also in SignInForm
+  button "Text me a code" => "Sms:a mig en kod";
   /// AccountSettings · a button's label · at most ~42 characters
   /// shown through Button.label
   button "Text me a code when I sign in…" => "Sms:a mig en kod när jag loggar in…";
@@ -523,6 +541,13 @@ translations sv {
   /// beside: "Address", "Password", "Two-step sign-in"
   description "Your phone, your laptop or a security key signs you in — no password, no code." => "Din telefon, din dator eller en säkerhetsnyckel loggar in dig: inget lösenord, ingen kod.";
   /// AccountSettings · a hint under a field
+  /// placeholders: {facts.MinPasswordLength} = facts.MinPasswordLength (int) — {facts.MinPasswordLength} is a count: give one text per plural form
+  /// shown through Field.hint
+  /// also in ConfirmPasswordStep
+  /// also in ResetPasswordForm
+  /// also in SignUpForm
+  hint "At least {facts.MinPasswordLength} characters." => { one: "Minst {facts.MinPasswordLength} tecken.", other: "Minst {facts.MinPasswordLength} tecken." };
+  /// AccountSettings · a hint under a field
   /// shown through Field.hint
   hint "So you can tell your passkeys apart. Your device asks you to confirm next." => "Så att du kan hålla isär dina nycklar. Din enhet ber dig bekräfta härnäst.";
   /// AccountSettings · a hint under a field
@@ -538,6 +563,11 @@ translations sv {
   /// AccountSettings · a hint under a field
   /// shown through Field.hint
   hint "With its country code. We text it a code to confirm it is yours." => "Med landsnummer. Vi sms:ar en kod till det för att bekräfta att det är ditt.";
+  /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~26 characters
+  /// shown through Field.label
+  /// beside: "Code from your app"
+  /// also in SignInForm
+  label "Code from the text" => "Kod från sms:et";
   /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~26 characters
   /// shown through Field.label
   /// beside: "Current password"
@@ -567,6 +597,11 @@ translations sv {
   /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~17 characters
   /// shown through Field.label
   label "New address" => "Ny adress";
+  /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~18 characters
+  /// shown through Field.label
+  /// also in ConfirmPasswordStep
+  /// also in ResetPasswordForm
+  label "New password" => "Nytt lösenord";
   /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~19 characters
   /// shown through Badge.label
   label "Not confirmed" => "Inte bekräftad";
@@ -577,6 +612,10 @@ translations sv {
   /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~8 characters
   /// shown through Badge.label
   label "On" => "På";
+  /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~18 characters
+  /// shown through Field.label
+  /// also in SignInForm
+  label "Phone number" => "Telefonnummer";
   /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~12 characters
   /// shown through Badge.label
   label "Synced" => "Synkad";
@@ -610,6 +649,10 @@ translations sv {
   text "Lost every device with a passkey? \"Forgot your password?\" on the sign-in page mails you a link that sets one again." => "Har du tappat bort alla enheter med en nyckel? \"Glömt lösenordet?\" på inloggningssidan mejlar dig en länk som sätter ett nytt.";
   /// AccountSettings · text on the page
   text "No number" => "Inget nummer";
+  /// AccountSettings · text on the page
+  /// placeholders: {ex.Message} = ex.Message (string)
+  /// shown through problem
+  text "No passkey was added. {ex.Message}" => "Ingen nyckel lades till. {ex.Message}";
   /// AccountSettings · text on the page
   text "No passkeys yet." => "Inga nycklar än.";
   /// AccountSettings · text on the page
@@ -675,10 +718,10 @@ translations sv {
   /// beside: "Confirm it is you", "The code works for fifteen minutes. If you did not ask, ignore this mail — nothing changes — and consider changing your password."
   text "Somebody signed in as {account.Email} asked to confirm it is them." => "Någon som är inloggad som {account.Email} har bett om att bekräfta att det är hen.";
   /// AccountStepUpMail · text on the page
-  /// placeholders: {account.Email} = account.Email (string), {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {account.Email} = account.Email (string), {AppName} = Accounts.AppName(…) (string)
   /// shown through EmailText.text
   /// beside: "Confirm it is you", "The code works for fifteen minutes. If you did not ask, ignore this mail — nothing changes — and consider changing your password."
-  text "Somebody signed in as {account.Email} is asking {AccountsAppName} about the personal data it holds. To make sure it is you, type the code below where you were asked for it." => "Någon som är inloggad som {account.Email} frågar {AccountsAppName} om de personuppgifter som sparas. För att vara säker på att det är du, skriv in koden nedan där du blev ombedd.";
+  text "Somebody signed in as {account.Email} is asking {AppName} about the personal data it holds. To make sure it is you, type the code below where you were asked for it." => "Någon som är inloggad som {account.Email} frågar {AppName} om de personuppgifter som sparas. För att vara säker på att det är du, skriv in koden nedan där du blev ombedd.";
   /// AccountStepUpMail · text on the page
   /// shown through EmailNote.text
   /// beside: "Confirm it is you"
@@ -688,16 +731,12 @@ translations sv {
   /// AccountTextedStepMail · the preview line an inbox shows beside an email's subject
   /// shown through EmailLayout.preview
   mailPreview "Signing in now asks for a code texted to your phone." => "Inloggningen kräver nu en kod som skickas med sms till din telefon.";
-  /// AccountTextedStepMail · the preview line an inbox shows beside an email's subject
-  /// shown through EmailLayout.preview
-  /// also in AccountSecondFactorMail
-  mailPreview "Signing in now asks only for your password." => "Inloggningen kräver nu bara ditt lösenord.";
   /// AccountTextedStepMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Sign-in codes by text are off for {AccountsAppName}" => "Inloggningskoder via sms är av för {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Sign-in codes by text are off for {AppName}" => "Inloggningskoder via sms är av för {AppName}";
   /// AccountTextedStepMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Sign-in codes by text are on for {AccountsAppName}" => "Inloggningskoder via sms är på för {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Sign-in codes by text are on for {AppName}" => "Inloggningskoder via sms är på för {AppName}";
   /// AccountTextedStepMail · text on the page
   /// shown through EmailNote.text
   text "For stronger protection, use an authenticator app instead — a phone number can be moved to somebody else's SIM." => "Använd hellre en autentiseringsapp för starkare skydd. Ett telefonnummer kan flyttas till någon annans SIM-kort.";
@@ -711,94 +750,85 @@ translations sv {
   /// shown through EmailHeading.text
   text "Sign-in codes by text are on" => "Inloggningskoder via sms är på";
   /// AccountTextedStepMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
-  text "Signing in to {AccountsAppName} as {account.Email} now asks for a code texted to your phone after the password." => "När du loggar in i {AccountsAppName} som {account.Email} krävs nu en kod via sms till din telefon efter lösenordet.";
-  /// AccountTextedStepMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
-  /// shown through EmailText.text
-  /// also in AccountSecondFactorMail
-  text "Signing in to {AccountsAppName} as {account.Email} now asks only for the password." => "När du loggar in i {AccountsAppName} som {account.Email} krävs nu bara lösenordet.";
+  text "Signing in to {AppName} as {account.Email} now asks for a code texted to your phone after the password." => "När du loggar in i {AppName} som {account.Email} krävs nu en kod via sms till din telefon efter lösenordet.";
 
   // ── AccountVerifyAskedMail ──
+  /// AccountVerifyAskedMail · a button's label · at most ~31 characters
+  /// shown through EmailButton.label
+  /// beside: "Confirm your new address", "The code works for fifteen minutes, the link for three days. If this is not your account, ignore this mail — nothing changes."
+  /// also in AccountVerifyMail
+  button "Confirm my new address" => "Bekräfta min nya adress";
+  /// AccountVerifyAskedMail · the preview line an inbox shows beside an email's subject
+  /// placeholders: {code} = code (string)
+  /// shown through EmailLayout.preview
+  /// also in AccountVerifyMail
+  mailPreview "Your code is {code} — or one click and it is confirmed." => "Din kod är {code}, eller bekräfta med ett klick.";
+  /// AccountVerifyAskedMail · an email's subject line
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  /// also in AccountVerifyMail
+  mailSubject "Confirm your new address for {AppName}" => "Bekräfta din nya adress för {AppName}";
+  /// AccountVerifyAskedMail · text on the page
+  /// shown through EmailHeading.text
+  /// beside: "Confirm my new address", "The code works for fifteen minutes, the link for three days. If this is not your account, ignore this mail — nothing changes."
+  /// also in AccountVerifyMail
+  text "Confirm your new address" => "Bekräfta din nya adress";
   /// AccountVerifyAskedMail · text on the page
   /// shown through EmailNote.text
   /// beside: "Confirm your new address", "Confirm my new address"
   text "The code works for fifteen minutes, the link for three days. If this is not your account, ignore this mail — nothing changes." => "Koden fungerar i femton minuter, länken i tre dagar. Om det här inte är ditt konto kan du strunta i mejlet — ingenting ändras.";
   /// AccountVerifyAskedMail · text on the page
-  /// placeholders: {askedBy} = askedBy (string), {AccountsAppName} = AccountsAppName(…) (string), {address} = address (string)
+  /// placeholders: {askedBy} = askedBy (string), {AppName} = Accounts.AppName(…) (string), {address} = address (string)
   /// shown through EmailText.text
   /// beside: "Confirm your new address", "Confirm my new address", "The code works for fifteen minutes, the link for three days. If this is not your account, ignore this mail — nothing changes."
-  text "{askedBy} at {AccountsAppName} asked to move your account to {address}. Confirm it is yours, and your account moves to it." => "{askedBy} hos {AccountsAppName} har bett om att flytta ditt konto till {address}. Bekräfta att adressen är din, så flyttas kontot dit.";
+  text "{askedBy} at {AppName} asked to move your account to {address}. Confirm it is yours, and your account moves to it." => "{askedBy} hos {AppName} har bett om att flytta ditt konto till {address}. Bekräfta att adressen är din, så flyttas kontot dit.";
 
   // ── AccountVerifyMail ──
   /// AccountVerifyMail · a button's label · at most ~26 characters
   /// shown through EmailButton.label
   /// beside: "The code works for fifteen minutes, the link for three days. If you did not ask, ignore this mail — nothing changes."
   button "Confirm my address" => "Bekräfta min adress";
-  /// AccountVerifyMail · a button's label · at most ~31 characters
-  /// shown through EmailButton.label
-  /// beside: "The code works for fifteen minutes, the link for three days. If you did not ask, ignore this mail — nothing changes."
-  /// also in AccountVerifyAskedMail
-  button "Confirm my new address" => "Bekräfta min nya adress";
-  /// AccountVerifyMail · the preview line an inbox shows beside an email's subject
-  /// placeholders: {code} = code (string)
-  /// shown through EmailLayout.preview
-  /// also in AccountVerifyAskedMail
-  mailPreview "Your code is {code} — or one click and it is confirmed." => "Din kod är {code}, eller bekräfta med ett klick.";
   /// AccountVerifyMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Confirm your address for {AccountsAppName}" => "Bekräfta din adress för {AccountsAppName}";
-  /// AccountVerifyMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  /// also in AccountVerifyAskedMail
-  mailSubject "Confirm your new address for {AccountsAppName}" => "Bekräfta din nya adress för {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Confirm your address for {AppName}" => "Bekräfta din adress för {AppName}";
   /// AccountVerifyMail · text on the page
-  /// placeholders: {address} = address (string), {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {address} = address (string), {AppName} = Accounts.AppName(…) (string)
   /// shown through EmailText.text
   /// beside: "The code works for fifteen minutes, the link for three days. If you did not ask, ignore this mail — nothing changes."
-  text "Confirm that {address} is yours, so {AccountsAppName} can reach you." => "Bekräfta att {address} är din, så att {AccountsAppName} kan nå dig.";
-  /// AccountVerifyMail · text on the page
-  /// shown through EmailHeading.text
-  /// beside: "The code works for fifteen minutes, the link for three days. If you did not ask, ignore this mail — nothing changes."
-  /// also in AccountVerifyAskedMail
-  text "Confirm your new address" => "Bekräfta din nya adress";
+  text "Confirm that {address} is yours, so {AppName} can reach you." => "Bekräfta att {address} är din, så att {AppName} kan nå dig.";
   /// AccountVerifyMail · text on the page
   /// shown through EmailNote.text
   text "The code works for fifteen minutes, the link for three days. If you did not ask, ignore this mail — nothing changes." => "Koden gäller i femton minuter och länken i tre dagar. Om du inte bad om det kan du strunta i det här mejlet, ingenting ändras.";
   /// AccountVerifyMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {address} = address (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {address} = address (string)
   /// shown through EmailText.text
   /// beside: "The code works for fifteen minutes, the link for three days. If you did not ask, ignore this mail — nothing changes."
-  text "You asked to sign in to {AccountsAppName} with {address} from now on. Confirm it is yours, and your account moves to it." => "Du har bett om att logga in i {AccountsAppName} med {address} från och med nu. Bekräfta att den är din, så flyttas ditt konto dit.";
+  text "You asked to sign in to {AppName} with {address} from now on. Confirm it is yours, and your account moves to it." => "Du har bett om att logga in i {AppName} med {address} från och med nu. Bekräfta att den är din, så flyttas ditt konto dit.";
 
-  // ── AccountsAppName ──
-  /// AccountsAppName · an image's description for screen readers
-  /// shown through AccountsAppName()
-  alt "your account" => "ditt konto";
+  // ── AccountsQrCode ──
+  /// AccountsQrCode · a label (a field, a list item, a menu entry) · at most ~48 characters
+  /// shown through QrCode.label
+  /// also in SecondFactorEnrolment
+  label "QR code for your authenticator app" => "QR-kod för din autentiseringsapp";
 
   // ── AddPasskey ──
   /// AddPasskey · an error message
   /// shown through ValidationException
   error "Adding that passkey took too long — start again." => "Det tog för lång tid att lägga till nyckeln. Börja om.";
   /// AddPasskey · an error message
-  /// placeholders: {PasskeysAllowed} = PasskeysAllowed(…) (int) — {PasskeysAllowed} is a count: give one text per plural form
+  /// placeholders: {MostPerAccount} = PasskeyCredential.MostPerAccount(…) (int) — {MostPerAccount} is a count: give one text per plural form
   /// shown through ValidationException
-  error "An account may have {PasskeysAllowed} passkeys — remove one you no longer use first." => { one: "Ett konto får ha en nyckel. Ta bort den du inte längre använder först.", other: "Ett konto får ha {PasskeysAllowed} nycklar. Ta bort en som du inte längre använder först." };
+  error "An account may have {MostPerAccount} passkeys — remove one you no longer use first." => { one: "Ett konto får ha en nyckel. Ta bort den du inte längre använder först.", other: "Ett konto får ha {MostPerAccount} nycklar. Ta bort en som du inte längre använder först." };
   /// AddPasskey · an error message
   /// shown through ValidationException
   error "That passkey is already on an account here." => "Den nyckeln finns redan på ett konto här.";
   /// AddPasskey · an error message
   /// shown through ValidationException
-  /// also in Enrolling
+  /// also in Osysharp.UserAccounts.User.Enrolling
   error "That sign-in has expired — start again from the sign-in page." => "Inloggningen har gått ut. Börja om från inloggningssidan.";
 
   // ── AddressCodeStep ──
-  /// AddressCodeStep · a button's label · at most ~13 characters
-  /// shown through Button.label
-  /// beside: "Confirm your email address", "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step.", "Code from the mail"
-  /// also in AccountSettings
-  button "Confirm" => "Bekräfta";
   /// AddressCodeStep · a button's label · at most ~21 characters
   /// shown through Button.label
   button "Send a new code" => "Skicka en ny kod";
@@ -833,14 +863,6 @@ translations sv {
   /// shown through ValidationException
   error "Ask about at most 200 addresses at once." => "Fråga om högst 200 adresser åt gången.";
 
-  // ── Asserted ──
-  /// Asserted · an error message
-  /// shown through ValidationException
-  error "That passkey does not sign in to an account here." => "Den nyckeln loggar inte in på något konto här.";
-  /// Asserted · an error message
-  /// shown through ValidationException
-  error "That passkey sign-in has expired — start again." => "Inloggningen med nyckel har gått ut. Börja om.";
-
   // ── CancelAddressChange ──
   /// CancelAddressChange · an error message
   /// shown through ValidationException
@@ -849,9 +871,9 @@ translations sv {
   /// shown through ValidationException
   error "That link is not one we sent, or it is no longer good." => "Den länken kommer inte från oss, eller så gäller den inte längre.";
   /// CancelAddressChange · an error message
-  /// placeholders: {check.Email} = check.Email (string), {check.Email2} = check.Email (string), {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {check.Email} = check.Email (string), {check.Email2} = check.Email (string), {AppName} = Accounts.AppName(…) (string)
   /// shown through ValidationException
-  error "The account already moved to {check.Email}, so this link cannot undo it. Choose a new password from the sign-in page — the link comes to {check.Email2} now — and tell {AccountsAppName} at once." => "Kontot har redan flyttats till {check.Email}, så den här länken kan inte ångra det. Välj ett nytt lösenord från inloggningssidan (länken skickas nu till {check.Email2}) och kontakta {AccountsAppName} genast.";
+  error "The account already moved to {check.Email}, so this link cannot undo it. Choose a new password from the sign-in page — the link comes to {check.Email2} now — and tell {AppName} at once." => "Kontot har redan flyttats till {check.Email}, så den här länken kan inte ångra det. Välj ett nytt lösenord från inloggningssidan (länken skickas nu till {check.Email2}) och kontakta {AppName} genast.";
 
   // ── CancelAddressChangePage (/cancel-address-change/{token}) ──
   /// CancelAddressChangePage · /cancel-address-change/{token} · a title
@@ -863,6 +885,11 @@ translations sv {
   /// shown through TextLink.label
   /// beside: "Every browser signed in to your account was signed out. Whoever asked knows your password, so choose a new one now."
   link "Choose a new password" => "Välj ett nytt lösenord";
+  /// CancelAddressChangeResult · a link · at most ~13 characters
+  /// shown through TextLink.label
+  /// also in ResetPasswordForm
+  /// also in VerifyEmailResult
+  link "Sign in" => "Logga in";
   /// CancelAddressChangeResult · message
   /// placeholders: {kept} = kept (string)
   /// shown through Alert.message
@@ -879,135 +906,6 @@ translations sv {
   /// shown through AccountsFrame.heading
   heading "Cancel the address change" => "Avbryt adressändringen";
 
-  // ── ChangeAddressFor ──
-  /// ChangeAddressFor · an error message
-  /// shown through ValidationException
-  /// also in AskAddressFor
-  error "Another account already uses that address." => "Ett annat konto använder redan den adressen.";
-  /// ChangeAddressFor · an error message
-  /// shown through ValidationException
-  /// also in AskAddressFor
-  error "Say why the address is changed — how you know it is their account." => "Skriv varför adressen ändras — hur du vet att det är deras konto.";
-  /// ChangeAddressFor · an error message
-  /// shown through ValidationException
-  /// also in AskAddressFor
-  /// also in GiveManagedAccountAnAddress
-  /// also in SignUpAtDoor
-  error "That does not look like an email address." => "Det ser inte ut som en e-postadress.";
-  /// ChangeAddressFor · an error message
-  /// shown through ValidationException
-  /// also in AskAddressFor
-  error "That is already the account's address." => "Det är redan kontots adress.";
-
-  // ── ChangeTitle ──
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Add a number" => "Lägg till nummer";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Add a passkey" => "Lägg till en nyckel";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Change address" => "Ändra adress";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Change number" => "Ändra nummer";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Change password" => "Ändra lösenord";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "New recovery codes" => "Nya reservkoder";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Remove the number" => "Ta bort numret";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Remove the passkey" => "Ta bort nyckeln";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Rename the passkey" => "Byt namn på nyckeln";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Set up two-step sign-in" => "Ställ in tvåstegsinloggning";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Texted sign-in codes" => "Inloggningskoder via sms";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Turn off password sign-in" => "Stäng av inloggning med lösenord";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Turn off texted codes" => "Stäng av sms-koder";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Turn off two-step sign-in" => "Stäng av tvåstegsinloggning";
-  /// ChangeTitle · a title
-  /// placeholders: {provider} = provider (string)
-  /// shown through ChangeTitle()
-  title "Unlink {provider}" => "Koppla bort {provider}";
-
-  // ── Claim ──
-  /// Claim · an error message
-  /// shown through ValidationException
-  error "That is not the password this account was made with. Type it again — or, if you did not make this account or do not know its password, choose a new one." => "Det är inte lösenordet som kontot skapades med. Skriv det igen, eller välj ett nytt om du inte skapade kontot eller inte kan lösenordet.";
-  /// Claim · an error message
-  /// shown through ValidationException
-  /// also in Prove
-  error "That link is for an address this account no longer uses." => "Länken gäller en adress som det här kontot inte längre använder.";
-
-  // ── ConfirmAddressChange ──
-  /// ConfirmAddressChange · an error message
-  /// shown through ValidationException
-  error "Another account has taken that address since you asked. Choose another." => "Ett annat konto har tagit den adressen sedan du frågade. Välj en annan.";
-  /// ConfirmAddressChange · an error message
-  /// shown through ValidationException
-  error "That link proves an address; it does not move the account." => "Den länken bekräftar en adress; den flyttar inte kontot.";
-
-  // ── ConfirmLine ──
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "New codes replace the ones you have. Confirm it is you." => "Nya koder ersätter de du har. Bekräfta att det är du.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "Signing in will ask for a code texted to your phone. Confirm it is you." => "Inloggningen kommer att kräva en kod via sms till din telefon. Bekräfta att det är du.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "To add a passkey, confirm it is you — then your device makes it." => "Bekräfta att det är du för att lägga till en nyckel. Sedan skapar din enhet den.";
-  /// ConfirmLine · text on the page
-  /// placeholders: {Trim} = newPhone.Trim(…) (string)
-  /// shown through ConfirmLine()
-  text "To add {Trim}, confirm it is you — then we text it a code." => "Bekräfta att det är du för att lägga till {Trim}, sedan skickar vi en kod via sms dit.";
-  /// ConfirmLine · text on the page
-  /// placeholders: {Trim} = newEmail.Trim(…) (string)
-  /// shown through ConfirmLine()
-  text "To move your account to {Trim}, confirm it is you." => "Bekräfta att det är du för att flytta ditt konto till {Trim}.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "To remove this passkey, confirm it is you." => "Bekräfta att det är du för att ta bort nyckeln.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "To remove your number, confirm it is you." => "Bekräfta att det är du för att ta bort ditt nummer.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "To save your new password, confirm it is you." => "Bekräfta att det är du för att spara ditt nya lösenord.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "To set up two-step sign-in, confirm it is you." => "Bekräfta att det är du för att ställa in tvåstegsinloggning.";
-  /// ConfirmLine · text on the page
-  /// placeholders: {provider} = provider (string)
-  /// shown through ConfirmLine()
-  text "To stop {provider} signing you in, confirm it is you." => "Bekräfta att det är du för att {provider} inte längre ska logga in dig.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "To turn off two-step sign-in, confirm it is you." => "Bekräfta att det är du för att stänga av tvåstegsinloggning.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "To turn texted codes off, confirm it is you — then we text you a code." => "Bekräfta att det är du för att stänga av sms-koder, sedan skickar vi en kod till dig via sms.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "Your password is removed, and you sign in with your passkeys. Confirm with one of them — it proves it works." => "Ditt lösenord tas bort, och du loggar in med dina nycklar. Bekräfta med en av dem: det visar att den fungerar.";
-
   // ── ConfirmPasswordStep ──
   /// ConfirmPasswordStep · a button's label · at most ~27 characters
   /// shown through Button.label
@@ -1017,6 +915,16 @@ translations sv {
   /// shown through Button.label
   /// beside: "Your password", "Confirm and sign in"
   button "I did not make this account, or forgot its password" => "Jag skapade inte det här kontot, eller har glömt lösenordet";
+  /// ConfirmPasswordStep · a button's label · at most ~23 characters
+  /// shown through Button.label
+  /// beside: "New password", "The same again"
+  /// also in ResetPasswordForm
+  button "Save and sign in" => "Spara och logga in";
+  /// ConfirmPasswordStep · a label (a field, a list item, a menu entry) · at most ~20 characters
+  /// shown through Field.label
+  /// beside: "New password", "Save and sign in"
+  /// also in ResetPasswordForm
+  label "The same again" => "Samma igen";
   /// ConfirmPasswordStep · a label (a field, a list item, a menu entry) · at most ~19 characters
   /// shown through Field.label
   /// beside: "Confirm and sign in", "I did not make this account, or forgot its password"
@@ -1026,6 +934,10 @@ translations sv {
   /// beside: "New password", "The same again", "Save and sign in"
   text "Choose a password for {address}. The account becomes yours: any password, two-step sign-in, phone or other sign-in set up on it before is removed." => "Välj ett lösenord för {address}. Kontot blir ditt: alla lösenord, tvåstegsinloggning, telefon eller annan inloggning som ställts in på det tidigare tas bort.";
   /// ConfirmPasswordStep · text on the page
+  /// shown through problem
+  /// also in ResetPasswordForm
+  text "The two passwords are not the same." => "De två lösenorden är inte likadana.";
+  /// ConfirmPasswordStep · text on the page
   /// placeholders: {address} = address (string)
   /// beside: "Your password", "Confirm and sign in", "I did not make this account, or forgot its password"
   text "{address} receives mail, and the account for it was made before that was confirmed. If you made it, type the password you chose." => "{address} tar emot e-post, och kontot för den skapades innan det bekräftades. Om du skapade det, skriv det lösenord du valde.";
@@ -1034,6 +946,7 @@ translations sv {
   /// ConfirmStep · a button's label · at most ~12 characters
   /// shown through Button.label
   /// also in SettingNumber
+  /// also in SettingText
   /// also in AccountSettings
   button "Cancel" => "Avbryt";
 
@@ -1061,6 +974,12 @@ translations sv {
   /// placeholders: {email} = email (string)
   /// shown through Alert.message
   message "If there is an account for {email}, a link to choose a new password is on its way. It works once, for an hour." => "Om det finns ett konto för {email} är en länk för att välja ett nytt lösenord på väg. Den fungerar en gång, i en timme.";
+  /// ForgotPasswordForm · placeholder text inside an empty field · at most ~21 characters
+  /// shown through Field.placeholder
+  /// beside: "Email me a link"
+  /// also in SignInForm
+  /// also in SignUpForm
+  placeholder "you@example.com" => "du@example.com";
 
   // ── ForgotPasswordPage (/forgot-password) ──
   /// ForgotPasswordPage · /forgot-password · a title
@@ -1075,19 +994,6 @@ translations sv {
   /// shown through AccountsFrame.sub
   text "We will mail you a link to choose a new one." => "Vi mejlar dig en länk för att välja ett nytt.";
 
-  // ── GiveManagedAccountAnAddress ──
-  /// GiveManagedAccountAnAddress · an error message
-  /// shown through ValidationException
-  error "Only the person who looks after this account can give it an address." => "Bara den som tar hand om det här kontot kan ge det en adress.";
-  /// GiveManagedAccountAnAddress · an error message
-  /// shown through ValidationException
-  error "That account already has an address of its own." => "Det kontot har redan en egen adress.";
-
-  // ── KeptNumber ──
-  /// KeptNumber · an error message
-  /// shown through ValidationException
-  error "Write the number with a + and its country code — +46 70 123 45 67, not 070 123 45 67." => "Skriv numret med + och landsnummer: +46 70 123 45 67, inte 070 123 45 67.";
-
   // ── LinkProvider ──
   /// LinkProvider · an error message
   /// placeholders: {provider} = provider (string)
@@ -1101,26 +1007,162 @@ translations sv {
   /// shown through ValidationException
   error "That {provider} account already signs in to another account here." => "Det {provider}-kontot loggar redan in på ett annat konto här.";
 
-  // ── MakeManagedAccount ──
-  /// MakeManagedAccount · an error message
-  /// shown through ValidationException
-  error "Give a name of at most 200 characters." => "Ange ett namn på högst 200 tecken.";
-  /// MakeManagedAccount · an error message
-  /// shown through ValidationException
-  error "Give the account a name — the person's name as you know it." => "Ge kontot ett namn, personens namn som du känner hen.";
-
   // ── ManagedAccountMaking ──
   /// ManagedAccountMaking · an error message
   /// shown through ValidationException
-  /// also in SignUpWithProvider
-  /// also in SignUpAtDoor
-  /// also in MailDoorCode
+  /// also in Osysharp.UserAccounts.OneTimeCode.MailDoorCode
+  /// also in Osysharp.UserAccounts.Providers.SignUp
+  /// also in Osysharp.UserAccounts.User.SignUpAtDoor
   error "The app's AccountKinds.New made an account for another address — it must use the one it was given." => "Appens AccountKinds.New skapade ett konto för en annan adress. Den måste använda den adress den fick.";
 
   // ── NewRecoveryCodes ──
   /// NewRecoveryCodes · an error message
   /// shown through ValidationException
   error "Turn two-step sign-in on first." => "Slå på tvåstegsinloggning först.";
+
+  // ── Osysharp.UserAccounts.AccountWords.ChangeTitle ──
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Add a number" => "Lägg till nummer";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Add a passkey" => "Lägg till en nyckel";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Change address" => "Ändra adress";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Change number" => "Ändra nummer";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Change password" => "Ändra lösenord";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "New recovery codes" => "Nya reservkoder";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Remove the number" => "Ta bort numret";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Remove the passkey" => "Ta bort nyckeln";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Rename the passkey" => "Byt namn på nyckeln";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Set up two-step sign-in" => "Ställ in tvåstegsinloggning";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Texted sign-in codes" => "Inloggningskoder via sms";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Turn off password sign-in" => "Stäng av inloggning med lösenord";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Turn off texted codes" => "Stäng av sms-koder";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Turn off two-step sign-in" => "Stäng av tvåstegsinloggning";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// placeholders: {provider} = provider (string)
+  /// shown through ChangeTitle()
+  title "Unlink {provider}" => "Koppla bort {provider}";
+
+  // ── Osysharp.UserAccounts.AccountWords.ConfirmLine ──
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "New codes replace the ones you have. Confirm it is you." => "Nya koder ersätter de du har. Bekräfta att det är du.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "Signing in will ask for a code texted to your phone. Confirm it is you." => "Inloggningen kommer att kräva en kod via sms till din telefon. Bekräfta att det är du.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "To add a passkey, confirm it is you — then your device makes it." => "Bekräfta att det är du för att lägga till en nyckel. Sedan skapar din enhet den.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// placeholders: {Trim} = newPhone.Trim(…) (string)
+  /// shown through ConfirmLine()
+  text "To add {Trim}, confirm it is you — then we text it a code." => "Bekräfta att det är du för att lägga till {Trim}, sedan skickar vi en kod via sms dit.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// placeholders: {Trim} = newEmail.Trim(…) (string)
+  /// shown through ConfirmLine()
+  text "To move your account to {Trim}, confirm it is you." => "Bekräfta att det är du för att flytta ditt konto till {Trim}.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "To remove this passkey, confirm it is you." => "Bekräfta att det är du för att ta bort nyckeln.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "To remove your number, confirm it is you." => "Bekräfta att det är du för att ta bort ditt nummer.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "To save your new password, confirm it is you." => "Bekräfta att det är du för att spara ditt nya lösenord.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "To set up two-step sign-in, confirm it is you." => "Bekräfta att det är du för att ställa in tvåstegsinloggning.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// placeholders: {provider} = provider (string)
+  /// shown through ConfirmLine()
+  text "To stop {provider} signing you in, confirm it is you." => "Bekräfta att det är du för att {provider} inte längre ska logga in dig.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "To turn off two-step sign-in, confirm it is you." => "Bekräfta att det är du för att stänga av tvåstegsinloggning.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "To turn texted codes off, confirm it is you — then we text you a code." => "Bekräfta att det är du för att stänga av sms-koder, sedan skickar vi en kod till dig via sms.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "Your password is removed, and you sign in with your passkeys. Confirm with one of them — it proves it works." => "Ditt lösenord tas bort, och du loggar in med dina nycklar. Bekräfta med en av dem: det visar att den fungerar.";
+
+  // ── Osysharp.UserAccounts.AccountWords.PasskeyLine ──
+  /// Osysharp.UserAccounts.AccountWords.PasskeyLine · text on the page
+  /// placeholders: {added} = added (string)
+  /// shown through PasskeyLine()
+  text "Added {added}" => "Tillagd {added}";
+  /// Osysharp.UserAccounts.AccountWords.PasskeyLine · text on the page
+  /// placeholders: {added} = added (string), {used} = used (string)
+  /// shown through PasskeyLine()
+  text "Added {added} · last used {used}" => "Tillagd {added} · senast använd {used}";
+
+  // ── Osysharp.UserAccounts.AccountWords.PasskeyPromptClosed ──
+  /// Osysharp.UserAccounts.AccountWords.PasskeyPromptClosed · message
+  /// shown through PasskeyPromptClosed()
+  message "Nothing was added — the passkey prompt was closed." => "Inget lades till – rutan för nyckeln stängdes.";
+
+  // ── Osysharp.UserAccounts.AccountWords.PhoneForCallsLine ──
+  /// Osysharp.UserAccounts.AccountWords.PhoneForCallsLine · text on the page
+  /// placeholders: {Trim} = newPhone.Trim(…) (string)
+  /// shown through PhoneForCallsLine()
+  text "To keep {Trim} for calls, confirm it is you. Nothing is texted to it." => "Bekräfta att det är du för att spara {Trim} för samtal. Inget sms skickas till det.";
+
+  // ── Osysharp.UserAccounts.Accounts.AppName ──
+  /// Osysharp.UserAccounts.Accounts.AppName · an image's description for screen readers
+  /// shown through AppName()
+  alt "your account" => "ditt konto";
+
+  // ── Osysharp.UserAccounts.Accounts.Verified ──
+  /// Osysharp.UserAccounts.Accounts.Verified · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.PresenceProof.Issue
+  error "That is not your current password." => "Det är inte ditt nuvarande lösenord.";
+
+  // ── Osysharp.UserAccounts.AddressChangeRequest.ChangeAddressFor ──
+  /// Osysharp.UserAccounts.AddressChangeRequest.ChangeAddressFor · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.AddressChangeRequest.AskAddressFor
+  error "Another account already uses that address." => "Ett annat konto använder redan den adressen.";
+  /// Osysharp.UserAccounts.AddressChangeRequest.ChangeAddressFor · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.AddressChangeRequest.AskAddressFor
+  error "Say why the address is changed — how you know it is their account." => "Skriv varför adressen ändras — hur du vet att det är deras konto.";
+  /// Osysharp.UserAccounts.AddressChangeRequest.ChangeAddressFor · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.AddressChangeRequest.AskAddressFor
+  /// also in Osysharp.UserAccounts.ManagedAccountAddress.Give
+  /// also in Osysharp.UserAccounts.OneTimeCode.MailDoorCode
+  error "That does not look like an email address." => "Det ser inte ut som en e-postadress.";
+  /// Osysharp.UserAccounts.AddressChangeRequest.ChangeAddressFor · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.AddressChangeRequest.AskAddressFor
+  error "That is already the account's address." => "Det är redan kontots adress.";
 
   // ── Osysharp.UserAccounts.AddressChangeState ──
   /// Osysharp.UserAccounts.AddressChangeState · a label (a field, a list item, a menu entry) · at most ~11 characters
@@ -1140,14 +1182,47 @@ translations sv {
   /// Osysharp.UserAccounts.CodeChannel · a label (a field, a list item, a menu entry) · at most ~11 characters
   /// shown through Osysharp.UserAccounts.CodeChannel.Email
   /// beside: "Sms"
+  /// also in ForgotPasswordForm
   /// also in SignInForm
   /// also in SignUpForm
-  /// also in ForgotPasswordForm
   label "Email" => "E-post";
   /// Osysharp.UserAccounts.CodeChannel · a label (a field, a list item, a menu entry) · at most ~9 characters
   /// shown through Osysharp.UserAccounts.CodeChannel.Sms
   /// beside: "Email"
   label "Sms" => "Sms";
+
+  // ── Osysharp.UserAccounts.EmailCheck.CancelMyAddressChange ──
+  /// Osysharp.UserAccounts.EmailCheck.CancelMyAddressChange · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.PasskeyCeremony.StartPresence
+  /// also in Osysharp.UserAccounts.PasskeyCredential.Rename
+  /// also in Osysharp.UserAccounts.PresenceProof.Issue
+  error "Sign in first." => "Logga in först.";
+
+  // ── Osysharp.UserAccounts.EmailCheck.Claim ──
+  /// Osysharp.UserAccounts.EmailCheck.Claim · an error message
+  /// shown through ValidationException
+  error "That is not the password this account was made with. Type it again — or, if you did not make this account or do not know its password, choose a new one." => "Det är inte lösenordet som kontot skapades med. Skriv det igen, eller välj ett nytt om du inte skapade kontot eller inte kan lösenordet.";
+  /// Osysharp.UserAccounts.EmailCheck.Claim · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.EmailCheck.Prove
+  error "That link is for an address this account no longer uses." => "Länken gäller en adress som det här kontot inte längre använder.";
+
+  // ── Osysharp.UserAccounts.ManagedAccountAddress.Give ──
+  /// Osysharp.UserAccounts.ManagedAccountAddress.Give · an error message
+  /// shown through ValidationException
+  error "Only the person who looks after this account can give it an address." => "Bara den som tar hand om det här kontot kan ge det en adress.";
+  /// Osysharp.UserAccounts.ManagedAccountAddress.Give · an error message
+  /// shown through ValidationException
+  error "That account already has an address of its own." => "Det kontot har redan en egen adress.";
+
+  // ── Osysharp.UserAccounts.ManagedAccountRequest.Make ──
+  /// Osysharp.UserAccounts.ManagedAccountRequest.Make · an error message
+  /// shown through ValidationException
+  error "Give a name of at most 200 characters." => "Ange ett namn på högst 200 tecken.";
+  /// Osysharp.UserAccounts.ManagedAccountRequest.Make · an error message
+  /// shown through ValidationException
+  error "Give the account a name — the person's name as you know it." => "Ge kontot ett namn, personens namn som du känner hen.";
 
   // ── Osysharp.UserAccounts.ManagedAccountState ──
   /// Osysharp.UserAccounts.ManagedAccountState · a label (a field, a list item, a menu entry) · at most ~10 characters
@@ -1159,6 +1234,28 @@ translations sv {
   /// beside: "Made"
   label "Making the account" => "Kontot skapas";
 
+  // ── Osysharp.UserAccounts.PasskeyCeremony.StartPresence ──
+  /// Osysharp.UserAccounts.PasskeyCeremony.StartPresence · an error message
+  /// shown through ValidationException
+  error "This account has no passkey — approve with your password and current code." => "Det här kontot har ingen nyckel. Godkänn med ditt lösenord och den aktuella koden.";
+
+  // ── Osysharp.UserAccounts.PasskeyCredential.Asserted ──
+  /// Osysharp.UserAccounts.PasskeyCredential.Asserted · an error message
+  /// shown through ValidationException
+  error "That passkey does not sign in to an account here." => "Den nyckeln loggar inte in på något konto här.";
+  /// Osysharp.UserAccounts.PasskeyCredential.Asserted · an error message
+  /// shown through ValidationException
+  error "That passkey sign-in has expired — start again." => "Inloggningen med nyckel har gått ut. Börja om.";
+
+  // ── Osysharp.UserAccounts.PasskeyCredential.Rename ──
+  /// Osysharp.UserAccounts.PasskeyCredential.Rename · an error message
+  /// shown through ValidationException
+  error "Give it a name." => "Ge den ett namn.";
+  /// Osysharp.UserAccounts.PasskeyCredential.Rename · an error message
+  /// shown through ValidationException
+  /// also in RemovePasskey
+  error "That passkey is not on your account." => "Den nyckeln finns inte på ditt konto.";
+
   // ── Osysharp.UserAccounts.PhoneUse ──
   /// Osysharp.UserAccounts.PhoneUse · a label (a field, a list item, a menu entry) · at most ~69 characters
   /// shown through Osysharp.UserAccounts.PhoneUse.Calls
@@ -1168,6 +1265,29 @@ translations sv {
   /// shown through Osysharp.UserAccounts.PhoneUse.Texts
   /// beside: "Calls — any number, a landline too. Never texted."
   label "Texts — a mobile. We text it a code to confirm it." => "Sms — en mobil. Vi sms:ar en kod till den för att bekräfta den.";
+
+  // ── Osysharp.UserAccounts.PresenceProof.Issue ──
+  /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
+  /// shown through ValidationException
+  error "Add a passkey or two-step sign-in to approve this." => "Lägg till en nyckel eller tvåstegsinloggning för att godkänna det här.";
+  /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
+  /// shown through ValidationException
+  error "That code is not right — type the newest code your app shows." => "Koden stämmer inte. Skriv den senaste koden som appen visar.";
+  /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.User.ProvenOwner
+  error "That passkey is not one of this account's." => "Den nyckeln hör inte till det här kontot.";
+  /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
+  /// shown through ValidationException
+  error "This account has no authenticator app — approve with your passkey." => "Det här kontot har ingen autentiseringsapp. Godkänn med din nyckel.";
+  /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
+  /// shown through ValidationException
+  error "Type the current code from your authenticator app as well." => "Skriv också den aktuella koden från din autentiseringsapp.";
+
+  // ── Osysharp.UserAccounts.PresenceProof.RefuseAnUnfitAct ──
+  /// Osysharp.UserAccounts.PresenceProof.RefuseAnUnfitAct · an error message
+  /// shown through ValidationException
+  error "That is not something presence is proven for." => "Det går inte att bekräfta närvaro för det här.";
 
   // ── Osysharp.UserAccounts.RoleToldState ──
   /// Osysharp.UserAccounts.RoleToldState · a label (a field, a list item, a menu entry) · at most ~13 characters
@@ -1201,65 +1321,63 @@ translations sv {
   /// beside: "Sending the code", "Checking the code", "Proven", "Not proven"
   label "Waiting for the code" => "Väntar på koden";
 
-  // ── PasskeyLine ──
-  /// PasskeyLine · text on the page
-  /// placeholders: {added} = added (string)
-  /// shown through PasskeyLine()
-  text "Added {added}" => "Tillagd {added}";
-  /// PasskeyLine · text on the page
-  /// placeholders: {added} = added (string), {used} = used (string)
-  /// shown through PasskeyLine()
-  text "Added {added} · last used {used}" => "Tillagd {added} · senast använd {used}";
+  // ── Osysharp.UserAccounts.User.ConfirmAddressChange ──
+  /// Osysharp.UserAccounts.User.ConfirmAddressChange · an error message
+  /// shown through ValidationException
+  error "Another account has taken that address since you asked. Choose another." => "Ett annat konto har tagit den adressen sedan du frågade. Välj en annan.";
+  /// Osysharp.UserAccounts.User.ConfirmAddressChange · an error message
+  /// shown through ValidationException
+  error "That link proves an address; it does not move the account." => "Den länken bekräftar en adress; den flyttar inte kontot.";
 
-  // ── PasskeyNotAddedLine ──
-  /// PasskeyNotAddedLine · message
-  /// placeholders: {why} = why (string)
-  /// shown through PasskeyNotAddedLine()
-  message "No passkey was added. {why}" => "Ingen nyckel lades till. {why}";
+  // ── Osysharp.UserAccounts.User.KeptNumber ──
+  /// Osysharp.UserAccounts.User.KeptNumber · an error message
+  /// shown through ValidationException
+  error "Write the number with a + and its country code — +46 70 123 45 67, not 070 123 45 67." => "Skriv numret med + och landsnummer: +46 70 123 45 67, inte 070 123 45 67.";
 
-  // ── PasskeyPromptClosed ──
-  /// PasskeyPromptClosed · message
-  /// shown through PasskeyPromptClosed()
-  message "Nothing was added — the passkey prompt was closed." => "Inget lades till – rutan för nyckeln stängdes.";
+  // ── Osysharp.UserAccounts.User.RefuseOffTheRule ──
+  /// Osysharp.UserAccounts.User.RefuseOffTheRule · an error message
+  /// shown through ValidationException
+  error "Signing in is not possible here right now. Contact your administrator." => "Det går inte att logga in här just nu. Kontakta din administratör.";
+  /// Osysharp.UserAccounts.User.RefuseOffTheRule · an error message
+  /// placeholders: {rule.Domain} = rule.Domain (string), {ProviderTypeName} = ProviderTypeName(…) (string)
+  /// shown through ValidationException
+  error "{rule.Domain} accounts sign in with {ProviderTypeName}." => "Konton på {rule.Domain} loggar in med {ProviderTypeName}.";
 
-  // ── PhoneForCallsLine ──
-  /// PhoneForCallsLine · text on the page
-  /// placeholders: {Trim} = newPhone.Trim(…) (string)
-  /// shown through PhoneForCallsLine()
-  text "To keep {Trim} for calls, confirm it is you. Nothing is texted to it." => "Bekräfta att det är du för att spara {Trim} för samtal. Inget sms skickas till det.";
+  // ── Osysharp.UserAccounts.User.RefuseWhenLockedOut ──
+  /// Osysharp.UserAccounts.User.RefuseWhenLockedOut · an error message
+  /// shown through ValidationException
+  error "Too many wrong codes — wait fifteen minutes, then try again." => "För många felaktiga koder. Vänta femton minuter och försök sedan igen.";
+
+  // ── Osysharp.UserAccounts.User.RefuseWhileTheNumberIsTheStep ──
+  /// Osysharp.UserAccounts.User.RefuseWhileTheNumberIsTheStep · an error message
+  /// shown through ValidationException
+  error "Turn off text-message sign-in codes first — this number is your second step." => "Stäng av inloggningskoder via sms först. Det här numret är ditt andra steg.";
+
+  // ── Osysharp.UserAccounts.User.RefuseWithoutTheSecondStep ──
+  /// Osysharp.UserAccounts.User.RefuseWithoutTheSecondStep · an error message
+  /// shown through ValidationException
+  error "Two-step sign-in is required here — sign in again." => "Tvåstegsinloggning krävs här. Logga in igen.";
+
+  // ── Osysharp.UserAccounts.User.RequireCode ──
+  /// Osysharp.UserAccounts.User.RequireCode · an error message
+  /// shown through ValidationException
+  error "That code is not right — type the newest code your app shows, or a recovery code." => "Koden stämmer inte. Skriv den senaste koden som appen visar, eller en återställningskod.";
+
+  // ── Osysharp.UserAccounts.User.TextCode ──
+  /// Osysharp.UserAccounts.User.TextCode · an error message
+  /// shown through Exception
+  error "A code is texted only to a number confirmed for texts — this one is not, so nothing was sent." => "En kod sms:as bara till ett nummer som är bekräftat för sms — det här är det inte, så inget skickades.";
 
   // ── ProvePhone ──
   /// ProvePhone · an error message
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// shown through ValidationException
-  /// also in KeptNumber
-  error "{AccountsAppName} does not keep phone numbers." => "{AccountsAppName} sparar inga telefonnummer.";
+  /// also in Osysharp.UserAccounts.User.KeptNumber
+  error "{AppName} does not keep phone numbers." => "{AppName} sparar inga telefonnummer.";
   /// ProvePhone · an error message
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// shown through ValidationException
-  error "{AccountsAppName} does not send texts to your account — add the number for calls instead." => "{AccountsAppName} skickar inga sms till ditt konto — lägg till numret för samtal i stället.";
-
-  // ── ProvePresence ──
-  /// ProvePresence · an error message
-  /// shown through ValidationException
-  error "Add a passkey or two-step sign-in to approve this." => "Lägg till en nyckel eller tvåstegsinloggning för att godkänna det här.";
-  /// ProvePresence · an error message
-  /// shown through ValidationException
-  error "That code is not right — type the newest code your app shows." => "Koden stämmer inte. Skriv den senaste koden som appen visar.";
-  /// ProvePresence · an error message
-  /// shown through ValidationException
-  /// also in Verified
-  error "That is not your current password." => "Det är inte ditt nuvarande lösenord.";
-  /// ProvePresence · an error message
-  /// shown through ValidationException
-  /// also in ProvenOwner
-  error "That passkey is not one of this account's." => "Den nyckeln hör inte till det här kontot.";
-  /// ProvePresence · an error message
-  /// shown through ValidationException
-  error "This account has no authenticator app — approve with your passkey." => "Det här kontot har ingen autentiseringsapp. Godkänn med din nyckel.";
-  /// ProvePresence · an error message
-  /// shown through ValidationException
-  error "Type the current code from your authenticator app as well." => "Skriv också den aktuella koden från din autentiseringsapp.";
+  error "{AppName} does not send texts to your account — add the number for calls instead." => "{AppName} skickar inga sms till ditt konto — lägg till numret för samtal i stället.";
 
   // ── ProviderSignIn ──
   /// ProviderSignIn · a button's label · at most ~27 characters
@@ -1279,6 +1397,11 @@ translations sv {
   /// shown through Alert.message
   /// beside: "Back to sign in"
   message "There is no account for {step.Account} here, and {facts.AppName} is not open for sign-up. Ask the person who runs it for an account." => "Det finns inget konto för {step.Account} här, och {facts.AppName} är inte öppen för registrering. Be den som driver den om ett konto.";
+  /// ProviderSignIn · message
+  /// placeholders: {facts.AppName} = facts.AppName (string)
+  /// shown through Alert.message
+  /// also in SignInForm
+  message "{facts.AppName} asks for two-step sign-in on your account. Set it up now — it takes a minute." => "{facts.AppName} kräver tvåstegsinloggning på ditt konto. Ställ in det nu, det tar en minut.";
   /// ProviderSignIn · message
   /// placeholders: {who.Provider} = who.Provider (string)
   /// shown through Alert.message
@@ -1312,40 +1435,7 @@ translations sv {
   /// beside: "If you lose your phone, each of these signs you in once. Save them somewhere safe — a password manager, or on paper. This is the only time they are shown."
   text "Your recovery codes" => "Dina återställningskoder";
 
-  // ── RefuseAnUnfitAct ──
-  /// RefuseAnUnfitAct · an error message
-  /// shown through ValidationException
-  error "That is not something presence is proven for." => "Det går inte att bekräfta närvaro för det här.";
-
-  // ── RefuseOffTheRule ──
-  /// RefuseOffTheRule · an error message
-  /// shown through ValidationException
-  error "Signing in is not possible here right now. Contact your administrator." => "Det går inte att logga in här just nu. Kontakta din administratör.";
-  /// RefuseOffTheRule · an error message
-  /// placeholders: {rule.Domain} = rule.Domain (string), {ProviderTypeName} = ProviderTypeName(…) (string)
-  /// shown through ValidationException
-  error "{rule.Domain} accounts sign in with {ProviderTypeName}." => "Konton på {rule.Domain} loggar in med {ProviderTypeName}.";
-
-  // ── RefuseWhenLockedOut ──
-  /// RefuseWhenLockedOut · an error message
-  /// shown through ValidationException
-  error "Too many wrong codes — wait fifteen minutes, then try again." => "För många felaktiga koder. Vänta femton minuter och försök sedan igen.";
-
-  // ── RefuseWhileTheNumberIsTheStep ──
-  /// RefuseWhileTheNumberIsTheStep · an error message
-  /// shown through ValidationException
-  error "Turn off text-message sign-in codes first — this number is your second step." => "Stäng av inloggningskoder via sms först. Det här numret är ditt andra steg.";
-
-  // ── RefuseWithoutTheSecondStep ──
-  /// RefuseWithoutTheSecondStep · an error message
-  /// shown through ValidationException
-  error "Two-step sign-in is required here — sign in again." => "Tvåstegsinloggning krävs här. Logga in igen.";
-
   // ── RemovePasskey ──
-  /// RemovePasskey · an error message
-  /// shown through ValidationException
-  /// also in RenamePasskey
-  error "That passkey is not on your account." => "Den nyckeln finns inte på ditt konto.";
   /// RemovePasskey · an error message
   /// shown through ValidationException
   error "That passkey is the only way into your account. Add another passkey — or set a password with \"Forgot your password?\" — before removing it." => "Den nyckeln är det enda sättet att komma in på ditt konto. Lägg till en nyckel till, eller sätt ett lösenord med \"Glömt lösenordet?\", innan du tar bort den.";
@@ -1355,56 +1445,20 @@ translations sv {
   /// shown through ValidationException
   error "Confirm with one of your passkeys — that is what you will sign in with once the password is gone." => "Bekräfta med en av dina nycklar: det är med dem du loggar in när lösenordet är borta.";
 
-  // ── RenamePasskey ──
-  /// RenamePasskey · an error message
-  /// shown through ValidationException
-  error "Give it a name." => "Ge den ett namn.";
-
-  // ── RequireCode ──
-  /// RequireCode · an error message
-  /// shown through ValidationException
-  error "That code is not right — type the newest code your app shows, or a recovery code." => "Koden stämmer inte. Skriv den senaste koden som appen visar, eller en återställningskod.";
-
   // ── ResetPassword ──
   /// ResetPassword · an error message
   /// shown through ValidationException
   error "That link has expired or was already used — ask for a new one." => "Länken har gått ut eller har redan använts. Be om en ny.";
 
   // ── ResetPasswordForm ──
-  /// ResetPasswordForm · a button's label · at most ~23 characters
-  /// shown through Button.label
-  /// beside: "New password", "The same again", "Ask for a new link"
-  /// also in ConfirmPasswordStep
-  button "Save and sign in" => "Spara och logga in";
-  /// ResetPasswordForm · a label (a field, a list item, a menu entry) · at most ~18 characters
-  /// shown through Field.label
-  /// beside: "The same again", "Save and sign in", "Ask for a new link"
-  /// also in ConfirmPasswordStep
-  /// also in AccountSettings
-  label "New password" => "Nytt lösenord";
-  /// ResetPasswordForm · a label (a field, a list item, a menu entry) · at most ~20 characters
-  /// shown through Field.label
-  /// beside: "New password", "Save and sign in", "Ask for a new link"
-  /// also in ConfirmPasswordStep
-  label "The same again" => "Samma igen";
   /// ResetPasswordForm · a link · at most ~26 characters
   /// shown through TextLink.label
   /// beside: "New password", "The same again", "Save and sign in"
   link "Ask for a new link" => "Be om en ny länk";
-  /// ResetPasswordForm · a link · at most ~13 characters
-  /// shown through TextLink.label
-  /// beside: "Your password is changed. Sign in with it now — two-step sign-in comes next."
-  /// also in VerifyEmailResult
-  /// also in CancelAddressChangeResult
-  link "Sign in" => "Logga in";
   /// ResetPasswordForm · message
   /// shown through Alert.message
   /// beside: "Sign in"
   message "Your password is changed. Sign in with it now — two-step sign-in comes next." => "Ditt lösenord är ändrat. Logga in med det nu, sedan kommer tvåstegsinloggningen.";
-  /// ResetPasswordForm · text on the page
-  /// shown through problem
-  /// also in ConfirmPasswordStep
-  text "The two passwords are not the same." => "De två lösenorden är inte likadana.";
 
   // ── ResetPasswordPage (/reset-password/{token}) ──
   /// ResetPasswordPage · /reset-password/{token} · a title
@@ -1417,9 +1471,31 @@ translations sv {
   heading "Choose a new password" => "Välj ett nytt lösenord";
 
   // ── SecondFactorCodeStep ──
+  /// SecondFactorCodeStep · a button's label · at most ~14 characters
+  /// shown through Button.label
+  /// also in SignInForm
+  button "Continue" => "Fortsätt";
+  /// SecondFactorCodeStep · a hint under a field
+  /// shown through Field.hint
+  /// beside: "Open your authenticator app and type the six-digit code it shows for this account."
+  /// also in SignInForm
+  hint "Lost your phone? Type one of your recovery codes instead." => "Tappat bort telefonen? Skriv in en av dina återställningskoder i stället.";
+  /// SecondFactorCodeStep · a label (a field, a list item, a menu entry) · at most ~10 characters
+  /// shown through Field.label
+  /// beside: "Open your authenticator app and type the six-digit code it shows for this account."
+  /// also in SignInForm
+  label "Code" => "Kod";
   /// SecondFactorCodeStep · a link · at most ~17 characters
   /// shown through TextLink.label
   link "Start again" => "Börja om";
+  /// SecondFactorCodeStep · text on the page
+  /// beside: "Code"
+  /// also in SignInForm
+  text "Open your authenticator app and type the six-digit code it shows for this account." => "Öppna din autentiseringsapp och skriv in den sexsiffriga kod som den visar för det här kontot.";
+  /// SecondFactorCodeStep · text on the page
+  /// shown through problem
+  /// also in SignInForm
+  text "That code is not right — type the newest one your app shows." => "Koden stämmer inte. Skriv den senaste som appen visar.";
 
   // ── SecondFactorEnrolment ──
   /// SecondFactorEnrolment · a button's label · at most ~40 characters
@@ -1434,10 +1510,6 @@ translations sv {
   /// shown through Field.label
   /// beside: "1. Scan this with an authenticator app — Google Authenticator, Microsoft Authenticator, 1Password, or any other.", "Or type this key into the app:", "2. Type the six-digit code the app now shows.", "Turn on two-step sign-in"
   label "Code from the app" => "Kod från appen";
-  /// SecondFactorEnrolment · a label (a field, a list item, a menu entry) · at most ~48 characters
-  /// shown through QrCode.label
-  /// also in AccountsQrCode
-  label "QR code for your authenticator app" => "QR-kod för din autentiseringsapp";
   /// SecondFactorEnrolment · message
   /// shown through Alert.message
   /// beside: "I have saved them — continue"
@@ -1460,21 +1532,16 @@ translations sv {
   /// shown through ValidationException
   error "Two-step sign-in with an authenticator app is on — that is already a stronger second step." => "Tvåstegsinloggning med en autentiseringsapp är på, och det är redan ett starkare andra steg.";
   /// SetSmsSecondStep · an error message
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// shown through ValidationException
-  error "{AccountsAppName} does not offer text-message sign-in codes." => "{AccountsAppName} erbjuder inte inloggningskoder via sms.";
+  error "{AppName} does not offer text-message sign-in codes." => "{AppName} erbjuder inte inloggningskoder via sms.";
 
   // ── SignInForm ──
   /// SignInForm · a button's label · at most ~21 characters
   /// shown through Button.label
   button "Back to sign in" => "Till inloggningen";
-  /// SignInForm · a button's label · at most ~14 characters
-  /// shown through Button.label
-  /// beside: "Start again"
-  /// also in SecondFactorCodeStep
-  button "Continue" => "Fortsätt";
   /// SignInForm · a button's label · at most ~33 characters
-  /// placeholders: {LabelOf} = LabelOf(…) (string)
+  /// placeholders: {LabelOf} = Providers.LabelOf(…) (string)
   /// shown through Button.label
   button "Continue with {LabelOf}" => "Fortsätt med {LabelOf}";
   /// SignInForm · a button's label · at most ~34 characters
@@ -1495,73 +1562,30 @@ translations sv {
   /// shown through Button.label
   /// beside: "Continue"
   button "Start again" => "Börja om";
-  /// SignInForm · a button's label · at most ~20 characters
-  /// shown through Button.label
-  /// also in AccountSettings
-  button "Text me a code" => "Sms:a mig en kod";
-  /// SignInForm · a hint under a field
-  /// shown through Field.hint
-  /// beside: "Open your authenticator app and type the six-digit code it shows for this account."
-  /// also in SecondFactorCodeStep
-  hint "Lost your phone? Type one of your recovery codes instead." => "Tappat bort telefonen? Skriv in en av dina återställningskoder i stället.";
   /// SignInForm · a hint under a field
   /// shown through Field.hint
   /// beside: "Sign in with a password instead"
   hint "The number on your account, with its country code." => "Numret på ditt konto, med landsnummer.";
-  /// SignInForm · a label (a field, a list item, a menu entry) · at most ~10 characters
-  /// shown through Field.label
-  /// also in SecondFactorCodeStep
-  label "Code" => "Kod";
-  /// SignInForm · a label (a field, a list item, a menu entry) · at most ~26 characters
-  /// shown through Field.label
-  /// beside: "If that number may sign in here, a six-digit code is on its way. It works for fifteen minutes."
-  /// also in AccountSettings
-  label "Code from the text" => "Kod från sms:et";
   /// SignInForm · a label (a field, a list item, a menu entry) · at most ~14 characters
   /// shown through Field.label
   /// beside: "Email", "Sign in", "Forgot your password?"
   /// also in SignUpForm
   label "Password" => "Lösenord";
-  /// SignInForm · a label (a field, a list item, a menu entry) · at most ~18 characters
-  /// shown through Field.label
-  /// beside: "Sign in with a password instead"
-  /// also in AccountSettings
-  label "Phone number" => "Telefonnummer";
   /// SignInForm · a link · at most ~24 characters
   /// shown through TextLink.label
   link "Create an account" => "Skapa ett konto";
   /// SignInForm · a link · at most ~30 characters
   /// shown through TextLink.label
   link "Forgot your password?" => "Glömt lösenordet?";
-  /// SignInForm · message
-  /// placeholders: {facts.AppName} = facts.AppName (string)
-  /// shown through Alert.message
-  /// beside: "Back to sign in"
-  /// also in ProviderSignIn
-  message "{facts.AppName} asks for two-step sign-in on your account. Set it up now — it takes a minute." => "{facts.AppName} kräver tvåstegsinloggning på ditt konto. Ställ in det nu, det tar en minut.";
-  /// SignInForm · placeholder text inside an empty field · at most ~21 characters
-  /// shown through Field.placeholder
-  /// beside: "Password", "Sign in", "Forgot your password?"
-  /// also in SignUpForm
-  /// also in ForgotPasswordForm
-  placeholder "you@example.com" => "du@example.com";
   /// SignInForm · text on the page
   /// beside: "Code from the text"
   text "If that number may sign in here, a six-digit code is on its way. It works for fifteen minutes." => "Om det numret får logga in här är en sexsiffrig kod på väg. Den gäller i femton minuter.";
-  /// SignInForm · text on the page
-  /// beside: "Code"
-  /// also in SecondFactorCodeStep
-  text "Open your authenticator app and type the six-digit code it shows for this account." => "Öppna din autentiseringsapp och skriv in den sexsiffriga kod som den visar för det här kontot.";
   /// SignInForm · text on the page
   /// beside: "Set up a passkey instead"
   text "Or use a passkey — your phone, laptop or a security key signs you in, with no code to type." => "Eller använd en nyckel: din telefon, din dator eller en säkerhetsnyckel loggar in dig, utan någon kod att skriva.";
   /// SignInForm · text on the page
   /// shown through problem
   text "That address and password do not match an account." => "Adressen och lösenordet matchar inget konto.";
-  /// SignInForm · text on the page
-  /// shown through problem
-  /// also in SecondFactorCodeStep
-  text "That code is not right — type the newest one your app shows." => "Koden stämmer inte. Skriv den senaste som appen visar.";
   /// SignInForm · text on the page
   /// placeholders: {texted} = texted (string)
   /// beside: "Code"
@@ -1586,9 +1610,9 @@ translations sv {
 
   // ── SignInWithPhone ──
   /// SignInWithPhone · an error message
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// shown through ValidationException
-  error "{AccountsAppName} does not sign people in by text message." => "{AccountsAppName} loggar inte in någon via sms.";
+  error "{AppName} does not sign people in by text message." => "{AppName} loggar inte in någon via sms.";
 
   // ── SignInWithProvider ──
   /// SignInWithProvider · an error message
@@ -1601,23 +1625,15 @@ translations sv {
 
   // ── SignUp ──
   /// SignUp · an error message
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// shown through ValidationException
-  error "{AccountsAppName} is not open for sign-up — ask the person who runs it for an account." => "{AccountsAppName} är inte öppen för registrering. Be den som driver den om ett konto.";
+  error "{AppName} is not open for sign-up — ask the person who runs it for an account." => "{AppName} är inte öppen för registrering. Be den som driver den om ett konto.";
 
   // ── SignUpForm ──
   /// SignUpForm · a button's label · at most ~20 characters
   /// shown through Button.label
   /// beside: "Your name", "Email", "Password", "I already have an account"
   button "Create account" => "Skapa konto";
-  /// SignUpForm · a hint under a field
-  /// placeholders: {facts.MinPasswordLength} = facts.MinPasswordLength (int) — {facts.MinPasswordLength} is a count: give one text per plural form
-  /// shown through Field.hint
-  /// beside: "Your name", "Email", "Create account", "I already have an account"
-  /// also in ResetPasswordForm
-  /// also in ConfirmPasswordStep
-  /// also in AccountSettings
-  hint "At least {facts.MinPasswordLength} characters." => { one: "Minst {facts.MinPasswordLength} tecken.", other: "Minst {facts.MinPasswordLength} tecken." };
   /// SignUpForm · a label (a field, a list item, a menu entry) · at most ~15 characters
   /// shown through Field.label
   /// beside: "Email", "Password", "Create account", "I already have an account"
@@ -1652,22 +1668,6 @@ translations sv {
   /// SignUpScreen · a heading
   /// shown through AccountsFrame.heading
   heading "Create an account" => "Skapa ett konto";
-
-  // ── StartPresence ──
-  /// StartPresence · an error message
-  /// shown through ValidationException
-  /// also in ProvePresence
-  /// also in RenamePasskey
-  /// also in CancelMyAddressChange
-  error "Sign in first." => "Logga in först.";
-  /// StartPresence · an error message
-  /// shown through ValidationException
-  error "This account has no passkey — approve with your password and current code." => "Det här kontot har ingen nyckel. Godkänn med ditt lösenord och den aktuella koden.";
-
-  // ── TextCode ──
-  /// TextCode · an error message
-  /// shown through Exception
-  error "A code is texted only to a number confirmed for texts — this one is not, so nothing was sent." => "En kod sms:as bara till ett nummer som är bekräftat för sms — det här är det inte, så inget skickades.";
 
   // ── UnlinkProvider ──
   /// UnlinkProvider · an error message

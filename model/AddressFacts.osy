@@ -1,0 +1,9 @@
+namespace Osysharp.UserAccounts;
+
+/// What the account page shows of the signed-in account's address: the address, whether it is proven, and — while a
+/// change waits for its confirmation — the address it is moving to (`Pending`), "" when none.
+public class AddressFacts {
+  public string Email = "";
+  public bool Proven = false;
+  public string Pending = "";
+}

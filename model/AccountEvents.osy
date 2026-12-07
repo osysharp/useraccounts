@@ -1,0 +1,14 @@
+namespace Osysharp.UserAccounts;
+
+/// The app's say around a sign-in, without taking the flow over. Every way in ends in `SignedIn` — a password, a code,
+/// a provider, a sign-up, a reset link, and an app's own door that finishes with `User.ContinueSignIn` — once, when the
+/// ticket is issued, as the sign-in flow (so it may write what only that flow may):
+///
+///     public class Signins : AccountEvents {
+///       public override void SignedIn(User account, DateTime at) { new SignInRecord { Account = account, At = at }; }
+///     }
+///     app.Accounts = new AccountsSetup { …, Events = new Signins() };
+public class AccountEvents {
+  /// `account` was just signed in, at `at` (the instant `LastLoginAt` records).
+  public virtual void SignedIn(User account, DateTime at) { }
+}

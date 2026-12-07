@@ -1,0 +1,20 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+/// `cancelLink` calls the move off; "" when there is none to offer, and the mail then says only what happened.
+internal component AccountAddressChangeMail(User account, string newAddress, string cancelLink = "") {
+  subject => $"Your {Accounts.AppName()} address is changing";
+  render {
+    EmailLayout(Accounts.AppName(), preview: $"A request to sign in with {newAddress} instead.") {
+      EmailHeading("Your address is changing");
+      EmailText($"Somebody signed in as {account.Email} asked to move the account to {newAddress}. It moves once that address confirms it.");
+      if (cancelLink != "") {
+        EmailText("If this was not you, cancel it: the move is called off, and every browser signed in to your account is signed out.");
+        EmailButton("This wasn't me — cancel the change", cancelLink);
+        EmailNote("Then choose a new password: whoever asked knows it. The link works once.");
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+
+/// One passkey ceremony — a sign-in, a confirmation, or an add. Only the challenge's HASH is kept.
+///
+/// SECURITY-INVARIANT(accounts-passkey-challenge-single-use-expiring): every passkey answer is checked against a
+/// challenge the sign-in flow minted (`StartPasskeySignIn`, `AddPasskey`), kept only as its hash, alive for five
+/// minutes, and spent by the first answer that comes back for it — right or wrong — so a captured answer cannot be
+/// replayed, and an add ceremony is never accepted as a sign-in (nor the other way round). A presence ceremony
+/// (`PasskeyCeremony.StartPresence`, its `ActHash` set) is never a sign-in or a confirmation, and those are never presence
+/// (SECURITY-INVARIANT presence-proof-is-single-use-and-bound-to-its-act). Guarded by tests/passkeys.test.osy and
+/// tests/presence.test.osy.
+public entity PasskeyCeremony {
+  [Required, Unique, MaxLength(64)] string TokenHash;
+  /// The account an ADD or a PRESENCE is for, signed in or proven when it started. Null for a sign-in or a confirmation:
+  /// the passkey that answers says whose it is.
+  User? Account;
+  bool ForAdd = false;
+  /// The act a presence ceremony is for (`PresenceProof.HashOf`); null for every other ceremony.
+  [MaxLength(64)] string? ActHash;
+  [Required] DateTime ExpiresAt;
+  DateTime? UsedAt;
+  security {
+    allow read, create, update, delete when IsAuthenticator;
+    // A presence runs as the signed-in account: it starts and spends its own presence ceremonies, and sees no other.
+    allow read when IsAuthenticated where Account == user && ActHash != null;
+    allow create when IsAuthenticated where Account == user && ActHash != null && !ForAdd && UsedAt == null;
+    allow update UsedAt when IsAuthenticated where Account == user && ActHash != null;
+    deny create when !IsAuthenticator except via StartPresence;
+    deny update UsedAt when !IsAuthenticator except via PresenceProof.Issue;
+  }
+
+  /// Start proving that the signed-in person is here, with one of their passkeys, for `act` (an approval, a seat given — what
+  /// the caller asks it for). Answers the token and the options for `Passkey.Get`: they offer only this account's passkeys and
+  /// require the device to check who holds it (`userVerification: "required"`). Hand both to `PresenceProof.Issue`.
+  [Server, Authorize(IsAuthenticated)]
+  public static PasskeyStart StartPresence(string act) {
+    var me = Accounts.Me();
+    if (me == null) { throw new ValidationException("Sign in first."); }
+    PresenceProof.RefuseAnUnfitAct(act);
+    var held = PasskeyCredential.Where(p => p.Account == me).Select(p => p.CredentialId).ToList();
+    if (held.Count == 0) { throw new ValidationException("This account has no passkey — approve with your password and current code."); }
+    var token = Security.RandomId(32);
+    new PasskeyCeremony { TokenHash = Accounts.TokenHash(token), Account = me, ActHash = PresenceProof.HashOf(act),
+                          ExpiresAt = DateTime.UtcNow + PresenceProof.Lifetime() };
+    UnitOfWork.Commit();
+    return new PasskeyStart { Token = token, Options = WebAuthn.RequestOptions(token, Site(), held) };
+  }
+
+  // ── helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  /// How long a passkey ceremony may take — the browser is told the same (`WebAuthn.TimeoutMs`).
+  internal static TimeSpan Lifetime() { return TimeSpan.FromMinutes(5); }
+
+  /// The origin a passkey must have been used on — the app's own address, scheme, host and port.
+  public static string Origin() {
+    var u = new Uri(App.BaseUrl);
+    return u.Scheme + "://" + u.Authority;
+  }
+
+  /// The relying party a passkey is made for: the app's host. A passkey made here is offered by the browser here only.
+  internal static string Site() { return new Uri(App.BaseUrl).Host; }
+}

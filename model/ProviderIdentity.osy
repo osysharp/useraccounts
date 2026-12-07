@@ -1,0 +1,8 @@
+namespace Osysharp.UserAccounts;
+
+/// Who a provider sign-in is for, as its sign-in page shows it — to the person holding the sealed token, who is the
+/// person the provider just verified.
+public class ProviderIdentity {
+  public string Provider = "";
+  public string Email = "";
+}

@@ -1,0 +1,251 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+using Osysharp.Mail;
+using Osysharp.Sms;
+
+partial entity User {
+  // Signing in and up: what a sign-in must still prove, sign-up at the door, a new account's roles, starting over.
+
+  /// Must `account` prove its address before it is signed in — everybody must (`RequireVerifiedEmail`), or the app says this
+  /// one must (`AddressProof`)?
+  public bool MustProveAddress() {
+    var setup = App.Setting<AccountsSetup>();
+    return setup.RequireVerifiedEmail || setup.AddressProof.Required(this);
+  }
+
+  /// What follows a verified first step: a challenge when two-step sign-in is on (SECURITY-INVARIANT
+  /// accounts-no-ticket-before-the-second-factor, SecondFactor.osy), `User.MustEnrol` when the app requires it and it is off,
+  /// else the ticket. PUBLIC for an app's own door (an invitation, an application form) — an `[AuthMethod]` that has
+  /// proven who this is in its own way ends here, so the second factor and `AccountsSetup.Events` apply to it too.
+  ///
+  /// SECURITY-INVARIANT(accounts-sms-is-not-a-required-second-factor): an account the app REQUIRES a second factor of is
+  /// never signed in by a texted code: it is asked for its authenticator app or passkey, or to set one up — one that chose a
+  /// texted code passes it first, and `SignInWithCode` then answers the set-up (`User.MustEnrol`), never a ticket. A SIM swap or a port-out moves
+  /// a number to somebody else (NIST 800-63B "restricted"), so it is an account's choice, never an app's demand. Guarded by
+  /// tests/sms.test.osy.
+  ///
+  /// SECURITY-INVARIANT(accounts-ticket-only-from-the-sign-in-flow): it ends in a ticket for the account it is HANDED, so
+  /// only the sign-in flow may call it — an `[AuthMethod]` (which runs only as the sign-in flow) or code inside
+  /// `runas (AuthBootstrap)`. Called by a signed-in account it would sign that account in as anybody it could read; the
+  /// guard refuses at the call, before the first statement (a request's run never commits, so a refused write later on
+  /// would come after the ticket was already answered). Guarded by tests/ticket-only-in-sign-in.test.osy.
+  [Authorize(IsAuthenticator)]
+  public SignInStep ContinueSignIn() { return this.ContinueSignInBy(NotThroughAProvider()); }
+
+  /// `User.ContinueSignIn` for a first step that came in `via` — a provider sign-in passes the way its seal carries, and the
+  /// challenge or enrolment it makes keeps it, so the ticket at the end is judged by the way this sign-in came
+  /// (SECURITY-INVARIANT provider-only-on-every-door).
+  [Authorize(IsAuthenticator)]
+  internal SignInStep ContinueSignInBy(SignInWay via) {
+    // Refused before any step is made for it — no code texted, no challenge, no enrolment — and again at the ticket (`User.AdmitBy`).
+    this.RefuseOffTheRule(via);
+    // The address comes before the second factor, here as on the password door: an app's own door (an invitation that
+    // proves nothing about the address typed, say) ends here, so without this it would hand an unproven address a ticket
+    // that the kit's own `SignIn` refuses — SECURITY-INVARIANT(accounts-no-ticket-before-the-address-is-proven) holds on
+    // every door, not on the kit's alone. Guarded by tests/verify-code.test.osy (an app's door).
+    if (this.EmailVerifiedAt == null && this.MustProveAddress()) {
+      this.EnsureVerification();
+      return new SignInStep { MustVerify = true, Account = this.Email };
+    }
+    if (this.TotpSecret != null) {
+      var token = Security.RandomId(32);
+      this.DropLapsedSeals();
+      new SignInChallenge { Account = this, TokenHash = Accounts.TokenHash(token), ExpiresAt = DateTime.UtcNow + ChallengeLifetime(),
+                            PendingToken = SealToKeep(via) };
+      return new SignInStep { Challenge = token, ChallengeBy = "app" };
+    }
+    if (this.SecondFactorRequired()) { return this.EnrolOrAdmitByTheProvider(via); }
+    if (this.TextedSecondStep()) { return this.TextedChallenge(via); }
+    return new SignInStep { Ticket = this.AdmitBy(via) };
+  }
+
+  /// The texted step of a sign-in that came in `via`: a code texted to the account's number, and the challenge
+  /// `SignInWithCode` takes it with.
+  internal SignInStep TextedChallenge(SignInWay via) {
+    var token = Security.RandomId(32);
+    this.DropLapsedSeals();
+    var challenge = new SignInChallenge { Account = this, TokenHash = Accounts.TokenHash(token), ExpiresAt = DateTime.UtcNow + ChallengeLifetime(),
+                                          PendingToken = SealToKeep(via) };
+    this.TextCode(CodePurpose.SecondStep, this.NumberToText(), challenge);
+    return new SignInStep { Challenge = token, ChallengeBy = "sms", Account = Accounts.MaskedPhone(this.NumberToText()) };
+  }
+
+  /// Does `account` sign in with a texted code after its password — it chose to, the app offers it, and it has a number for
+  /// texts whose code came back (`User.NumberToText`)?
+  internal bool TextedSecondStep() {
+    return this.SmsSecondStep && this.NumberToText() != "" && App.Setting<AccountsSetup>().SmsSecondStep;
+  }
+
+  /// The step for an account that must set two-step sign-in up before it gets a ticket: an enrolment token, and the
+  /// address to label the authenticator app with. `via` is the way this sign-in came in, kept on the enrolment so the
+  /// app's sign-in rules judge it when two-step sign-in is set up; none is a sign-in not through a provider, which an app
+  /// that signs in only through its provider refuses there (SECURITY-INVARIANT accounts-provider-only-at-every-door).
+  public SignInStep MustEnrol(SignInWay? via = null) {
+    return new SignInStep { MustEnrol = true, Enrolment = this.NewEnrolment(via), Account = this.Email };
+  }
+
+  /// The step for an account that must use two-step sign-in and has no authenticator: signed in when the provider's own
+  /// second factor counts for THIS sign-in (`User.ProviderFactorCountsFor`); else the sentence to use it for one that has a passkey,
+  /// its texted step for one that has one (`SignInWithCode` answers `User.MustEnrol` past it), and `User.MustEnrol` for one with neither.
+  internal SignInStep EnrolOrAdmitByTheProvider(SignInWay via) {
+    if (!this.ProviderFactorCountsFor(via)) {
+      // An account with a factor of its own uses it; enrolment is for one with none (SECURITY-INVARIANT
+      // accounts-a-factor-is-added-only-past-a-factor).
+      if (this.HoldsASecondFactor()) { throw new ValidationException(UseYourFactor()); }
+      if (this.TextedSecondStep()) { return this.TextedChallenge(via); }
+      return this.MustEnrol(via);
+    }
+    via.SecondStep = "provider";
+    return new SignInStep { Ticket = this.AdmitBy(via) };
+  }
+
+  /// Make an account through an app's own door — an application form, a beta's front door — while the app is closed to
+  /// ordinary sign-up (`SignupOpen = false`). It is `SignUp` without that one question, called from the app's own
+  /// `[AuthMethod]` once it has decided its door is open: the same answer, the same mail, and the same guarantee that the
+  /// answer never says which addresses already have an account (SECURITY-INVARIANT accounts-sign-up-does-not-say-who-has-an-account).
+  public static SignInStep SignUpAtDoor(string email, string password, string name) {
+    var setup = App.Setting<AccountsSetup>();
+    var address = NormalisedEmail(email);
+    if (!LooksLikeEmail(address)) { throw new ValidationException("That does not look like an email address."); }
+    var problem = Accounts.PasswordProblem(password, address);
+    if (problem != "") { throw new ValidationException(problem); }
+    if (Principal.Any(p => p.Email == address)) {
+      var owner = User.FirstOrDefault(u => u.Email == address);
+      if (!setup.RequireVerifiedEmail && owner != null && owner.IsActive && owner.PasswordHash != null
+          && Security.VerifyPassword(password, owner.PasswordHash)) {
+        // It is them: signing up with their own address and password signs them in — as signing in would, so an address
+        // the app wants proven first is proven first.
+        if (owner.EmailVerifiedAt == null && setup.AddressProof.Required(owner)) {
+          owner.EnsureVerification();
+          return new SignInStep { MustVerify = true, Account = address };
+        }
+        return owner.ContinueSignIn();
+      }
+      // Spend the time a new account's hash takes, so the answer's timing does not say either.
+      Security.HashPassword(password);
+      TellAddressIsTaken(address);
+      return new SignInStep { MustVerify = true, Account = address };
+    }
+    var first = Accounts.IsFirstPerson(address);
+    var now = DateTime.UtcNow;
+    // The app's own kind of account, when it has one (`AccountKinds`); the kit sets what sign-in rests on.
+    var account = setup.Kinds.New(address, name.Trim());
+    if (account.Email != address) {
+      throw new ValidationException("The app's AccountKinds.New made an account for another address — it must use the one it was given.");
+    }
+    account.PasswordHash = Security.HashPassword(password);
+    account.PasswordChangedAt = now;
+    // ⚑ NOT `LastLoginAt`: a sign-up that must prove its address first is not signed in, and `User.Admit` stamps it when it is.
+    account.DisplayName = name.Trim() != "" ? name.Trim() : address.Substring(0, address.IndexOf("@"));
+    account.GrantNewAccountRoles(first);
+    account.SendCheck(address, false);
+    if (account.MustProveAddress()) { return new SignInStep { MustVerify = true, Account = address }; }
+    if (account.SecondFactorRequired()) { return account.MustEnrol(NotThroughAProvider()); }
+    return new SignInStep { Ticket = account.Admit() };
+  }
+
+  /// The other half of `OneTimeCode.MailDoorCode`: the account whose address `code` was mailed to, proven by it — or throws the sentence
+  /// to show for a wrong or spent code (the miss is kept and counted, as for every code). It signs nobody in: the door
+  /// decides what follows, and ends in `User.ContinueSignIn` when it does.
+  ///
+  /// Receiving the mail proves who holds the address, so an account that had not proven it is proven here. A password, a
+  /// passkey, a linked provider or two-step sign-in set on it BEFORE that proof was set by whoever typed the address first —
+  /// not necessarily its holder — so the account starts over (`User.StartOver`) and keeps none of them: the same rule as the
+  /// first proof of an address by its link (SECURITY-INVARIANT accounts-first-proof-claims-the-account).
+  /// SECURITY-INVARIANT(accounts-door-code-proof-claims-the-account): a wrong or spent code proves nothing, and the right
+  /// one clears whatever was set on the account before its address was proven. Guarded by tests/door-code.test.osy
+  /// (the_right_code_proves_the_address_and_clears_a_password_set_before_it, a_wrong_code_is_refused_and_proves_nothing).
+  public static User ProveDoorCode(string email, string code) {
+    var address = NormalisedEmail(email);
+    var match = OneTimeCode.Matching(Accounts.LiveCodes(CodePurpose.DoorCode, address), code);
+    if (match == null || !match.Account.IsActive || match.Account.Email != address) {
+      UnitOfWork.Commit();   // the miss is kept: the throw below would discard it
+      throw new ValidationException(OneTimeCode.WrongCode());
+    }
+    var account = match.Account;
+    if (account.EmailVerifiedAt == null) {
+      if (account.WaysIn() > 0 || account.TotpSecret != null) { account.StartOver(); }
+      var now = DateTime.UtcNow;
+      account.EmailVerifiedAt = now;
+      // Any other outstanding proof of the address is spent: it is settled.
+      foreach (var other in EmailCheck.Where(c => c.Account == account && !c.IsChange && c.UsedAt == null).ToList()) { other.UsedAt = now; }
+      foreach (var other in OneTimeCode.Where(c => c.Account == account && c.Purpose == CodePurpose.ProveAddress && c.UsedAt == null).ToList()) {
+        other.UsedAt = now;
+      }
+    }
+    return account;
+  }
+
+  /// Has `account` no way of its own to sign in — no password, no passkey, no linked provider? An account a door made
+  /// (`OneTimeCode.MailDoorCode`) has none until it chooses one (a forgotten-password link sets the first), so the door that has just
+  /// proven its address may sign it in; an account with a way in signs in with that.
+  public bool HasNoWayIn() { return this.WaysIn() == 0 && this.TotpSecret == null; }
+
+  /// The roles a NEW account is given — by a password sign-up and a provider one alike.
+  /// SECURITY-INVARIANT(accounts-signup-grants-only-the-apps-choice): a new account is given the role the app named
+  /// (`SignupRole`) and, when it is the first account, `FirstAccountRole` — never a role the visitor chose. Guarded by
+  /// tests/signin.test.osy (the_first_account_ever_is_given_the_first_account_role_too; and
+  /// an_actors_account_made_first_does_not_take_the_first_account_role — the first PERSON, `Accounts.IsFirstPerson`).
+  /// Each is told to the app (`RolesSetup.Events.Granted`) by a run, as the system, in this same commit — RolesTold.osy.
+  internal void GrantNewAccountRoles(bool first) {
+    var setup = App.Setting<AccountsSetup>();
+    var given = new List<role>();
+    if (setup.SignupRole != null) { given.Add(setup.SignupRole.Value); }
+    // …and the first account's, unless it is the role every new account was just given: one row per person and role.
+    if (first && setup.FirstAccountRole != null && !given.Contains(setup.FirstAccountRole.Value)) {
+      given.Add(setup.FirstAccountRole.Value);
+    }
+    foreach (var r in given) {
+      new RoleGrant { Member = this, Role = r };
+      new RoleGivenAtSignup { Member = this, Role = r };
+    }
+  }
+
+  /// Tell `address` it already has an account — the mail a sign-up for a taken address sends instead of a code. Once a
+  /// minute, five times an hour and twenty a day, so nobody can fill a stranger's inbox from the sign-up page.
+  internal static void TellAddressIsTaken(string address) {
+    var mail = App.Setting<AccountsSetup>().Mails.AccountExists(address, Accounts.Link("/login"), Accounts.Link("/forgot-password"));
+    var now = DateTime.UtcNow;
+    var aMinuteAgo = now - TimeSpan.FromMinutes(1);
+    var anHourAgo = now - TimeSpan.FromHours(1);
+    var aDayAgo = now - TimeSpan.FromDays(1);
+    // The day's such mails are read once — no more than the day's cap of them — and the minute's and the hour's are among them.
+    var sent = OutgoingMail.Where(m => m.To == address && m.Subject == mail.Subject && m.CreatedAt > aDayAgo)
+      .Select(m => m.CreatedAt).ToList();
+    if (sent.Any(t => t > aMinuteAgo)) { return; }
+    if (sent.Count(t => t > anHourAgo) >= Accounts.MailsAnHour()) { return; }
+    if (sent.Count >= Accounts.MailsADay()) { return; }
+    SendRendered(address, mail);
+  }
+
+  /// Clear every way into `account` that was set up before its address was proven — by whoever held the password then:
+  /// the password, two-step sign-in and its recovery codes, every passkey, a phone and its texted step, every linked provider, and every
+  /// outstanding challenge, reset link and code. What the account's rows ARE (its name, its roles, its work) stays.
+  [SuppressWarning("cost-unbounded-read")]   // one account's outstanding codes, links and challenges, spent at once
+  internal void StartOver() {
+    var now = DateTime.UtcNow;
+    // …and every session it already has: a stranger who signed up first and was signed in then is signed out now
+    // (SECURITY-INVARIANT(sessions-valid-from-the-accounts-last-change); guarded by tests/pre-hijack.test.osy).
+    Security.EndOtherSessions(this.Id);
+    PresenceProof.EndFor(this.Id);
+    this.PasswordHash = null;
+    this.TotpSecret = null;
+    this.TotpLastStep = -1;
+    this.SecondFactorOnAt = null;
+    this.Phone = null;
+    this.PhoneVerifiedAt = null;
+    this.SmsSecondStep = false;
+    this.PasswordSignInOff = false;
+    // …and every passkey: a stranger who signed up first could have added one of their own.
+    foreach (var key in PasskeyCredential.Where(p => p.Account == this).ToList()) { key.Delete(); }
+    foreach (var ceremony in PasskeyCeremony.Where(c => c.Account == this && c.UsedAt == null).ToList()) { ceremony.UsedAt = now; }
+    foreach (var code in RecoveryCode.Where(c => c.Account == this && c.UsedAt == null).ToList()) { code.UsedAt = now; }
+    foreach (var challenge in SignInChallenge.Where(c => c.Account == this && c.UsedAt == null).ToList()) { challenge.Spend(); }
+    foreach (var reset in PasswordReset.Where(r => r.Account == this && r.UsedAt == null).ToList()) { reset.UsedAt = now; }
+    foreach (var code in OneTimeCode.Where(c => c.Account == this && c.Purpose != CodePurpose.ProveAddress && c.UsedAt == null).ToList()) {
+      code.UsedAt = now;
+    }
+    foreach (var provider in Security.OAuthLinkedProviders(this.Id)) { Security.UnlinkOAuth(this.Id, provider); }
+  }
+}

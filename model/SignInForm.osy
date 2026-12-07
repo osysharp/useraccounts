@@ -1,0 +1,164 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Ui;
+
+/// Sign in — the password, then, for an account with two-step sign-in, a code; or, for an account the app requires it
+/// of and that has not set it up, setting it up (an authenticator app, or a passkey). Or a passkey, which is both steps
+/// at once and needs no address typed. `then` is where to go afterwards when the visitor was not on their way
+/// somewhere. `email` and `password` prefill the fields (a demo's working account, say).
+[Composable]
+public component SignInForm(string then = "", string email = "", string password = "") {
+  AccountsFacts facts = new AccountsFacts();
+  // Whether this browser can use passkeys at all — the passkey buttons show only where they can work.
+  bool passkeys = false;
+  on mount { facts = Accounts.PageFacts(); passkeys = Passkey.Supported(); }
+  string address = email;
+  string secret = password;
+  string problem = "";
+  string challenge = "";
+  string code = "";
+  bool enrolling = false;
+
+  string enrolment = "";
+  string challengeBy = "";
+  string texted = "";
+  bool proving = false;
+  bool byText = false;
+  string phone = "";
+  bool codeSent = false;
+
+  action Submit() {
+    problem = "";
+    try { Take(SignIn(address, secret)); }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+
+  /// Whatever a sign-in answered: in, a code next, setting two-step sign-in up, or proving the address first.
+  action Take(SignInStep step) {
+    if (step.Ticket != "") { Session.SignIn(step.Ticket, then != "" ? then : facts.HomePath); return; }
+    if (step.MustEnrol) { enrolment = step.Enrolment; address = step.Account; enrolling = true; return; }
+    if (step.MustVerify) { proving = true; return; }
+    if (step.Challenge != "") { challenge = step.Challenge; challengeBy = step.ChallengeBy; texted = step.Account; code = ""; return; }
+    problem = "That address and password do not match an account.";
+  }
+
+  action SendText() {
+    problem = "";
+    try { var step = SignInWithPhone(phone); codeSent = step.CodeSent; code = ""; }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+
+  action SubmitTextedCode() {
+    problem = "";
+    try { Take(SignInWithPhone(phone, code)); }
+    catch (Exception ex) { problem = ex.Message; code = ""; }
+  }
+
+  action UseText() { problem = ""; byText = true; codeSent = false; code = ""; }
+
+  /// A passkey: the browser offers the ones it holds for this app, the device checks it is the person, and that is the
+  /// whole sign-in. A closed prompt is nothing happening, said nowhere.
+  action SignInWithAPasskey() {
+    problem = "";
+    try {
+      var start = StartPasskeySignIn();
+      var answer = Passkey.Get(start.Options);
+      if (answer == "") { return; }
+      Take(SignInWithPasskey(start.Token, answer));
+    }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+
+  /// Setting a passkey up in place of an authenticator app, for an account that must have a second step: the passkey IS
+  /// that step, so keeping it signs the person in.
+  action EnrolAPasskey() {
+    problem = "";
+    try {
+      var first = AddPasskey("", "", "", "", "", enrolment);
+      var made = Passkey.Create(first.Options);
+      if (made == "") { problem = AccountWords.PasskeyPromptClosed(); return; }
+      var done = AddPasskey("", "", "", "", "", enrolment, first.Token, made, "Passkey");
+      Session.SignIn(done.Ticket, then != "" ? then : facts.HomePath);
+    }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+
+  action ContinueWith(string provider) { Navigation.Open(Providers.SignInAddress(provider), sameTab: true); }
+
+  action SubmitCode() {
+    problem = "";
+    try {
+      var step = SignInWithCode(challenge, code);
+      if (step.Ticket == "" && !step.MustEnrol) { problem = "That code is not right — type the newest one your app shows."; code = ""; return; }
+      challenge = ""; code = "";
+      Take(step);
+    }
+    catch (Exception ex) { problem = ex.Message; challenge = ""; secret = ""; }
+  }
+
+  action StartAgain() {
+    problem = ""; challenge = ""; code = ""; secret = ""; enrolling = false; enrolment = ""; proving = false;
+    byText = false; codeSent = false; challengeBy = "";
+  }
+
+  render {
+    Stack(gap: 3) {
+      if (enrolling) {
+        Alert($"{facts.AppName} asks for two-step sign-in on your account. Set it up now — it takes a minute.", tone: Tone.Default);
+        SecondFactorEnrolment(address, "", then != "" ? then : facts.HomePath, enrolment: enrolment);
+        if (passkeys) {
+          Text("Or use a passkey — your phone, laptop or a security key signs you in, with no code to type.", color: Colors.TextMuted);
+          Button("Set up a passkey instead", onPress: EnrolAPasskey, size: Size.Lg);
+        }
+        if (problem != "") { Alert(problem, tone: Tone.Danger); }
+        Button("Back to sign in", onPress: StartAgain, tone: Tone.Ghost);
+      } else if (proving) {
+        // The password the sign-in just verified goes with the code — so its owner is not asked for it again.
+        AddressCodeStep(address, then != "" ? then : facts.HomePath, password: secret);
+        Button("Back to sign in", onPress: StartAgain, tone: Tone.Ghost);
+      } else if (challenge != "") {
+        if (challengeBy == "sms") {
+          Text($"We have texted a six-digit code to your phone ({texted}). Type it here — it works for fifteen minutes.", color: Colors.TextMuted);
+          Field("Code", value: code, placeholder: "123 456", onEnter: SubmitCode);
+        } else {
+          Text("Open your authenticator app and type the six-digit code it shows for this account.", color: Colors.TextMuted);
+          Field("Code", value: code, placeholder: "123 456", onEnter: SubmitCode,
+                hint: "Lost your phone? Type one of your recovery codes instead.");
+        }
+        if (problem != "") { Alert(problem, tone: Tone.Danger); }
+        Button("Continue", onPress: SubmitCode, tone: Tone.Primary, size: Size.Lg);
+        Button("Start again", onPress: StartAgain, tone: Tone.Ghost);
+      } else if (byText) {
+        Field("Phone number", value: phone, type: "tel", placeholder: "+46 70 123 45 67", onEnter: SendText,
+              hint: "The number on your account, with its country code.");
+        if (codeSent) {
+          Text("If that number may sign in here, a six-digit code is on its way. It works for fifteen minutes.", color: Colors.TextMuted);
+          Field("Code from the text", value: code, placeholder: "123 456", onEnter: SubmitTextedCode);
+        }
+        if (problem != "") { Alert(problem, tone: Tone.Danger); }
+        if (codeSent) { Button("Sign in", onPress: SubmitTextedCode, tone: Tone.Primary, size: Size.Lg); }
+        else { Button("Text me a code", onPress: SendText, tone: Tone.Primary, size: Size.Lg); }
+        Button("Sign in with a password instead", onPress: StartAgain, tone: Tone.Ghost);
+      } else {
+        Field("Email", value: address, type: "email", placeholder: "you@example.com", onEnter: Submit);
+        Field("Password", value: secret, type: "password", onEnter: Submit);
+        if (problem != "") { Alert(problem, tone: Tone.Danger); }
+        Button("Sign in", onPress: Submit, tone: Tone.Primary, size: Size.Lg);
+        if (passkeys) { Button("Sign in with a passkey", onPress: SignInWithAPasskey, size: Size.Lg); }
+        if (facts.Providers.Count > 0) {
+          Stack(gap: 2) {
+            Text("or", color: Colors.TextMuted, fontSize: FontSize.Label, textAlign: TextAlign.Center);
+            foreach (var p in facts.Providers) {
+              Button($"Continue with {Providers.LabelOf(facts.Marks, p)}", onPress: () => ContinueWith(p), size: Size.Lg) { Icon(Providers.MarkOf(facts.Marks, p), size: 18); }
+            }
+          }
+        }
+        if (facts.SmsSignIn) { Button("Sign in with a text message", onPress: UseText, tone: Tone.Ghost); }
+        Row(gap: 4, wrap: Wrapping.Wrap) {
+          if (facts.SignupOpen) { TextLink("Create an account", to: "/sign-up"); }
+          TextLink("Forgot your password?", to: "/forgot-password", tone: Tone.Default);
+        }
+      }
+    }
+  }
+}

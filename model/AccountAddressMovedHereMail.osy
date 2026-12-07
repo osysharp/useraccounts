@@ -1,0 +1,15 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountAddressMovedHereMail(User account, string oldAddress) {
+  subject => $"Your {Accounts.AppName()} account now uses this address";
+  render {
+    EmailLayout(Accounts.AppName(), preview: "Sign in with this address from now on.") {
+      EmailHeading("Welcome to your account at this address");
+      EmailText($"Your {Accounts.AppName()} account, which used {oldAddress}, now signs in with this address — with the same password. There is nothing you need to do.");
+      EmailNote("Forgotten the password? Choose a new one from the sign-in page: the link comes here now.");
+    }
+  }
+}

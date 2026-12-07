@@ -1,0 +1,27 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Mail;
+
+/// Remove the passkey `credentialId` from the account `email` names, given the same proof `AddPasskey` takes: one of its
+/// passkeys (this one or another), or the password and the authenticator's code — never the password alone
+/// (SECURITY-INVARIANT accounts-a-factor-is-added-only-past-a-factor). Answers "", or throws the sentence to show. The owner
+/// is told by mail.
+///
+/// SECURITY-INVARIANT(accounts-the-last-way-in-is-never-removed): a passkey is removed only while the account keeps
+/// another way in — a password, another passkey, or a linked provider — and the password only while it keeps a passkey
+/// (`RemovePassword`); so no account can be left with nothing to sign in with, by its owner or by a borrowed session.
+/// Guarded by tests/passkeys.test.osy.
+[AuthMethod]
+public string RemovePasskey(string email, string credentialId, string password = "", string code = "", string passkeyToken = "",
+                            string passkeyResponse = "") {
+  var account = User.ProvenPastAFactor(email, password, code, passkeyToken, passkeyResponse);
+  var key = PasskeyCredential.FirstOrDefault(p => p.Account == account && p.CredentialId == credentialId);
+  if (key == null) { throw new ValidationException("That passkey is not on your account."); }
+  if (account.WaysIn() <= 1) {
+    throw new ValidationException("That passkey is the only way into your account. Add another passkey — or set a password with \"Forgot your password?\" — before removing it.");
+  }
+  var label = key.Name;
+  key.Delete();
+  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasskeyRemoved(account, label));
+  return "";
+}

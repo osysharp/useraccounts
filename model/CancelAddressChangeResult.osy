@@ -1,0 +1,32 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Ui;
+
+/// What the old address's "This wasn't me — cancel the change" link opens (`CancelAddressChange`): the move is called
+/// off as the page opens, and it says so — and that every browser signed in to the account was signed out.
+[Composable]
+internal component CancelAddressChangeResult(string token) {
+  string kept = "";
+  string problem = "";
+  bool done = false;
+
+  on mount {
+    try { kept = CancelAddressChange(token); }
+    catch (Exception ex) { problem = ex.Message; }
+    done = true;
+  }
+
+  render {
+    Stack(gap: 3) {
+      if (!done) { Text("Cancelling…", color: Colors.TextMuted); }
+      else if (problem == "") {
+        Alert($"The change is cancelled: your account does not move to {kept}.", tone: Tone.Success);
+        Text("Every browser signed in to your account was signed out. Whoever asked knows your password, so choose a new one now.");
+        TextLink("Choose a new password", to: "/forgot-password");
+      } else {
+        Alert(problem, tone: Tone.Danger);
+        TextLink("Sign in", to: "/login");
+      }
+    }
+  }
+}

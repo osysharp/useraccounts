@@ -1,0 +1,51 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Ui;
+
+/// Setting up two-step sign-in: the QR code and the key for an authenticator app, a first code to prove the app took it,
+/// and then the recovery codes — shown once. Signs in (to `then`) when the person has saved them. `email` and `password`
+/// are the account's: this runs as the sign-in flow, which proves who is asking by them — or, straight after a sign-in
+/// that answered `User.MustEnrol`, by its `enrolment` token instead of the password.
+[Composable]
+public component SecondFactorEnrolment(string email, string password, string then, string enrolment = "") {
+  SecondFactorSetup setup = new SecondFactorSetup();
+  string code = "";
+  string problem = "";
+  string ticket = "";
+  List<string> codes = [];
+
+  on mount { setup = Accounts.NewSecondFactorSetup(email); }
+
+  action Confirm() {
+    problem = "";
+    try {
+      var on = EnableSecondFactor(email, password, setup.Key, code, enrolment);
+      codes = on.RecoveryCodes;
+      ticket = on.Ticket;
+    }
+    catch (Exception ex) { problem = ex.Message; code = ""; }
+  }
+
+  action Done() { Session.SignIn(ticket, then); }
+
+  render {
+    Stack(gap: 3) {
+      if (codes.Count == 0) {
+        Text("1. Scan this with an authenticator app — Google Authenticator, Microsoft Authenticator, 1Password, or any other.");
+        if (setup.Qr.Count > 0) { QrCode(setup.Qr, label: "QR code for your authenticator app"); }
+        Stack(gap: 1) {
+          Text("Or type this key into the app:", fontSize: FontSize.Label, color: Colors.TextMuted);
+          Text(AccountWords.KeyInGroups(setup.Key), fontFamily: Font.Mono, fontWeight: FontWeight.Semibold, letterSpacing: "0.04em");
+        }
+        Text("2. Type the six-digit code the app now shows.");
+        Field("Code from the app", value: code, placeholder: "123 456", onEnter: Confirm);
+        if (problem != "") { Alert(problem, tone: Tone.Danger); }
+        Button("Turn on two-step sign-in", onPress: Confirm, tone: Tone.Primary, size: Size.Lg);
+      } else {
+        Alert("Two-step sign-in is on.", tone: Tone.Success);
+        RecoveryCodeList(codes);
+        Button("I have saved them — continue", onPress: Done, tone: Tone.Primary, size: Size.Lg);
+      }
+    }
+  }
+}

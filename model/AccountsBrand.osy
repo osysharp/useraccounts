@@ -1,0 +1,22 @@
+namespace Osysharp.UserAccounts;
+
+// The forms — each a `[Composable]` an app can put on a page of its own, in any frame. Every colour, face and size is a
+// theme token, so an app's theme dresses them; the pages beside this file are these forms in a plain centred frame.
+
+/// The app's mark above every sign-in screen's heading: its logo (`AccountsSetup.LogoUrl`, or `logo` here) and its
+/// name. The setting puts the mark on every one of the kit's screens without taking a page over; an app page that
+/// frames a form itself passes `logo`.
+[Composable]
+internal component AccountsBrand(string logo = "") {
+  AccountsFacts facts = new AccountsFacts();
+  on mount { facts = Accounts.PageFacts(); }
+  render {
+    Stack(gap: 2, align: Align.Start) {
+      if (logo != "" || facts.LogoUrl != "") {
+        Image(logo != "" ? logo : facts.LogoUrl, alt: facts.AppName, h: "2.5rem", w: "auto", maxW: "12rem");
+      }
+      Text(facts.AppName, fontFamily: Font.Display, fontSize: FontSize.Label, fontWeight: FontWeight.Semibold,
+           color: Colors.Primary, letterSpacing: "0.04em");
+    }
+  }
+}

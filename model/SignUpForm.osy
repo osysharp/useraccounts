@@ -1,0 +1,57 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Ui;
+
+/// Make an account — and be signed in to it. When sign-up is closed it says so instead.
+[Composable]
+public component SignUpForm(string then = "") {
+  AccountsFacts facts = new AccountsFacts();
+  on mount { facts = Accounts.PageFacts(); }
+  string name = "";
+  string email = "";
+  string password = "";
+  string problem = "";
+  bool enrolling = false;
+  string enrolment = "";
+  bool proving = false;
+  string challenge = "";
+
+  action Submit() {
+    problem = "";
+    try {
+      var step = SignUp(email, password, name);
+      if (step.MustEnrol) { enrolment = step.Enrolment; enrolling = true; return; }
+      // The same answer for a new address and a taken one: the mail says which.
+      if (step.MustVerify) { email = step.Account; proving = true; return; }
+      // The address and password of an existing account: its owner, signed in as a sign-in would — a code may be next.
+      if (step.Challenge != "") { challenge = step.Challenge; return; }
+      Session.SignIn(step.Ticket, then != "" ? then : facts.HomePath);
+    }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+
+  render {
+    Stack(gap: 3) {
+      if (enrolling) {
+        Alert($"Your account is made. {facts.AppName} asks for two-step sign-in on it — set it up now, and you are in.", tone: Tone.Default);
+        SecondFactorEnrolment(email, "", then != "" ? then : facts.HomePath, enrolment: enrolment);
+      } else if (proving) {
+        // The password just chosen goes with the code: the person who signed up is not asked for it twice.
+        AddressCodeStep(email, then != "" ? then : facts.HomePath, password: password);
+      } else if (challenge != "") {
+        SecondFactorCodeStep(challenge, then != "" ? then : facts.HomePath);
+      } else if (!facts.SignupOpen) {
+        Alert($"{facts.AppName} is not open for sign-up. Ask the person who runs it for an account.", tone: Tone.Default);
+        TextLink("I have an account — sign in", to: "/login");
+      } else {
+        Field("Your name", value: name, placeholder: "How colleagues see you");
+        Field("Email", value: email, type: "email", placeholder: "you@example.com");
+        Field("Password", value: password, type: "password", onEnter: Submit,
+              hint: $"At least {facts.MinPasswordLength} characters.");
+        if (problem != "") { Alert(problem, tone: Tone.Danger); }
+        Button("Create account", onPress: Submit, tone: Tone.Primary, size: Size.Lg);
+        TextLink("I already have an account", to: "/login");
+      }
+    }
+  }
+}

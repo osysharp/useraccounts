@@ -22,10 +22,10 @@ StepUp Started(Guid id) { return StepUp.Single(s => s.Id == id); }
 void a_step_up_mails_a_code_to_the_accounts_own_address_and_the_code_proves_it() {
   StepUp? s = null;
   runas (Ada) {
-    s = StartStepUp(CodePurpose.PrivacyRequest);
+    s = StepUp.Start(CodePurpose.PrivacyRequest);
     Workflow.Settle(Started(s!.Id));
     Assert.Equal(StepUpState.Waiting, Started(s!.Id).State);
-    Assert.Equal("a•••@desk.test", MaskedEmail(Started(s!.Id).Destination));
+    Assert.Equal("a•••@desk.test", Accounts.MaskedEmail(Started(s!.Id).Destination));
   }
   var code = "";
   runas (AuthBootstrap) {
@@ -33,7 +33,7 @@ void a_step_up_mails_a_code_to_the_accounts_own_address_and_the_code_proves_it()
     Assert.Equal(1, MailsTo("ada@desk.test", "Your code for"));
   }
   runas (Ada) {
-    Assert.Equal("", ProveStepUp(Started(s!.Id), code));
+    Assert.Equal("", Started(s!.Id).Prove(code));
     Assert.Equal(StepUpState.Proven, Started(s!.Id).State);
     Assert.NotNull(Started(s!.Id).ProvenAt);
   }
@@ -42,35 +42,35 @@ void a_step_up_mails_a_code_to_the_accounts_own_address_and_the_code_proves_it()
 [Test(Pair)]
 void a_wrong_code_proves_nothing_and_the_fifth_ends_it() {
   StepUp? s = null;
-  runas (Ada) { s = StartStepUp(CodePurpose.PrivacyRequest); Workflow.Settle(Started(s!.Id)); }
+  runas (Ada) { s = StepUp.Start(CodePurpose.PrivacyRequest); Workflow.Settle(Started(s!.Id)); }
   runas (Ada) {
-    Assert.Contains("not right", ProveStepUp(Started(s!.Id), "000000"));
+    Assert.Contains("not right", Started(s!.Id).Prove("000000"));
     Assert.Equal(StepUpState.Waiting, Started(s!.Id).State);
     Assert.Equal(1, Started(s!.Id).Misses);
-    for (var i = 0; i < 4; i++) { ProveStepUp(Started(s!.Id), "000000"); }
+    for (var i = 0; i < 4; i++) { Started(s!.Id).Prove("000000"); }
     Assert.Equal(StepUpState.Lapsed, Started(s!.Id).State);
-    Assert.Contains("no longer works", ProveStepUp(Started(s!.Id), "000000"));
+    Assert.Contains("no longer works", Started(s!.Id).Prove("000000"));
   }
 }
 
 [Test(Pair)]
 void a_step_up_lapses_after_fifteen_minutes() {
   StepUp? s = null;
-  runas (Ada) { s = StartStepUp(CodePurpose.PrivacyRequest); Workflow.Settle(Started(s!.Id)); }
+  runas (Ada) { s = StepUp.Start(CodePurpose.PrivacyRequest); Workflow.Settle(Started(s!.Id)); }
   var code = "";
   runas (AuthBootstrap) { code = CodeIn("ada@desk.test"); }
   TestClock.Advance(TimeSpan.FromMinutes(16));
   runas (Ada) {
     Workflow.Settle(Started(s!.Id));
     Assert.Equal(StepUpState.Lapsed, Started(s!.Id).State);
-    Assert.Contains("no longer works", ProveStepUp(Started(s!.Id), code));
+    Assert.Contains("no longer works", Started(s!.Id).Prove(code));
   }
 }
 
 [Test(Pair)]
 void nobody_proves_or_spends_somebody_elses_step_up() {
   StepUp? s = null;
-  runas (Ada) { s = StartStepUp(CodePurpose.PrivacyRequest); Workflow.Settle(Started(s!.Id)); }
+  runas (Ada) { s = StepUp.Start(CodePurpose.PrivacyRequest); Workflow.Settle(Started(s!.Id)); }
   var code = "";
   runas (AuthBootstrap) { code = CodeIn("ada@desk.test"); }
   runas (Bo) {
@@ -81,9 +81,9 @@ void nobody_proves_or_spends_somebody_elses_step_up() {
     Assert.Denied(() => { new StepUp { Account = User.Single(u => u.Email == "ada@desk.test"), Purpose = CodePurpose.PrivacyRequest }; UnitOfWork.Commit(); });
   }
   runas (Ada) {
-    Assert.Equal("", ProveStepUp(Started(s!.Id), code));
+    Assert.Equal("", Started(s!.Id).Prove(code));
     // A person cannot spend their own proof — only the action it was asked for, as the system.
-    Assert.Denied(() => { SpendStepUp(s!.Id, Started(s!.Id).Account.Id, CodePurpose.PrivacyRequest, TimeSpan.FromMinutes(10)); UnitOfWork.Commit(); });
+    Assert.Denied(() => { StepUp.Spend(s!.Id, Started(s!.Id).Account.Id, CodePurpose.PrivacyRequest, TimeSpan.FromMinutes(10)); UnitOfWork.Commit(); });
   }
 }
 

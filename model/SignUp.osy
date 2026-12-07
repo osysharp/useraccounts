@@ -1,0 +1,22 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+using Osysharp.Mail;
+
+/// Make an account and sign it in — or, when the app requires a proven address, answer `MustVerify` (a mail with a code and
+/// a link is on its way; `VerifyEmailCode` takes the code) and no ticket; or, when the app requires two-step sign-in of it,
+/// `User.MustEnrol`. Throws the sentence to show when it cannot (a closed app, a short password, not an address).
+///
+/// SECURITY-INVARIANT(accounts-sign-up-does-not-say-who-has-an-account): an address that already has an account is answered
+/// exactly as a new one is when the app requires a proven address — the same `MustVerify` step, after the same hashing time
+/// — and the MAIL says which: a new address is sent a code to confirm it; a taken one is told it already has an account,
+/// with the way to sign in or reset. With `RequireVerifiedEmail` off a new account is signed in at once, which a taken
+/// address cannot be — so there the difference shows to whoever tries (see the kit's docs); the right password for the
+/// taken address signs its owner in instead of refusing them. Guarded by tests/verify-code.test.osy.
+[AuthMethod]
+public SignInStep SignUp(string email, string password, string name) {
+  if (!App.Setting<AccountsSetup>().SignupOpen) {
+    throw new ValidationException($"{Accounts.AppName()} is not open for sign-up — ask the person who runs it for an account.");
+  }
+  return User.SignUpAtDoor(email, password, name);
+}

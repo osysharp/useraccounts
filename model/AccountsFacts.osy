@@ -1,0 +1,20 @@
+namespace Osysharp.UserAccounts;
+
+/// What the pages need to know about the setup — never the setup itself, which is server-side (it may hold a mail
+/// sender's credentials).
+public class AccountsFacts {
+  public string AppName = "";
+  public bool SignupOpen = true;
+  public int MinPasswordLength = 10;
+  public string HomePath = "/";
+  public string LogoUrl = "";
+  /// The providers the app offers for signing in (`app.OAuthClients` that may sign people in) — the page's buttons.
+  public List<string> Providers = [];
+  /// The mark each of those providers' buttons shows.
+  public List<Providers.ProviderMark> Marks = [];
+  /// What the app lets a phone number do — the account page's phone section and the sign-in page's text-message door.
+  /// `Phones`: accounts keep a number (for calls, and — where `AccountsSetup.Phone` offers it — for texts).
+  public bool Phones = false;
+  public bool SmsSignIn = false;
+  public bool SmsSecondStep = false;
+}

@@ -1,0 +1,7 @@
+namespace Osysharp.UserAccounts;
+
+/// The signed-in account's passkeys, and whether it still signs in with a password.
+public class PasskeysFacts {
+  public List<PasskeyFacts> Passkeys = [];
+  public bool PasswordOff = false;
+}

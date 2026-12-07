@@ -1,0 +1,454 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Ui;
+
+/// A signed-in person's sign-in details, one row each — their address, their password, two-step sign-in, a phone (when
+/// the app keeps numbers) and the providers they sign in with: what it is, what it is now, and one button. The button
+/// opens a dialog holding only that change; Save then asks, as a second step in the same dialog, for the current
+/// password — and, with two-step sign-in on, a code from the app, typed last so it is fresh. Nothing is sent before that,
+/// and a wrong password or code keeps what was typed and asks again. See the notes in SignIn.osy and SecondFactor.osy for
+/// why every change asks for them.
+/// In a test press a row's button, fill the dialog, press Save, then fill "Current password" (and "Code from your app")
+/// and press Confirm: `Ui.Click("Change address…"); Ui.Fill("New address", "…"); Ui.Click("Save"); …`.
+[Composable]
+public component AccountSettings() {
+  AccountsFacts facts = new AccountsFacts();
+  SecondFactorFacts twoStep = new SecondFactorFacts();
+  AddressFacts address = new AddressFacts();
+  ProviderFacts providers = new ProviderFacts();
+  PhoneFacts phone = new PhoneFacts();
+  PasskeysFacts keys = new PasskeysFacts();
+  bool passkeys = false;
+  on mount {
+    facts = Accounts.PageFacts(); twoStep = Accounts.MySecondFactor(); address = Accounts.MyAddress(); providers = Accounts.MyProviders(); phone = Accounts.MyPhone();
+    keys = Accounts.MyPasskeys(); passkeys = Passkey.Supported();
+  }
+  var me = Session.CurrentUser;
+
+  // The change being made: "" (none), "address", "password", "two-step-on", "recovery-codes", "two-step-off",
+  // "phone", "phone-remove", "texted-on", "texted-off", "unlink" (`provider`), "passkey-add", "passkey-rename" and
+  // "passkey-remove" (`passkeyId`) or "password-remove". Each opens its dialog.
+  string change = "";
+  // Where its dialog is: "edit" (the change itself), "confirm" (the password and code), "text" (a code texted to the
+  // phone), "enrol" (setting up the app) or "codes" (new recovery codes, shown once).
+  string step = "";
+  string provider = "";
+  // The passkey a rename or a removal is of, and the name a new or renamed one gets.
+  string passkeyId = "";
+  string passkeyName = "";
+  string newEmail = "";
+  string newPassword = "";
+  string newPhone = "";
+  // What the number in the phone dialog is for: calls (any number, never texted) or texts (a mobile, confirmed by a code).
+  PhoneUse phoneUse = PhoneUse.Calls;
+  string current = "";
+  string code = "";
+  string textedCode = "";
+  // Which confirm field takes the keyboard as the step opens: the password, or — when it is already typed — the code.
+  bool codeFirst = false;
+  List<string> codes = [];
+  string note = "";
+  string problem = "";
+  // Why the last passkey add kept nothing. Closing the dialog leaves it: a Cancel, Escape or press outside made while
+  // the device was still asking runs only after the add has ended, and must not take its answer with it.
+  string notAdded = "";
+
+  action Open(string which) {
+    change = which; problem = ""; note = ""; code = ""; textedCode = ""; notAdded = "";
+    // A change with nothing to edit goes straight to its confirmation.
+    step = which == "address" || which == "password" || which == "phone" || which == "passkey-add" || which == "passkey-rename"
+      ? "edit" : "confirm";
+    codeFirst = false;
+  }
+
+  action OpenUnlink(string p) { provider = p; Open("unlink"); }
+
+  // The phone dialog opens on the number the account has and what it is for — a new number is for calls until the
+  // person chooses texts, which costs a text and needs a mobile.
+  action OpenPhone(PhoneUse use) { newPhone = phone.Number; phoneUse = phone.MayText ? use : PhoneUse.Calls; Open("phone"); }
+
+  action OpenPasskey(string which, PasskeyFacts k) { passkeyId = k.CredentialId; passkeyName = k.Name; Open(which); }
+
+  action Resend() { newEmail = address.Pending; Open("address"); step = "confirm"; }
+
+  // A mistyped address is called off here, rather than waited out: the link already mailed to it then moves nothing.
+  action CancelPending() {
+    note = ""; problem = "";
+    var was = address.Pending;
+    try { EmailCheck.CancelMyAddressChange(); address = Accounts.MyAddress(); note = $"The move to {was} is cancelled."; }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+
+  action Close() {
+    change = ""; step = ""; provider = ""; current = ""; code = ""; textedCode = ""; problem = ""; codes = [];
+    newEmail = ""; newPassword = ""; newPhone = ""; passkeyId = ""; passkeyName = "";
+  }
+
+  action Save() {
+    problem = "";
+    if (change == "address" && newEmail.Trim() == "") { problem = "Type the address to move to."; return; }
+    if (change == "password" && newPassword == "") { problem = "Type the new password."; return; }
+    if (change == "phone" && newPhone.Trim() == "") { problem = "Type the number."; return; }
+    if (change == "passkey-rename") {
+      // A name is not a way in: renaming asks for nothing more.
+      try { PasskeyCredential.Rename(passkeyId, passkeyName); Done("The passkey is renamed."); }
+      catch (Exception ex) { problem = ex.Message; }
+      return;
+    }
+    code = "";
+    codeFirst = current != "";
+    step = "confirm";
+  }
+
+  action Back() { problem = ""; code = ""; step = "edit"; }
+
+  // A refusal keeps everything typed — the change, the password — and empties the code, which is spent or stale.
+  action Refused(string why) { problem = why; code = ""; codeFirst = current != ""; }
+
+  action Done(string said) {
+    twoStep = Accounts.MySecondFactor(); address = Accounts.MyAddress(); providers = Accounts.MyProviders(); phone = Accounts.MyPhone(); keys = Accounts.MyPasskeys();
+    Close();
+    notAdded = "";
+    note = said;
+  }
+
+  // An add that kept no passkey: `line` is said in the dialog, and kept for the page once the dialog is closed.
+  action NotAdded(string line) {
+    Refused(line);
+    notAdded = line;
+    keys = Accounts.MyPasskeys();
+    Log.Warning("A passkey was not added: {Why}", line);
+  }
+
+  action Confirm() {
+    problem = "";
+    var who = Session.CurrentUser.Email;
+    try {
+      if (change == "address") {
+        ChangeEmail(who, current, newEmail, code);
+        var to = newEmail.Trim().ToLower();
+        // A move needs no note: the address row now says where the confirmation went.
+        Done(to == address.Email ? $"A new link to confirm {address.Email} is on its way." : "");
+      } else if (change == "password") {
+        // The session stays signed in: its ticket is still good, and moving the page under the person would lose the note.
+        ChangePassword(who, current, newPassword, code);
+        Done("Your password is changed.");
+      } else if (change == "two-step-on") {
+        if (current == "") { Refused("Type your current password."); return; }
+        step = "enrol";
+      } else if (change == "recovery-codes") {
+        codes = NewRecoveryCodes(who, current, code);
+        twoStep = Accounts.MySecondFactor();
+        code = ""; current = "";
+        step = "codes";
+      } else if (change == "two-step-off") {
+        DisableSecondFactor(who, current, code);
+        twoStep = Accounts.MySecondFactor();
+        // An account that must use it moves to another phone this way: off, then set up again at once.
+        if (twoStep.Required) { code = ""; change = "two-step-on"; step = "enrol"; } else { Done("Two-step sign-in is off."); }
+      } else if (change == "phone" && phoneUse == PhoneUse.Texts) {
+        ProvePhone(who, current, newPhone);
+        textedCode = ""; code = ""; step = "text";
+      } else if (change == "phone") {
+        // For calls: recorded at once, nothing texted.
+        ProvePhone(who, current, newPhone, "", code, false);
+        Done($"{Accounts.MyPhone().Number} is saved for calls. Nothing is texted to it.");
+      } else if (change == "phone-remove") {
+        ProvePhone(who, current, "", "", code);
+        Done("Your phone number is removed.");
+      } else if (change == "texted-on") {
+        SetSmsSecondStep(who, current, true);
+        Done("Signing in now asks for a code texted to your phone.");
+      } else if (change == "texted-off") {
+        SetSmsSecondStep(who, current, false);
+        textedCode = ""; step = "text";
+      } else if (change == "unlink") {
+        UnlinkProvider(who, current, provider, code);
+        Done($"{provider} no longer signs in to your account.");
+      } else if (change == "passkey-add") {
+        AddThePasskey("", "");
+      } else if (change == "passkey-remove") {
+        RemovePasskey(who, passkeyId, current, code);
+        Done($"\"{passkeyName}\" no longer signs in to your account.");
+      } else if (change == "password-remove") {
+        Refused("Confirm with one of your passkeys — that is what you will sign in with.");
+      }
+    }
+    catch (Exception ex) { Refused(ex.Message); }
+  }
+
+  /// "Is it you?" answered by one of the account's passkeys instead of the password (and code) — for the passkey
+  /// changes, and the only answer turning password sign-in off takes.
+  action ConfirmWithPasskey() {
+    problem = "";
+    var who = Session.CurrentUser.Email;
+    try {
+      var start = StartPasskeySignIn();
+      var answer = Passkey.Get(start.Options);
+      if (answer == "") {
+        if (change == "passkey-add") { NotAdded(AccountWords.PasskeyPromptClosed()); } else { Refused("Nothing was changed — the passkey prompt was closed."); }
+        return;
+      }
+      if (change == "passkey-add") {
+        AddThePasskey(start.Token, answer);
+      } else if (change == "passkey-remove") {
+        RemovePasskey(who, passkeyId, "", "", start.Token, answer);
+        Done($"\"{passkeyName}\" no longer signs in to your account.");
+      } else if (change == "address") {
+        ChangeEmail(who, "", newEmail, "", start.Token, answer);
+        var to = newEmail.Trim().ToLower();
+        Done(to == address.Email ? $"A new link to confirm {address.Email} is on its way." : "");
+      } else if (change == "password-remove") {
+        RemovePassword(who, start.Token, answer);
+        Done("Password sign-in is off. You sign in with your passkeys.");
+      }
+    }
+    catch (Exception ex) {
+      if (change == "passkey-add") { problem = $"No passkey was added. {ex.Message}"; NotAdded(problem); } else { Refused(ex.Message); }
+    }
+  }
+
+  /// The two halves of adding a passkey, once it is confirmed it is you — by the password and code, or by a passkey's
+  /// `token` and `answer`. Every way it ends without a passkey kept says so (`NotAdded`); only a kept one says it is added.
+  action AddThePasskey(string token, string answer) {
+    var who = Session.CurrentUser.Email;
+    try {
+      var first = AddPasskey(who, token == "" ? current : "", token == "" ? code : "", token, answer);
+      var made = Passkey.Create(first.Options);
+      if (made == "") { NotAdded(AccountWords.PasskeyPromptClosed()); return; }
+      AddPasskey(who, "", "", "", "", "", first.Token, made, passkeyName);
+    }
+    catch (Exception ex) { problem = $"No passkey was added. {ex.Message}"; NotAdded(problem); return; }
+    Done("Your passkey is added. It signs you in from now on.");
+  }
+
+  // The last step of a phone change and of turning texted codes off: the code the phone was sent.
+  action ConfirmText() {
+    problem = "";
+    var who = Session.CurrentUser.Email;
+    try {
+      if (change == "phone") {
+        ProvePhone(who, current, newPhone, textedCode, code);
+        Done($"Your number {Accounts.MyPhone().Number} is confirmed.");
+      } else {
+        SetSmsSecondStep(who, current, false, textedCode);
+        Done("Texted sign-in codes are off.");
+      }
+    }
+    catch (Exception ex) { problem = ex.Message; textedCode = ""; code = ""; }
+  }
+
+  action SendNewLink() {
+    note = ""; problem = "";
+    try { RequestVerification(address.Email); note = $"A new link to confirm {address.Email} is on its way."; }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+
+  action LinkWith(string p) { Navigation.Open(Providers.SignInAddress(p), sameTab: true); }
+
+  render {
+    Stack(gap: 4) {
+      if (me != null) {
+        if (note != "") { Alert(note, tone: Tone.Success); }
+        if (problem != "" && change == "") { Alert(problem, tone: Tone.Danger); }
+        if (notAdded != "" && change == "") { Alert(notAdded, tone: Tone.Danger); }
+        Stack(gap: 0) {
+          SettingsSection("Address", description: "Where your mail goes, and how you sign in.") {
+            Stack(gap: 3, pb: 5) {
+            Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+              Text(address.Email != "" ? address.Email : me.Email, fontWeight: FontWeight.Semibold);
+              if (address.Proven) { Badge("Confirmed", tone: Tone.Success); } else { Badge("Not confirmed", tone: Tone.Warning); }
+            }
+            if (address.Pending != "") {
+              Text($"Confirmation sent to {address.Pending}", color: Colors.TextMuted);
+              Text("Your account moves to it when the link in that mail is opened.", fontSize: FontSize.Caption, color: Colors.TextMuted);
+              Row(gap: 2) { Button("Resend", onPress: Resend); Button("Cancel", onPress: CancelPending, tone: Tone.Ghost); }
+            } else {
+              Row(gap: 2, wrap: Wrapping.Wrap) {
+                Button("Change address…", onPress: () => Open("address"));
+                if (!address.Proven) { Button("Send a new link", onPress: SendNewLink, tone: Tone.Ghost); }
+              }
+            }
+            }
+          }
+          SettingsSection("Password", description: "What you sign in with, after your address.") {
+            Stack(gap: 3, pb: 5) {
+            if (keys.PasswordOff) {
+              Row(gap: 2, align: Align.Center) { Badge("Off", tone: Tone.Default); Text("You sign in with your passkeys.", color: Colors.TextMuted); }
+              Text("Lost every device with a passkey? \"Forgot your password?\" on the sign-in page mails you a link that sets one again.",
+                   fontSize: FontSize.Caption, color: Colors.TextMuted);
+            } else {
+              Row(gap: 2) { Button("Change password…", onPress: () => Open("password")); }
+            }
+            }
+          }
+          SettingsSection("Passkeys", description: "Your phone, your laptop or a security key signs you in — no password, no code.") {
+            Stack(gap: 3, pb: 5) {
+            if (keys.Passkeys.Count == 0) { Text("No passkeys yet.", color: Colors.TextMuted); }
+            foreach (var k in keys.Passkeys) {
+              Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+                Stack(gap: 0, grow: 1) {
+                  Text(k.Name, fontWeight: FontWeight.Semibold);
+                  Text(AccountWords.PasskeyLine(k), fontSize: FontSize.Caption, color: Colors.TextMuted);
+                }
+                if (k.BackedUp) { Badge("Synced", tone: Tone.Default); }
+                Button("Rename…", onPress: () => OpenPasskey("passkey-rename", k), size: Size.Sm, tone: Tone.Ghost);
+                Button("Remove…", onPress: () => OpenPasskey("passkey-remove", k), size: Size.Sm, tone: Tone.Ghost);
+              }
+            }
+            Row(gap: 2, wrap: Wrapping.Wrap) {
+              if (passkeys) { Button("Add a passkey…", onPress: () => Open("passkey-add")); }
+              if (passkeys && keys.Passkeys.Count > 0 && !keys.PasswordOff) {
+                Button("Turn off password sign-in…", onPress: () => Open("password-remove"), tone: Tone.Ghost);
+              }
+            }
+            if (!passkeys) { Text("This browser cannot make passkeys.", fontSize: FontSize.Caption, color: Colors.TextMuted); }
+            }
+          }
+          SettingsSection("Two-step sign-in", description: "A code from an app on your phone after your password, so a stolen password is not enough.") {
+            Stack(gap: 3, pb: 5) {
+            Row(gap: 2, align: Align.Center) {
+              if (twoStep.On) { Badge("On", tone: Tone.Success); } else { Badge("Off", tone: Tone.Default); }
+              if (twoStep.On) { Text($"{twoStep.RecoveryCodesLeft} recovery codes left", color: Colors.TextMuted); }
+            }
+            // A passkey is both steps at once, so an account the app requires a second step of is not owed one while it has a passkey.
+            if (!twoStep.On && twoStep.Required && keys.Passkeys.Count == 0) { Alert($"{facts.AppName} asks for two-step sign-in on your account.", tone: Tone.Warning); }
+            Row(gap: 2, wrap: Wrapping.Wrap) {
+              if (!twoStep.On) {
+                Button("Set up two-step sign-in…", onPress: () => Open("two-step-on"));
+              } else {
+                Button("New recovery codes…", onPress: () => Open("recovery-codes"));
+                Button(twoStep.Required ? "Move to another phone…" : "Turn off two-step sign-in…", onPress: () => Open("two-step-off"),
+                       tone: Tone.Ghost);
+              }
+            }
+            }
+          }
+          if (facts.Phones && (phone.MayAdd || phone.Number != "")) {
+            SettingsSection("Phone", description: "A number to reach you on. Texts go only to a mobile, once a code confirms it.") {
+              Stack(gap: 3, pb: 5) {
+              Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+                if (phone.Number != "") {
+                  Text(phone.Number, fontWeight: FontWeight.Semibold);
+                  if (phone.Proven) { Badge("For texts", tone: Tone.Success); } else { Badge("For calls", tone: Tone.Default); }
+                } else { Text("No number", color: Colors.TextMuted); }
+              }
+              if (phone.Number != "" && !phone.Proven) { Text("Nothing is texted to it.", color: Colors.TextMuted); }
+              if (phone.SecondStep) { Text("Signing in asks for a code texted to this number.", color: Colors.TextMuted); }
+              Row(gap: 2, wrap: Wrapping.Wrap) {
+                if (phone.MayAdd) {
+                  Button(phone.Number != "" ? "Change number…" : "Add a number…",
+                         onPress: () => OpenPhone(phone.Proven ? PhoneUse.Texts : PhoneUse.Calls));
+                }
+                if (phone.MayText && phone.Number != "" && !phone.Proven) {
+                  Button("Use it for texts…", onPress: () => OpenPhone(PhoneUse.Texts), tone: Tone.Ghost);
+                }
+                if (phone.Number != "" && !phone.SecondStep) { Button("Remove the number…", onPress: () => Open("phone-remove"), tone: Tone.Ghost); }
+                if (facts.SmsSecondStep && phone.Proven && !twoStep.On) {
+                  if (phone.SecondStep) { Button("Turn off texted codes…", onPress: () => Open("texted-off"), tone: Tone.Ghost); }
+                  else { Button("Text me a code when I sign in…", onPress: () => Open("texted-on"), tone: Tone.Ghost); }
+                }
+              }
+              }
+            }
+          }
+          if (providers.Offered.Count > 0) {
+            SettingsSection("Sign in with", description: "Another account that signs you in here.") {
+              Stack(gap: 3, pb: 5) {
+              foreach (var p in providers.Offered) {
+                Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+                  Text(p, grow: 1);
+                  if (providers.Linked.Contains(p)) {
+                    Badge("Linked", tone: Tone.Success);
+                    Button("Unlink…", onPress: () => OpenUnlink(p), size: Size.Sm);
+                  } else {
+                    Button($"Link {Providers.LabelOf(providers.Marks, p)}", onPress: () => LinkWith(p), size: Size.Sm) { Icon(Providers.MarkOf(providers.Marks, p), size: 14); }
+                  }
+                }
+              }
+              }
+            }
+          }
+        }
+        if (change != "") {
+          Dialog(AccountWords.ChangeTitle(change, provider, phone.Number != ""), onDismiss: Close) {
+            Stack(gap: 3) {
+              if (step == "edit" && change == "address") {
+                Field("New address", value: newEmail, type: "email", onEnter: Save,
+                      hint: "We mail it a link; your account moves to it when the link is opened.");
+              } else if (step == "edit" && change == "password") {
+                Field("New password", value: newPassword, type: "password", onEnter: Save,
+                      hint: $"At least {facts.MinPasswordLength} characters.");
+              } else if (step == "edit" && (change == "passkey-add" || change == "passkey-rename")) {
+                Field("Name", value: passkeyName, placeholder: "MacBook, iPhone, YubiKey", onEnter: Save,
+                      hint: change == "passkey-add" ? "So you can tell your passkeys apart. Your device asks you to confirm next." : "");
+              } else if (step == "edit" && change == "phone") {
+                Field("Phone number", value: newPhone, type: "tel", placeholder: "+46 70 123 45 67", onEnter: Save,
+                      hint: phoneUse == PhoneUse.Texts ? "With its country code. We text it a code to confirm it is yours."
+                                                       : "With its country code. Any number — a landline too.");
+                if (phone.MayText) {
+                  RadioGroup("What is it for?", value: phoneUse);
+                } else {
+                  Text($"For calls. {facts.AppName} sends no texts to your account, so nothing is texted to it.", color: Colors.TextMuted);
+                }
+              } else if (step == "confirm") {
+                Text(change == "phone" && phoneUse == PhoneUse.Calls ? AccountWords.PhoneForCallsLine(newPhone) : AccountWords.ConfirmLine(change, newEmail, newPhone, provider),
+                     color: Colors.TextMuted);
+                if (change == "password-remove" || (keys.PasswordOff && AccountWords.IsPasskeyChange(change))) {
+                  // Nothing to type: one of the account's passkeys says it is you.
+                } else if (twoStep.On && (AccountWords.AsksForCode(change) || (change == "phone" && phoneUse == PhoneUse.Calls))) {
+                  Field("Current password", value: current, type: "password", autoFocus: !codeFirst);
+                  Field("Code from your app", value: code, placeholder: "123 456", autoFocus: codeFirst, onEnter: Confirm,
+                        hint: "Type it last, so it is fresh. A recovery code works as well.");
+                } else {
+                  Field("Current password", value: current, type: "password", autoFocus: true, onEnter: Confirm);
+                }
+              } else if (step == "text") {
+                Text(change == "phone" ? $"We texted a code to {newPhone}." : "We texted a code to your number.", color: Colors.TextMuted);
+                if (twoStep.On && change == "phone") {
+                  Field("Code from the text", value: textedCode, placeholder: "123 456", autoFocus: true);
+                  Field("Code from your app", value: code, placeholder: "123 456", onEnter: ConfirmText,
+                        hint: "Type it last, so it is fresh. A recovery code works as well.");
+                } else {
+                  Field("Code from the text", value: textedCode, placeholder: "123 456", autoFocus: true, onEnter: ConfirmText);
+                }
+              } else if (step == "enrol") {
+                SecondFactorEnrolment(me.Email, current, "/account");
+              } else if (step == "codes") {
+                RecoveryCodeList(codes);
+              }
+              if (problem != "") { Alert(problem, tone: Tone.Danger); }
+            }
+            slot actions {
+              if (step == "edit") {
+                Button("Cancel", onPress: Close, tone: Tone.Ghost);
+                Button("Save", onPress: Save, tone: Tone.Primary);
+              } else if (step == "confirm") {
+                if (change == "address" || change == "password" || change == "phone") {
+                  Button("Back", onPress: Back, tone: Tone.Ghost);
+                } else {
+                  Button("Cancel", onPress: Close, tone: Tone.Ghost);
+                }
+                if (AccountWords.IsPasskeyChange(change) && passkeys && keys.Passkeys.Count > 0) {
+                  Button(change == "password-remove" || keys.PasswordOff ? "Confirm with a passkey" : "Use a passkey instead",
+                         onPress: ConfirmWithPasskey, tone: change == "password-remove" || keys.PasswordOff ? Tone.Primary : Tone.Default);
+                }
+                if (change != "password-remove" && !(keys.PasswordOff && AccountWords.IsPasskeyChange(change))) {
+                  Button((change == "phone" && phoneUse == PhoneUse.Texts) || change == "texted-off" ? "Text me a code" : "Confirm",
+                         onPress: Confirm, tone: Tone.Primary);
+                }
+              } else if (step == "text") {
+                Button("Cancel", onPress: Close, tone: Tone.Ghost);
+                Button("Confirm", onPress: ConfirmText, tone: Tone.Primary);
+              } else if (step == "codes") {
+                Button("I have saved them", onPress: () => Done(""), tone: Tone.Primary);
+              } else {
+                Button("Cancel", onPress: Close, tone: Tone.Ghost);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

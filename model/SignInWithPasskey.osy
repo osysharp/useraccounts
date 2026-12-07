@@ -1,0 +1,22 @@
+namespace Osysharp.UserAccounts;
+
+/// Sign in with a passkey: the token `StartPasskeySignIn` answered and the browser's answer (`Passkey.Get`). Answers a
+/// `SignInStep` — a ticket; or `MustVerify` when the app requires a proven address and this one is not. A passkey is
+/// both steps at once, so no code follows it. Throws the sentence to show when the passkey is not one of an account
+/// here, the ceremony is spent, or a check fails.
+///
+/// SECURITY-INVARIANT(accounts-a-passkey-sign-in-is-both-steps): a passkey sign-in issues a ticket only for an answer
+/// `WebAuthn.Verify` accepted — the person verified on the device, for this challenge, origin and site, with the stored
+/// key, its counter moving forward — so it stands in for the password and the second factor together, and is refused
+/// for an inactive account. Guarded by tests/passkeys.test.osy.
+[AuthMethod]
+public SignInStep SignInWithPasskey(string token, string response) {
+  var key = PasskeyCredential.Asserted(token, response);
+  var account = key.Account;
+  if (account.EmailVerifiedAt == null && account.MustProveAddress()) {
+    account.EnsureVerification();
+    return new SignInStep { MustVerify = true, Account = account.Email };
+  }
+  // Through no provider, with the verified key named, so an app's override may waive ITS binding for it (never the lock).
+  return new SignInStep { Ticket = account.AdmitBy(new SignInWay { Passkey = key.CredentialId, SecondStep = "passkey" }) };
+}

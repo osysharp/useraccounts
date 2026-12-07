@@ -8,8 +8,8 @@ public string DeskOwnPresence(string act) { return ProvePresence(1, act); }
 
 string ProvePresence(int planted, string act) {
   var token = "planted-" + planted.ToString() + "-" + act;
-  new PresenceProof { Account = Me()!, ActHash = PresenceActHash(act), TokenHash = TokenHash(token), Way = "app",
-                      ExpiresAt = DateTime.UtcNow + PresenceLifetime() };
+  new PresenceProof { Account = Accounts.Me()!, ActHash = Crypto.Sha256Hex("presence:" + act), TokenHash = Accounts.TokenHash(token), Way = "app",
+                      ExpiresAt = DateTime.UtcNow + TimeSpan.FromMinutes(5) };
   UnitOfWork.Commit();
   return token;
 }

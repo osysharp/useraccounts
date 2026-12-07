@@ -1,0 +1,4 @@
+namespace Osysharp.UserAccounts;
+
+[Route("/account")] [Title("Your account")] [Render(CSR)]
+public component AccountPage() { render { AccountScreen(); } }

@@ -147,12 +147,12 @@ void sign_up_is_refused_when_the_app_closes_it() {
   runas (AuthBootstrap) { Assert.False(User.Any(u => u.Email == "late@desk.test")); }
 }
 
-// ⭐ AN APP'S OWN DOOR STILL MAKES AN ACCOUNT WHILE SIGN-UP IS CLOSED (`SignUpAtDoor`) — an application form, a beta's front
+// ⭐ AN APP'S OWN DOOR STILL MAKES AN ACCOUNT WHILE SIGN-UP IS CLOSED (`User.SignUpAtDoor`) — an application form, a beta's front
 //    door — and it is the same sign-up: the app's kind of account, the role the app names, and a password that signs in.
 [Test(Desk)]
 void an_apps_own_door_makes_an_account_while_sign_up_is_closed() {
   SignupIsOpen.Stub(() => false);
-  runas (AuthBootstrap) { SignUpAtDoor("door@desk.test", "a-long-password", "Dora"); }
+  runas (AuthBootstrap) { User.SignUpAtDoor("door@desk.test", "a-long-password", "Dora"); }
   runas (AuthBootstrap) {
     var dora = Employee.Single(e => e.Email == "door@desk.test");
     Assert.Equal("Dora", dora.DisplayName);

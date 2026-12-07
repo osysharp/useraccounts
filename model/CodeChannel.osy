@@ -1,0 +1,15 @@
+namespace Osysharp.UserAccounts;
+
+// One-time codes — six digits sent to an address or a phone, proving that whoever types them receives messages there. ONE
+// mechanism with two channels: the mail that confirms an address carries a code beside its
+// link, and a text message carries one to prove a phone number, to sign in with a proven number, or as an account's
+// second step.
+//
+// ⚑ EVERY CODE IS BOUNDED THREE WAYS. It is kept only as a KEYED fingerprint (`Security.Fingerprint`, with a nonce of its
+//   own), so a stolen table cannot be guessed offline; it lapses in fifteen minutes and dies at its fifth wrong try; and a
+//   wrong code counts against the account's wrong-code limit (SecondFactor.osy — the same budget an authenticator's codes
+//   spend), and against the sign-in limits, because every function that checks one is an `[AuthMethod]` and a wrong code
+//   throws. Six digits is a million guesses; this makes them years.
+
+// ⚠ Appended, never inserted: an enum is stored by position.
+public enum CodeChannel { Email, Sms }

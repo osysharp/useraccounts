@@ -1,0 +1,111 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+using Osysharp.Mail;
+
+/// A six-digit code sent to `Destination` for `Purpose`.
+///
+/// SECURITY-INVARIANT(accounts-one-time-codes-are-fingerprinted-short-lived-and-limited): a one-time code is stored only as
+/// a keyed fingerprint, works once, lapses after `Lifetime()`, dies at its `TriesAllowed()`th wrong try, and each
+/// wrong try counts against the account's wrong-code limit — so neither a new code per guess nor a guess per code escapes
+/// it. Only the sign-in flow reads or writes a row. Guarded by tests/codes.test.osy.
+public entity OneTimeCode {
+  [Required] User Account;
+  CodeChannel Channel;
+  CodePurpose Purpose;
+  /// Where it went — a normalised address or an E.164 number.
+  [Required, MaxLength(255)] string Destination;
+  [Required, MaxLength(64)] string CodeHash;
+  [Required, MaxLength(40)] string Nonce;
+  /// For `ProveAddress`: the link it travels with — proving either spends both.
+  EmailCheck? Check;
+  /// For `SecondStep`: the sign-in challenge it answers.
+  SignInChallenge? Challenge;
+  [Required] DateTime ExpiresAt;
+  int Misses = 0;
+  DateTime? UsedAt;
+  security { allow read, create, update when IsAuthenticator; }
+
+  /// How long a one-time code works.
+  internal static TimeSpan Lifetime() { return TimeSpan.FromMinutes(15); }
+
+  /// Wrong tries a code survives.
+  internal static int TriesAllowed() { return 5; }
+
+  /// A code as it is compared: digits only (people type "123 456" and "123-456").
+  internal static string Digits(string code) { return code.Replace(" ", "").Replace("-", "").Trim(); }
+
+  internal static string Fingerprint(string nonce, string code) { return Security.Fingerprint("one-time-code:" + nonce + ":" + Digits(code)); }
+
+  /// The live code `code` is, for one of `candidates` — spent and answered — or null, having counted the miss against every
+  /// candidate (each dies at its fifth) and its account. Refuses outright while an account has had too many wrong codes.
+  /// The caller commits and throws on null, so the miss is kept and the sign-in limits count it.
+  internal static OneTimeCode? Matching(List<OneTimeCode> candidates, string code) {
+    var now = DateTime.UtcNow;
+    foreach (var c in candidates) { c.Account.RefuseWhenLockedOut(); }
+    foreach (var c in candidates) {
+      if (c.UsedAt == null && c.ExpiresAt > now && c.CodeHash == Fingerprint(c.Nonce, code)) {
+        c.UsedAt = now;
+        return c;
+      }
+    }
+    foreach (var c in candidates) {
+      c.Misses = c.Misses + 1;
+      if (c.Misses >= TriesAllowed()) { c.UsedAt = now; }
+      SecondFactorMiss.Record(c.Account);
+    }
+    return null;
+  }
+
+  /// The sentence a wrong or spent code answers — one sentence for both, so it says nothing about which.
+  internal static string WrongCode() { return "That code is not right, or it has expired — check the newest message, or ask for a new code."; }
+
+  // ── a door that asks for an address and nothing to sign in with ──────────────────────────────────────────────────
+
+  /// Mail `email` a code, for an app's own door that asks for an address and nothing to sign in with — a waitlist, an
+  /// application form — while the app is closed to ordinary sign-up. A new address gets an account with no password (the
+  /// app's `AccountKinds.New`, and the roles a sign-up is given); an address that already has an account is mailed a code
+  /// for that one. `User.ProveDoorCode` takes the code back. Throws the sentence to show for something that is not an address.
+  ///
+  /// Once a minute, five times an hour and twenty a day per account (and so per address), so nobody can fill a stranger's
+  /// inbox from the page; an inactive or managed account, another kind of principal and an address no mail reaches are mailed nothing.
+  ///
+  /// SECURITY-INVARIANT(accounts-door-code-does-not-say-who-has-an-account): every address that looks like one is answered
+  /// the same `MustVerify` step — new, taken, or mailed nothing — so only the mailbox learns more. Guarded by
+  /// tests/door-code.test.osy.
+  public static SignInStep MailDoorCode(string email, string name = "") {
+    var setup = App.Setting<AccountsSetup>();
+    var address = NormalisedEmail(email);
+    if (!LooksLikeEmail(address)) { throw new ValidationException("That does not look like an email address."); }
+    var answer = new SignInStep { MustVerify = true, Account = address };
+    if (IsUnreachableAddress(address)) { return answer; }
+    var account = User.FirstOrDefault(u => u.Email == address);
+    if (account == null) {
+      // Some other kind of account (not a `User`) has the address: it does not come in here, and a new `User` cannot take it.
+      if (Principal.Any(p => p.Email == address)) { return answer; }
+      var first = Accounts.IsFirstPerson(address);
+      account = setup.Kinds.New(address, name.Trim());
+      if (account.Email != address) {
+        throw new ValidationException("The app's AccountKinds.New made an account for another address — it must use the one it was given.");
+      }
+      account.DisplayName = name.Trim() != "" ? name.Trim() : address.Substring(0, address.IndexOf("@"));
+      account.GrantNewAccountRoles(first);
+    }
+    if (!account.IsActive || account.IsManaged()) { return answer; }
+    // Once a minute, five an hour and twenty a day: codes made in the last minute lapse after `aMinuteAgo`, the last hour's
+    // after `anHourAgo`, the last day's after `aDayAgo`.
+    var now = DateTime.UtcNow;
+    var aMinuteAgo = now + Lifetime() - TimeSpan.FromMinutes(1);
+    var anHourAgo = now + Lifetime() - TimeSpan.FromHours(1);
+    var aDayAgo = now + Lifetime() - TimeSpan.FromDays(1);
+    // The day's codes are read once — no more than the day's cap of them — and the minute's and the hour's are among them.
+    var lapses = OneTimeCode.Where(c => c.Account == account && c.Purpose == CodePurpose.DoorCode && c.ExpiresAt > aDayAgo)
+      .Select(c => c.ExpiresAt).ToList();
+    if (lapses.Any(e => e > aMinuteAgo)) { return answer; }
+    if (lapses.Count(e => e > anHourAgo) >= Accounts.MailsAnHour()) { return answer; }
+    if (lapses.Count >= Accounts.MailsADay()) { return answer; }
+    var code = account.IssueCode(CodeChannel.Email, CodePurpose.DoorCode, address);
+    SendRendered(address, setup.Mails.DoorCode(address, code), "door-" + Security.RandomId(16));
+    return answer;
+  }
+}

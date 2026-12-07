@@ -1,0 +1,16 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountResetMail(User account, string link) {
+  subject => $"Choose a new password for {Accounts.AppName()}";
+  render {
+    EmailLayout(Accounts.AppName(), preview: "The link works once, for an hour.") {
+      EmailHeading("Choose a new password");
+      EmailText($"Somebody — we hope you — asked to choose a new password for {account.Email}.");
+      EmailButton("Choose a new password", link);
+      EmailNote("The link works once, for an hour. If you did not ask, ignore this mail: your password has not changed.");
+    }
+  }
+}

@@ -1,0 +1,10 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Ui;
+
+/// A QR code's rows (`Qr.Encode`) drawn as modules, labelled for an authenticator app. Kept for apps written against
+/// 1.1, which offered it; new code writes Osysharp.Ui's `QrCode(rows, label: …)`, which this now draws.
+[Composable]
+internal component AccountsQrCode(List<string> rows, int module = 4) {
+  render { QrCode(rows, module: module, label: "QR code for your authenticator app"); }
+}

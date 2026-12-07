@@ -9,7 +9,7 @@ using Osysharp.UserAccounts;
 component MoveMyAddressPage() {
   string outcome = "";
   action Move() {
-    var me = Me();
+    var me = Accounts.Me();
     if (me == null) { outcome = "Not signed in"; return; }
     try {
       me.Email = "mallory@desk.test";

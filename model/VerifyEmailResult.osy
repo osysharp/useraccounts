@@ -1,0 +1,38 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Ui;
+
+/// What a verification link opens: it proves the address, and says so — or, on an account's first proof, asks for the
+/// password it was made with or a new one (`ConfirmPasswordStep`).
+[Composable]
+public component VerifyEmailResult(string token) {
+  AccountsFacts facts = new AccountsFacts();
+  SignInStep step = new SignInStep();
+  string problem = "";
+  bool done = false;
+
+  on mount {
+    facts = Accounts.PageFacts();
+    try { step = VerifyEmail(token); }
+    catch (Exception ex) { problem = ex.Message; }
+    done = true;
+  }
+
+  render {
+    Stack(gap: 3) {
+      if (!done) { Text("Confirming…", color: Colors.TextMuted); }
+      else if (problem == "" && step.MustConfirmPassword) {
+        ConfirmPasswordStep(token, step.Account, "", facts.HomePath);
+      } else if (problem == "" && step.AlreadyProven) {
+        Alert($"Your account already uses {step.Account} — nothing more to do.", tone: Tone.Success);
+        TextLink("Continue", to: facts.HomePath);
+      } else if (problem == "") {
+        Alert($"{step.Account} is confirmed.", tone: Tone.Success);
+        TextLink("Continue", to: facts.HomePath);
+      } else {
+        Alert(problem, tone: Tone.Danger);
+        TextLink("Sign in", to: "/login");
+      }
+    }
+  }
+}

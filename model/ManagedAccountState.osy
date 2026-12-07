@@ -1,0 +1,23 @@
+namespace Osysharp.UserAccounts;
+
+// An account for somebody who never signs in themselves — a child a parent books for, a walk-in the desk records, a
+// member a coach keeps a register of — made by somebody the app names, with no address and no way in, until it is given
+// one.
+//
+// ⚑ IT IS A REAL ACCOUNT. Bookings, passes, signatures and every other row an app keeps about a person point at an
+//   account; a "person without an account" would be a second kind of person every kit had to know about. So the managed
+//   person IS a `User` (or the app's own kind, `AccountKinds.New`) — it simply has no address anybody reads and no
+//   password, and the sign-in flow refuses it like any account without one.
+// ⚑ NOBODY IMPROVISES ONE. Before this, an app made one by signing up `walkin-<guid>@no-login.invalid` with a random
+//   password (build run 8): an account with a password nobody holds, made by a sign-up the app had to open, with nothing
+//   saying who made it or for whom. Here the account is made by `ManagedAccountRequest.Make`, behind the app's own policy, with
+//   the record of who made it — and the person who made it (a guardian) is the one who may give it a login later.
+// ⚑ GIVING IT A LOGIN IS A PROVEN ADDRESS, NOTHING LESS. `ManagedAccountAddress.Give` mails a link to the address; the
+//   account moves there only when it is opened (`User.ConfirmAddressChange`, the one place an address moves), and the person
+//   then chooses a password through "forgot password" — exactly as anyone else's account works.
+
+/// Where a managed account's making stands — tracked by `ManagedAccountMaking`. ⚠ Appended, never inserted.
+public enum ManagedAccountState {
+  [Label("Making the account")] Making,
+  [Label("Made")] Made,
+}

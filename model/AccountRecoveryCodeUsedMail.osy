@@ -1,0 +1,15 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountRecoveryCodeUsedMail(User account, int left) {
+  subject => $"A recovery code was used for {Accounts.AppName()}";
+  render {
+    EmailLayout(Accounts.AppName(), preview: $"{left} of your recovery codes are left.") {
+      EmailHeading("A recovery code was used");
+      EmailText($"One of the recovery codes for {account.Email} was just used. Each works once; {left} are left.");
+      EmailNote("If this was not you, choose a new password and ask for new recovery codes from your account page at once.");
+    }
+  }
+}

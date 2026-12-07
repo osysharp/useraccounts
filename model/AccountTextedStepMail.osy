@@ -1,0 +1,19 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountTextedStepMail(User account, bool on) {
+  subject => on ? $"Sign-in codes by text are on for {Accounts.AppName()}" : $"Sign-in codes by text are off for {Accounts.AppName()}";
+  render {
+    EmailLayout(Accounts.AppName(), preview: on ? "Signing in now asks for a code texted to your phone." : "Signing in now asks only for your password.") {
+      EmailHeading(on ? "Sign-in codes by text are on" : "Sign-in codes by text are off");
+      EmailText(on
+        ? $"Signing in to {Accounts.AppName()} as {account.Email} now asks for a code texted to your phone after the password."
+        : $"Signing in to {Accounts.AppName()} as {account.Email} now asks only for the password.");
+      EmailNote(on
+        ? "For stronger protection, use an authenticator app instead — a phone number can be moved to somebody else's SIM."
+        : "If this was not you, choose a new password at once.");
+    }
+  }
+}

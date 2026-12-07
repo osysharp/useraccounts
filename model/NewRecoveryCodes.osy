@@ -1,0 +1,11 @@
+namespace Osysharp.UserAccounts;
+
+/// A new set of ten recovery codes, given the password and a current code; the old set stops working. Throws the
+/// sentence to show.
+[AuthMethod]
+public List<string> NewRecoveryCodes(string email, string password, string code) {
+  var account = Accounts.Verified(email, password);
+  if (account.TotpSecret == null) { throw new ValidationException("Turn two-step sign-in on first."); }
+  account.RequireCode(code);
+  return account.IssueRecoveryCodes();
+}

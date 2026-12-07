@@ -1,0 +1,9 @@
+namespace Osysharp.UserAccounts;
+
+/// What `WebAuthn.Register` answers about a new passkey.
+public class PasskeyRegistered {
+  public string CredentialId = "";
+  public string PublicKey = "";
+  public long SignCount = 0;
+  public bool BackedUp = false;
+}

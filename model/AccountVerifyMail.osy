@@ -1,0 +1,19 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountVerifyMail(User account, string address, string link, bool isChange, string code) {
+  subject => isChange ? $"Confirm your new address for {Accounts.AppName()}" : $"Confirm your address for {Accounts.AppName()}";
+  render {
+    EmailLayout(Accounts.AppName(), preview: $"Your code is {code} — or one click and it is confirmed.") {
+      EmailHeading(isChange ? "Confirm your new address" : "Confirm your address");
+      EmailText(isChange
+        ? $"You asked to sign in to {Accounts.AppName()} with {address} from now on. Confirm it is yours, and your account moves to it."
+        : $"Confirm that {address} is yours, so {Accounts.AppName()} can reach you.");
+      EmailText($"Type this code where you were asked for it: {code}");
+      EmailButton(isChange ? "Confirm my new address" : "Confirm my address", link);
+      EmailNote("The code works for fifteen minutes, the link for three days. If you did not ask, ignore this mail — nothing changes.");
+    }
+  }
+}

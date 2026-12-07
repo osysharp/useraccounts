@@ -16,7 +16,7 @@ using Osysharp.Mail;
 // reset or verification is refused for every visitor because a slot was forgotten. An app that states its own
 // `app.AuthBootstrap` replaces this whole. Guarded by tests/*.test.osy (every flow runs through it).
 //
-// ⚑ NO `LoginPage` SLOT: the app puts `SignInScreen` at `/login` (ui/Pages.osy), which is where the platform sends a
+// ⚑ NO `LoginPage` SLOT: the app puts `SignInScreen` at `/login` (Pages.osy), which is where the platform sends a
 //   visitor who is not signed in when an app names no login page — and a package cannot name the app's page.
 app.AuthBootstrap = new AuthBootstrap {
   Role                 = role.Authenticator,
@@ -55,7 +55,7 @@ app.AuthBootstrap = new AuthBootstrap {
 app.Auth = new PasswordAuth { LoginField = Email, PasswordField = PasswordHash, SecondFactorField = TotpSecret };
 
 /// Sign in. Answers a `SignInStep`: a ticket for `Session.SignIn`; or, for an account with two-step sign-in, a
-/// challenge for `SignInWithCode` and no ticket; or `MustEnrol` for an account that must set two-step sign-in up first;
+/// challenge for `SignInWithCode` and no ticket; or `User.MustEnrol` for an account that must set two-step sign-in up first;
 /// or, when the app requires a proven address and this one is not, `MustVerify` — a mail with a code and a link is on its
 /// way, and `VerifyEmailCode` takes the code. All empty for an unknown address, a wrong password and an account that is
 /// not active alike, so the answer never says which addresses have accounts.
@@ -73,302 +73,13 @@ public SignInStep SignIn(string email, string password) {
   if (!Security.VerifyPassword(password, account.PasswordHash)) { return new SignInStep(); }
   if (account.EmailVerifiedAt == null) {
     // An account that has not proven its address gets a fresh code (and link) whenever it signs in without a live one.
-    EnsureVerification(account);
+    account.EnsureVerification();
     // SECURITY-INVARIANT(accounts-no-ticket-before-the-address-is-proven): with `RequireVerifiedEmail`, or for an account
     // the app's `AddressProof` names, a right password on an unproven address answers the step that proves it — never a
     // ticket. Guarded by tests/verify-code.test.osy.
-    if (MustProveAddress(account)) { return new SignInStep { MustVerify = true, Account = account.Email }; }
+    if (account.MustProveAddress()) { return new SignInStep { MustVerify = true, Account = account.Email }; }
   }
-  return ContinueSignIn(account);
-}
-
-/// Must `account` prove its address before it is signed in — everybody must (`RequireVerifiedEmail`), or the app says this
-/// one must (`AddressProof`)?
-bool MustProveAddress(User account) {
-  var setup = App.Setting<AccountsSetup>();
-  return setup.RequireVerifiedEmail || setup.AddressProof.Required(account);
-}
-
-/// What follows a verified first step: a challenge when two-step sign-in is on (SECURITY-INVARIANT
-/// accounts-no-ticket-before-the-second-factor, SecondFactor.osy), `MustEnrol` when the app requires it and it is off,
-/// else the ticket. PUBLIC for an app's own door (an invitation, an application form) — an `[AuthMethod]` that has
-/// proven who this is in its own way ends here, so the second factor and `AccountsSetup.Events` apply to it too.
-///
-/// SECURITY-INVARIANT(accounts-sms-is-not-a-required-second-factor): an account the app REQUIRES a second factor of is
-/// never signed in by a texted code: it is asked for its authenticator app or passkey, or to set one up — one that chose a
-/// texted code passes it first, and `SignInWithCode` then answers the set-up (`MustEnrol`), never a ticket. A SIM swap or a port-out moves
-/// a number to somebody else (NIST 800-63B "restricted"), so it is an account's choice, never an app's demand. Guarded by
-/// tests/sms.test.osy.
-///
-/// SECURITY-INVARIANT(accounts-ticket-only-from-the-sign-in-flow): it ends in a ticket for the account it is HANDED, so
-/// only the sign-in flow may call it — an `[AuthMethod]` (which runs only as the sign-in flow) or code inside
-/// `runas (AuthBootstrap)`. Called by a signed-in account it would sign that account in as anybody it could read; the
-/// guard refuses at the call, before the first statement (a request's run never commits, so a refused write later on
-/// would come after the ticket was already answered). Guarded by tests/ticket-only-in-sign-in.test.osy.
-[Authorize(IsAuthenticator)]
-public SignInStep ContinueSignIn(User account) { return ContinueSignInBy(account, NotThroughAProvider()); }
-
-/// `ContinueSignIn` for a first step that came in `via` — a provider sign-in passes the way its seal carries, and the
-/// challenge or enrolment it makes keeps it, so the ticket at the end is judged by the way this sign-in came
-/// (SECURITY-INVARIANT provider-only-on-every-door).
-[Authorize(IsAuthenticator)]
-internal SignInStep ContinueSignInBy(User account, SignInWay via) {
-  // Refused before any step is made for it — no code texted, no challenge, no enrolment — and again at the ticket (`AdmitBy`).
-  RefuseOffTheRule(account, via);
-  // The address comes before the second factor, here as on the password door: an app's own door (an invitation that
-  // proves nothing about the address typed, say) ends here, so without this it would hand an unproven address a ticket
-  // that the kit's own `SignIn` refuses — SECURITY-INVARIANT(accounts-no-ticket-before-the-address-is-proven) holds on
-  // every door, not on the kit's alone. Guarded by tests/verify-code.test.osy (an app's door).
-  if (account.EmailVerifiedAt == null && MustProveAddress(account)) {
-    EnsureVerification(account);
-    return new SignInStep { MustVerify = true, Account = account.Email };
-  }
-  if (account.TotpSecret != null) {
-    var token = Security.RandomId(32);
-    DropLapsedSeals(account);
-    new SignInChallenge { Account = account, TokenHash = TokenHash(token), ExpiresAt = DateTime.UtcNow + ChallengeLifetime(),
-                          PendingToken = SealToKeep(via) };
-    return new SignInStep { Challenge = token, ChallengeBy = "app" };
-  }
-  if (SecondFactorRequired(account)) { return EnrolOrAdmitByTheProvider(account, via); }
-  if (TextedSecondStep(account)) { return TextedChallenge(account, via); }
-  return new SignInStep { Ticket = AdmitBy(account, via) };
-}
-
-/// The texted step of a sign-in that came in `via`: a code texted to the account's number, and the challenge
-/// `SignInWithCode` takes it with.
-SignInStep TextedChallenge(User account, SignInWay via) {
-  var token = Security.RandomId(32);
-  DropLapsedSeals(account);
-  var challenge = new SignInChallenge { Account = account, TokenHash = TokenHash(token), ExpiresAt = DateTime.UtcNow + ChallengeLifetime(),
-                                        PendingToken = SealToKeep(via) };
-  TextCode(account, CodePurpose.SecondStep, NumberToText(account), challenge);
-  return new SignInStep { Challenge = token, ChallengeBy = "sms", Account = MaskedPhone(NumberToText(account)) };
-}
-
-/// Does `account` sign in with a texted code after its password — it chose to, the app offers it, and it has a number for
-/// texts whose code came back (`NumberToText`)?
-bool TextedSecondStep(User account) {
-  return account.SmsSecondStep && NumberToText(account) != "" && App.Setting<AccountsSetup>().SmsSecondStep;
-}
-
-/// The step for an account that must set two-step sign-in up before it gets a ticket: an enrolment token, and the
-/// address to label the authenticator app with. `via` is the way this sign-in came in, kept on the enrolment so the
-/// app's sign-in rules judge it when two-step sign-in is set up; none is a sign-in not through a provider, which an app
-/// that signs in only through its provider refuses there (SECURITY-INVARIANT accounts-provider-only-at-every-door).
-SignInStep MustEnrol(User account, SignInWay? via = null) {
-  return new SignInStep { MustEnrol = true, Enrolment = NewEnrolment(account, via), Account = account.Email };
-}
-
-/// The step for an account that must use two-step sign-in and has no authenticator: signed in when the provider's own
-/// second factor counts for THIS sign-in (`ProviderFactorCountsFor`); else the sentence to use it for one that has a passkey,
-/// its texted step for one that has one (`SignInWithCode` answers `MustEnrol` past it), and `MustEnrol` for one with neither.
-SignInStep EnrolOrAdmitByTheProvider(User account, SignInWay via) {
-  if (!ProviderFactorCountsFor(account, via)) {
-    // An account with a factor of its own uses it; enrolment is for one with none (SECURITY-INVARIANT
-    // accounts-a-factor-is-added-only-past-a-factor).
-    if (HoldsASecondFactor(account)) { throw new ValidationException(UseYourFactor()); }
-    if (TextedSecondStep(account)) { return TextedChallenge(account, via); }
-    return MustEnrol(account, via);
-  }
-  via.SecondStep = "provider";
-  return new SignInStep { Ticket = AdmitBy(account, via) };
-}
-
-/// Make an account and sign it in — or, when the app requires a proven address, answer `MustVerify` (a mail with a code and
-/// a link is on its way; `VerifyEmailCode` takes the code) and no ticket; or, when the app requires two-step sign-in of it,
-/// `MustEnrol`. Throws the sentence to show when it cannot (a closed app, a short password, not an address).
-///
-/// SECURITY-INVARIANT(accounts-sign-up-does-not-say-who-has-an-account): an address that already has an account is answered
-/// exactly as a new one is when the app requires a proven address — the same `MustVerify` step, after the same hashing time
-/// — and the MAIL says which: a new address is sent a code to confirm it; a taken one is told it already has an account,
-/// with the way to sign in or reset. With `RequireVerifiedEmail` off a new account is signed in at once, which a taken
-/// address cannot be — so there the difference shows to whoever tries (see the kit's docs); the right password for the
-/// taken address signs its owner in instead of refusing them. Guarded by tests/verify-code.test.osy.
-[AuthMethod]
-public SignInStep SignUp(string email, string password, string name) {
-  if (!App.Setting<AccountsSetup>().SignupOpen) {
-    throw new ValidationException($"{AccountsAppName()} is not open for sign-up — ask the person who runs it for an account.");
-  }
-  return SignUpAtDoor(email, password, name);
-}
-
-/// Make an account through an app's own door — an application form, a beta's front door — while the app is closed to
-/// ordinary sign-up (`SignupOpen = false`). It is `SignUp` without that one question, called from the app's own
-/// `[AuthMethod]` once it has decided its door is open: the same answer, the same mail, and the same guarantee that the
-/// answer never says which addresses already have an account (SECURITY-INVARIANT accounts-sign-up-does-not-say-who-has-an-account).
-public SignInStep SignUpAtDoor(string email, string password, string name) {
-  var setup = App.Setting<AccountsSetup>();
-  var address = NormalisedEmail(email);
-  if (!LooksLikeEmail(address)) { throw new ValidationException("That does not look like an email address."); }
-  var problem = PasswordProblem(password, address);
-  if (problem != "") { throw new ValidationException(problem); }
-  if (Principal.Any(p => p.Email == address)) {
-    var owner = User.FirstOrDefault(u => u.Email == address);
-    if (!setup.RequireVerifiedEmail && owner != null && owner.IsActive && owner.PasswordHash != null
-        && Security.VerifyPassword(password, owner.PasswordHash)) {
-      // It is them: signing up with their own address and password signs them in — as signing in would, so an address
-      // the app wants proven first is proven first.
-      if (owner.EmailVerifiedAt == null && setup.AddressProof.Required(owner)) {
-        EnsureVerification(owner);
-        return new SignInStep { MustVerify = true, Account = address };
-      }
-      return ContinueSignIn(owner);
-    }
-    // Spend the time a new account's hash takes, so the answer's timing does not say either.
-    Security.HashPassword(password);
-    TellAddressIsTaken(address);
-    return new SignInStep { MustVerify = true, Account = address };
-  }
-  var first = IsFirstPerson(address);
-  var now = DateTime.UtcNow;
-  // The app's own kind of account, when it has one (`AccountKinds`); the kit sets what sign-in rests on.
-  var account = setup.Kinds.New(address, name.Trim());
-  if (account.Email != address) {
-    throw new ValidationException("The app's AccountKinds.New made an account for another address — it must use the one it was given.");
-  }
-  account.PasswordHash = Security.HashPassword(password);
-  account.PasswordChangedAt = now;
-  // ⚑ NOT `LastLoginAt`: a sign-up that must prove its address first is not signed in, and `Admit` stamps it when it is.
-  account.DisplayName = name.Trim() != "" ? name.Trim() : address.Substring(0, address.IndexOf("@"));
-  GrantNewAccountRoles(account, first);
-  SendCheck(account, address, false);
-  if (MustProveAddress(account)) { return new SignInStep { MustVerify = true, Account = address }; }
-  if (SecondFactorRequired(account)) { return MustEnrol(account, NotThroughAProvider()); }
-  return new SignInStep { Ticket = Admit(account) };
-}
-
-// ── a door that asks for an address and nothing to sign in with ──────────────────────────────────────────────────
-
-/// Mail `email` a code, for an app's own door that asks for an address and nothing to sign in with — a waitlist, an
-/// application form — while the app is closed to ordinary sign-up. A new address gets an account with no password (the
-/// app's `AccountKinds.New`, and the roles a sign-up is given); an address that already has an account is mailed a code
-/// for that one. `ProveDoorCode` takes the code back. Throws the sentence to show for something that is not an address.
-///
-/// Once a minute, five times an hour and twenty a day per account (and so per address), so nobody can fill a stranger's
-/// inbox from the page; an inactive or managed account, another kind of principal and an address no mail reaches are mailed nothing.
-///
-/// SECURITY-INVARIANT(accounts-door-code-does-not-say-who-has-an-account): every address that looks like one is answered
-/// the same `MustVerify` step — new, taken, or mailed nothing — so only the mailbox learns more. Guarded by
-/// tests/door-code.test.osy.
-public SignInStep MailDoorCode(string email, string name = "") {
-  var setup = App.Setting<AccountsSetup>();
-  var address = NormalisedEmail(email);
-  if (!LooksLikeEmail(address)) { throw new ValidationException("That does not look like an email address."); }
-  var answer = new SignInStep { MustVerify = true, Account = address };
-  if (IsUnreachableAddress(address)) { return answer; }
-  var account = User.FirstOrDefault(u => u.Email == address);
-  if (account == null) {
-    // Some other kind of account (not a `User`) has the address: it does not come in here, and a new `User` cannot take it.
-    if (Principal.Any(p => p.Email == address)) { return answer; }
-    var first = IsFirstPerson(address);
-    account = setup.Kinds.New(address, name.Trim());
-    if (account.Email != address) {
-      throw new ValidationException("The app's AccountKinds.New made an account for another address — it must use the one it was given.");
-    }
-    account.DisplayName = name.Trim() != "" ? name.Trim() : address.Substring(0, address.IndexOf("@"));
-    GrantNewAccountRoles(account, first);
-  }
-  if (!account.IsActive || IsManaged(account)) { return answer; }
-  // Once a minute, five an hour and twenty a day: codes made in the last minute lapse after `aMinuteAgo`, the last hour's
-  // after `anHourAgo`, the last day's after `aDayAgo`.
-  var now = DateTime.UtcNow;
-  var aMinuteAgo = now + CodeLifetime() - TimeSpan.FromMinutes(1);
-  var anHourAgo = now + CodeLifetime() - TimeSpan.FromHours(1);
-  var aDayAgo = now + CodeLifetime() - TimeSpan.FromDays(1);
-  if (OneTimeCode.Any(c => c.Account == account && c.Purpose == CodePurpose.DoorCode && c.ExpiresAt > aMinuteAgo)) { return answer; }
-  if (OneTimeCode.Count(c => c.Account == account && c.Purpose == CodePurpose.DoorCode && c.ExpiresAt > anHourAgo) >= MailsAnHour()) { return answer; }
-  if (OneTimeCode.Count(c => c.Account == account && c.Purpose == CodePurpose.DoorCode && c.ExpiresAt > aDayAgo) >= MailsADay()) { return answer; }
-  var code = IssueCode(account, CodeChannel.Email, CodePurpose.DoorCode, address);
-  SendRendered(address, setup.Mails.DoorCode(address, code), "door-" + Security.RandomId(16));
-  return answer;
-}
-
-/// The other half of `MailDoorCode`: the account whose address `code` was mailed to, proven by it — or throws the sentence
-/// to show for a wrong or spent code (the miss is kept and counted, as for every code). It signs nobody in: the door
-/// decides what follows, and ends in `ContinueSignIn` when it does.
-///
-/// Receiving the mail proves who holds the address, so an account that had not proven it is proven here. A password, a
-/// passkey, a linked provider or two-step sign-in set on it BEFORE that proof was set by whoever typed the address first —
-/// not necessarily its holder — so the account starts over (`StartOver`) and keeps none of them: the same rule as the
-/// first proof of an address by its link (SECURITY-INVARIANT accounts-first-proof-claims-the-account).
-/// SECURITY-INVARIANT(accounts-door-code-proof-claims-the-account): a wrong or spent code proves nothing, and the right
-/// one clears whatever was set on the account before its address was proven. Guarded by tests/door-code.test.osy
-/// (the_right_code_proves_the_address_and_clears_a_password_set_before_it, a_wrong_code_is_refused_and_proves_nothing).
-public User ProveDoorCode(string email, string code) {
-  var address = NormalisedEmail(email);
-  var match = CodeMatching(LiveCodes(CodePurpose.DoorCode, address), code);
-  if (match == null || !match.Account.IsActive || match.Account.Email != address) {
-    UnitOfWork.Commit();   // the miss is kept: the throw below would discard it
-    throw new ValidationException(WrongCode());
-  }
-  var account = match.Account;
-  if (account.EmailVerifiedAt == null) {
-    if (WaysIn(account) > 0 || account.TotpSecret != null) { StartOver(account); }
-    var now = DateTime.UtcNow;
-    account.EmailVerifiedAt = now;
-    // Any other outstanding proof of the address is spent: it is settled.
-    foreach (var other in EmailCheck.Where(c => c.Account == account && !c.IsChange && c.UsedAt == null).ToList()) { other.UsedAt = now; }
-    foreach (var other in OneTimeCode.Where(c => c.Account == account && c.Purpose == CodePurpose.ProveAddress && c.UsedAt == null).ToList()) {
-      other.UsedAt = now;
-    }
-  }
-  return account;
-}
-
-/// Has `account` no way of its own to sign in — no password, no passkey, no linked provider? An account a door made
-/// (`MailDoorCode`) has none until it chooses one (a forgotten-password link sets the first), so the door that has just
-/// proven its address may sign it in; an account with a way in signs in with that.
-public bool HasNoWayIn(User account) { return WaysIn(account) == 0 && account.TotpSecret == null; }
-
-/// Is `address` the first PERSON to have an account here — the one given `FirstAccountRole`? A declared actor's account
-/// (a workflow's, an agent's) is the platform's, made at deploy before anybody signs up, and is not counted
-/// (SECURITY-INVARIANT an-actor-account-is-known-by-its-id: its id says so, and no app code can write an id).
-/// ⚑ This kit ships with the platform and is compiled by the platform it is deployed onto, which may be older than this
-/// checkout: a kit keeps working on the oldest runtime it is deployed onto. `Actor.PrincipalIds()` is
-/// what a platform defining `OSY_ACTOR_PRINCIPAL_IDS` has; an older one compiles the `#else` — the rule it shipped with,
-/// which counts every account but the one signing up.
-bool IsFirstPerson(string address) {
-#if OSY_ACTOR_PRINCIPAL_IDS
-  var actors = Actor.PrincipalIds();
-  return !Principal.Any(p => p.Email != address && !actors.Contains(p.Id));
-#else
-  return !Principal.Any(p => p.Email != address);
-#endif
-}
-
-/// The roles a NEW account is given — by a password sign-up and a provider one alike.
-/// SECURITY-INVARIANT(accounts-signup-grants-only-the-apps-choice): a new account is given the role the app named
-/// (`SignupRole`) and, when it is the first account, `FirstAccountRole` — never a role the visitor chose. Guarded by
-/// tests/signin.test.osy (the_first_account_ever_is_given_the_first_account_role_too; and
-/// an_actors_account_made_first_does_not_take_the_first_account_role — the first PERSON, `IsFirstPerson`).
-/// Each is told to the app (`RolesSetup.Events.Granted`) by a run, as the system, in this same commit — RolesTold.osy.
-void GrantNewAccountRoles(User account, bool first) {
-  var setup = App.Setting<AccountsSetup>();
-  var given = new List<role>();
-  if (setup.SignupRole != null) { given.Add(setup.SignupRole.Value); }
-  // …and the first account's, unless it is the role every new account was just given: one row per person and role.
-  if (first && setup.FirstAccountRole != null && !given.Contains(setup.FirstAccountRole.Value)) {
-    given.Add(setup.FirstAccountRole.Value);
-  }
-  foreach (var r in given) {
-    new RoleGrant { Member = account, Role = r };
-    new RoleGivenAtSignup { Member = account, Role = r };
-  }
-}
-
-/// Tell `address` it already has an account — the mail a sign-up for a taken address sends instead of a code. Once a
-/// minute, five times an hour and twenty a day, so nobody can fill a stranger's inbox from the sign-up page.
-void TellAddressIsTaken(string address) {
-  var mail = App.Setting<AccountsSetup>().Mails.AccountExists(address, AccountsLink("/login"), AccountsLink("/forgot-password"));
-  var now = DateTime.UtcNow;
-  var aMinuteAgo = now - TimeSpan.FromMinutes(1);
-  var anHourAgo = now - TimeSpan.FromHours(1);
-  var aDayAgo = now - TimeSpan.FromDays(1);
-  if (OutgoingMail.Any(m => m.To == address && m.Subject == mail.Subject && m.CreatedAt > aMinuteAgo)) { return; }
-  if (OutgoingMail.Count(m => m.To == address && m.Subject == mail.Subject && m.CreatedAt > anHourAgo) >= MailsAnHour()) { return; }
-  if (OutgoingMail.Count(m => m.To == address && m.Subject == mail.Subject && m.CreatedAt > aDayAgo) >= MailsADay()) { return; }
-  SendRendered(address, mail);
+  return account.ContinueSignIn();
 }
 
 /// Mail a link to choose a new password, if the address has an account. Answers "" either way — the same answer for an
@@ -378,25 +89,25 @@ void TellAddressIsTaken(string address) {
 public string RequestPasswordReset(string email) {
   var account = User.FirstOrDefault(u => u.Email == NormalisedEmail(email));
   // A managed account (Managed.osy) has no address to mail: it is given one, proven, before anybody can reset it.
-  if (account == null || !account.IsActive || IsManaged(account)) { return ""; }
+  if (account == null || !account.IsActive || account.IsManaged()) { return ""; }
   var now = DateTime.UtcNow;
   // One request a minute: pressing the button twice is one mail, and nobody can flood a person's inbox from the page.
   // A link asked for at `t` lapses at `t + ResetLifetime()`, so the links asked for since `since` lapse after `since + ResetLifetime()`.
-  var askedAMinuteAgo = now + ResetLifetime() - TimeSpan.FromMinutes(1);
+  var askedAMinuteAgo = now + PasswordReset.Lifetime() - TimeSpan.FromMinutes(1);
   if (PasswordReset.Any(r => r.Account == account && r.UsedAt == null && r.ExpiresAt > askedAMinuteAgo)) {
     return "";
   }
   // SECURITY-INVARIANT(accounts-mail-to-an-address-is-rate-limited): five an hour and twenty a day, used or not.
-  var askedAnHourAgo = now + ResetLifetime() - TimeSpan.FromHours(1);
-  var askedADayAgo = now + ResetLifetime() - TimeSpan.FromDays(1);
-  if (PasswordReset.Count(r => r.Account == account && r.ExpiresAt > askedAnHourAgo) >= MailsAnHour()
-      || PasswordReset.Count(r => r.Account == account && r.ExpiresAt > askedADayAgo) >= MailsADay()) {
+  var askedAnHourAgo = now + PasswordReset.Lifetime() - TimeSpan.FromHours(1);
+  var askedADayAgo = now + PasswordReset.Lifetime() - TimeSpan.FromDays(1);
+  if (PasswordReset.Count(r => r.Account == account && r.ExpiresAt > askedAnHourAgo) >= Accounts.MailsAnHour()
+      || PasswordReset.Count(r => r.Account == account && r.ExpiresAt > askedADayAgo) >= Accounts.MailsADay()) {
     return "";
   }
   var token = Security.RandomId(32);
-  new PasswordReset { Account = account, TokenHash = TokenHash(token), ExpiresAt = now + ResetLifetime() };
-  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasswordReset(account, AccountsLink($"/reset-password/{token}")),
-               "reset-" + TokenHash(token));
+  new PasswordReset { Account = account, TokenHash = Accounts.TokenHash(token), ExpiresAt = now + PasswordReset.Lifetime() };
+  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasswordReset(account, Accounts.Link($"/reset-password/{token}")),
+               "reset-" + Accounts.TokenHash(token));
   return "";
 }
 
@@ -406,13 +117,13 @@ public string RequestPasswordReset(string email) {
 [AuthMethod]
 [SuppressWarning("cost-unbounded-read")]   // one account's outstanding reset links — each new one is rate-limited
 public string ResetPassword(string token, string password) {
-  var reset = PasswordReset.FirstOrDefault(r => r.TokenHash == TokenHash(token));
+  var reset = PasswordReset.FirstOrDefault(r => r.TokenHash == Accounts.TokenHash(token));
   var now = DateTime.UtcNow;
   if (reset == null || reset.UsedAt != null || reset.ExpiresAt < now || !reset.Account.IsActive) {
     throw new ValidationException("That link has expired or was already used — ask for a new one.");
   }
   var account = reset.Account;
-  var problem = PasswordProblem(password, account.Email);
+  var problem = Accounts.PasswordProblem(password, account.Email);
   if (problem != "") { throw new ValidationException(problem); }
   // Every outstanding link for the account dies with this one: the one that worked is the one that counts.
   foreach (var other in PasswordReset.Where(r => r.Account == account && r.UsedAt == null).ToList()) { other.UsedAt = now; }
@@ -420,14 +131,14 @@ public string ResetPassword(string token, string password) {
   if (account.EmailVerifiedAt == null) {
     // The first proof of the address: whatever was set up before it was set up by somebody who had not shown the address
     // is theirs — SECURITY-INVARIANT(accounts-first-proof-claims-the-account).
-    StartOver(account);
+    account.StartOver();
     account.EmailVerifiedAt = now;
   }
   // SECURITY-INVARIANT(sessions-valid-from-the-accounts-last-change): whoever is signed in with the old password —
   // on any browser, on any node — is signed out when this commits. The ticket this answers is issued after, so it is
   // not among them. Guarded by tests/sessions.test.osy.
   Security.EndOtherSessions(account.Id);
-  EndPresenceOf(account.Id);
+  PresenceProof.EndFor(account.Id);
   account.PasswordHash = Security.HashPassword(password);
   account.PasswordChangedAt = now;
   // The way back for an account whose passkeys are lost: the mailed link sets a password, and password sign-in is on
@@ -437,37 +148,37 @@ public string ResetPassword(string token, string password) {
     SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasswordChanged(account));
     return "";
   }
-  if (account.TotpSecret != null || TextedSecondStep(account)) { return ""; }
+  if (account.TotpSecret != null || account.TextedSecondStep()) { return ""; }
   // An account the app requires two-step sign-in of, and that has none yet, is not signed in by a mailed link either:
   // the password is set and it signs in as usual, which takes it through setting the factor up.
-  if (SecondFactorRequired(account)) { return ""; }
-  return Admit(account);
+  if (account.SecondFactorRequired()) { return ""; }
+  return account.Admit();
 }
 
 /// Change the password, given the current one — and, when two-step sign-in is on, a current `code`. Answers a fresh
 /// ticket, or throws the sentence to show. The account is told by mail — the way its owner finds out when it was not them.
 [AuthMethod]
 public string ChangePassword(string email, string currentPassword, string newPassword, string code = "") {
-  var account = Verified(email, currentPassword);
+  var account = Accounts.Verified(email, currentPassword);
   // A fresh ticket from a password: refused for an account that signs in only through its provider.
-  RefuseOffTheRule(account, NotThroughAProvider());
-  var via = NotThroughAProvider();
+  account.RefuseOffTheRule(User.NotThroughAProvider());
+  var via = User.NotThroughAProvider();
   if (account.TotpSecret != null) {
-    RequireCode(account, code);
+    account.RequireCode(code);
     via.SecondStep = "app";
   }
-  var problem = PasswordProblem(newPassword, account.Email);
+  var problem = Accounts.PasswordProblem(newPassword, account.Email);
   if (problem != "") { throw new ValidationException(problem); }
   var now = DateTime.UtcNow;
   // SECURITY-INVARIANT(sessions-valid-from-the-accounts-last-change): every other session of the account ends when
   // this commits; the one changing the password stays signed in. Guarded by tests/sessions.test.osy.
   Security.EndOtherSessions(account.Id);
-  EndPresenceOf(account.Id);
+  PresenceProof.EndFor(account.Id);
   account.PasswordHash = Security.HashPassword(newPassword);
   account.PasswordChangedAt = now;
   SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasswordChanged(account));
-  // An account that must use two-step sign-in and gave no code is refused here (`Mint`), and nothing is changed.
-  return Mint(account, via);
+  // An account that must use two-step sign-in and gave no code is refused here (`User.Mint`), and nothing is changed.
+  return account.Mint(via);
 }
 
 /// Ask to move the account to a new address, given the current password — and, when two-step sign-in is on, a current
@@ -479,33 +190,33 @@ public string ChangePassword(string email, string currentPassword, string newPas
 ///
 /// SECURITY-INVARIANT(accounts-an-address-change-does-not-say-who-has-an-account): an address another account uses is
 /// answered exactly as a free one — the old address is told, the move shows as pending, and it counts against the same
-/// limits — but the taken address is mailed nothing, and the move can never complete (`ConfirmAddressChange`). Anybody can
+/// limits — but the taken address is mailed nothing, and the move can never complete (`User.ConfirmAddressChange`). Anybody can
 /// make an account, so a "taken" answer here would tell anybody which addresses have accounts. Guarded by
 /// tests/email.test.osy (a_taken_address_is_answered_as_a_free_one_and_is_mailed_nothing).
 ///
-/// Mailed at most as `MayMailACheck` allows — past it, answered "" and nothing is sent, to either address.
+/// Mailed at most as `User.MayMailACheck` allows — past it, answered "" and nothing is sent, to either address.
 [AuthMethod]
 public string ChangeEmail(string email, string currentPassword, string newEmail, string code = "",
                           string passkeyToken = "", string passkeyResponse = "") {
-  var account = ProvenOwner(email, currentPassword, code, passkeyToken, passkeyResponse);
+  var account = User.ProvenOwner(email, currentPassword, code, passkeyToken, passkeyResponse);
   // A bound account proves itself here with a password or a passkey — not through its provider — so it can't move its
   // address off the domain the rule binds (review S4): the same refusal `ChangePassword` gives.
-  RefuseOffTheRule(account, NotThroughAProvider());
+  account.RefuseOffTheRule(User.NotThroughAProvider());
   var address = NormalisedEmail(newEmail);
   if (!LooksLikeEmail(address)) { throw new ValidationException("That does not look like an email address."); }
-  if (!MayMailACheck(account, address)) { return ""; }
+  if (!account.MayMailACheck(address)) { return ""; }
   if (address == account.Email) {
-    if (account.EmailVerifiedAt == null) { SendCheck(account, address, false); }
+    if (account.EmailVerifiedAt == null) { account.SendCheck(address, false); }
     return "";
   }
   var taken = Principal.Any(p => p.Email == address);
-  var check = IssueEmailCheck(account, address, true, mail: !taken);
+  var check = account.IssueEmailCheck(address, true, mail: !taken);
   // The OLD address gets a link of its own that calls the move off: whoever asked knows the password (and, with two-step
   // sign-in on, had a code), so "change your password" alone is no answer to "this was not me".
   var cancelToken = Security.RandomId(32);
-  check.CancelTokenHash = TokenHash(cancelToken);
+  check.CancelTokenHash = Accounts.TokenHash(cancelToken);
   SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.AddressChangeRequested(account, address,
-               AccountsLink($"/cancel-address-change/{cancelToken}")));
+               Accounts.Link($"/cancel-address-change/{cancelToken}")));
   return "";
 }
 
@@ -521,7 +232,7 @@ public string ChangeEmail(string email, string currentPassword, string newEmail,
 [AuthMethod]
 [SuppressWarning("cost-unbounded-read")]   // one account's outstanding address links and codes
 public string CancelAddressChange(string token) {
-  var check = EmailCheck.FirstOrDefault(c => c.CancelTokenHash == TokenHash(token));
+  var check = EmailCheck.FirstOrDefault(c => c.CancelTokenHash == Accounts.TokenHash(token));
   var now = DateTime.UtcNow;
   if (check == null || !check.IsChange || !check.Account.IsActive) {
     throw new ValidationException("That link is not one we sent, or it is no longer good.");
@@ -529,7 +240,7 @@ public string CancelAddressChange(string token) {
   if (check.CancelledAt != null) { return check.Email; }
   var account = check.Account;
   if (check.UsedAt != null && account.Email == check.Email) {
-    throw new ValidationException($"The account already moved to {check.Email}, so this link cannot undo it. Choose a new password from the sign-in page — the link comes to {check.Email} now — and tell {AccountsAppName()} at once.");
+    throw new ValidationException($"The account already moved to {check.Email}, so this link cannot undo it. Choose a new password from the sign-in page — the link comes to {check.Email} now — and tell {Accounts.AppName()} at once.");
   }
   if (check.UsedAt != null || check.ExpiresAt < now) {
     throw new ValidationException("That change lapsed without moving anything. If you did not ask for it, choose a new password now: whoever asked knows it.");
@@ -545,76 +256,33 @@ public string CancelAddressChange(string token) {
   // SECURITY-INVARIANT(sessions-valid-from-the-accounts-last-change): the person who asked is signed in somewhere —
   // opened from a mail, this has no session of its own, so every one of the account's ends when this commits.
   Security.EndOtherSessions(account.Id);
-  EndPresenceOf(account.Id);
+  PresenceProof.EndFor(account.Id);
   return check.Email;
-}
-
-/// Call off the signed-in account's own pending move — the account page's "Cancel" beside an address it mistyped. Its
-/// own act, so nobody is signed out; the confirmation already mailed to the new address no longer moves anything.
-[Server, Authorize(IsAuthenticated)]
-public void CancelMyAddressChange() {
-  var me = Me();
-  if (me == null) { throw new ValidationException("Sign in first."); }
-  var now = DateTime.UtcNow;
-  foreach (var pending in EmailCheck.Where(c => c.Account == me && c.IsChange && c.UsedAt == null).ToList()) {
-    pending.UsedAt = now;
-    pending.CancelledAt = now;
-  }
-}
-
-/// What the account page shows of the signed-in account's address: the address, whether it is proven, and — while a
-/// change waits for its confirmation — the address it is moving to (`Pending`), "" when none.
-public class AddressFacts {
-  public string Email = "";
-  public bool Proven = false;
-  public string Pending = "";
-}
-
-/// The signed-in account's `AddressFacts`; empty for nobody signed in.
-public AddressFacts MyAddress() {
-  var me = Me();
-  if (me == null) { return new AddressFacts(); }
-  var now = DateTime.UtcNow;
-  var pending = EmailCheck.Where(c => c.Account == me && c.IsChange && c.UsedAt == null && c.ExpiresAt > now && c.Email != me.Email)
-    .OrderByDescending(c => c.ExpiresAt).FirstOrDefault();
-  return new AddressFacts { Email = me.Email, Proven = me.EmailVerifiedAt != null, Pending = pending == null ? "" : pending.Email };
 }
 
 /// Mail a fresh link that proves the account's address, when the address has an active account that has not proven
 /// it yet — what "send me a new link" and an operator's "resend" ask for. Answers "" whether or not it did anything,
 /// so it never tells a stranger which addresses have accounts; asked twice within a minute, it mails once, and it mails
-/// at most five times an hour and twenty a day (`MayMailACheck`).
+/// at most five times an hour and twenty a day (`User.MayMailACheck`).
 [AuthMethod]
 public string RequestVerification(string email) {
   var account = User.FirstOrDefault(u => u.Email == NormalisedEmail(email));
-  if (account == null || !account.IsActive || account.EmailVerifiedAt != null || IsManaged(account)) { return ""; }
+  if (account == null || !account.IsActive || account.EmailVerifiedAt != null || account.IsManaged()) { return ""; }
   // A system account's address is one no message reaches — there is nobody to prove it.
   if (IsUnreachableAddress(account.Email)) { return ""; }
-  if (!MayMailACheck(account, account.Email)) { return ""; }
-  SendCheck(account, account.Email, false);
+  if (!account.MayMailACheck(account.Email)) { return ""; }
+  account.SendCheck(account.Email, false);
   return "";
 }
 
-/// Whether the mail carrier reported that mail to `email` in the last few days (a verification's lifetime) could not be
-/// delivered — "" when it did not, else the sentence to show ("Mail to ann@x.com bounced (…)."). What the address step
-/// and an operator's list of unproven addresses ask, so nobody waits for a code that will never come. It needs the
-/// carrier's reports (Osysharp.Mail.Resend's `ResendSender.DeliveryReported`); without them it answers "".
-///
-/// It says something about an ADDRESS, never about an account: a sign-up mails any address it is given (a code, or
-/// "you already have an account"), so whether mail to an address bounces is no clue to who has an account here.
-string AddressMailProblem(string email) {
-  var undelivered = UndeliveredTo(NormalisedEmail(email), DateTime.UtcNow - VerificationLifetime());
-  return undelivered == null ? "" : UndeliveredSentence(undelivered);
-}
-
-/// `AddressMailProblem` for each of `emails`, in order — "" for an address whose mail was not reported undeliverable.
+/// `Accounts.AddressMailProblem` for each of `emails`, in order — "" for an address whose mail was not reported undeliverable.
 /// The `EmailDeliveryProblem` slot, so the address step can ask before anybody is signed in (it reads the outbox, which
 /// only the sign-in flow may); a list, so an operator's page of unproven addresses asks once. At most 200 addresses.
 [AuthMethod]
 public List<string> AddressMailProblems(List<string> emails) {
   if (emails.Count > 200) { throw new ValidationException("Ask about at most 200 addresses at once."); }
   List<string> answers = [];
-  foreach (var e in emails) { answers.Add(AddressMailProblem(e)); }
+  foreach (var e in emails) { answers.Add(Accounts.AddressMailProblem(e)); }
   return answers;
 }
 
@@ -622,10 +290,10 @@ public List<string> AddressMailProblems(List<string> emails) {
 /// Answers `Proven` (with the address in `Account`) and no ticket — the person signs in as usual; or, on the FIRST proof
 /// of an account that already has a password, `MustConfirmPassword` and nothing proven until it is asked again with that
 /// `password` (proven, and signed in as a sign-in would be) or a `newPassword` (the account starts over for whoever
-/// holds the address — see `Claim`). Throws the sentence to show.
+/// holds the address — see `EmailCheck.Claim`). Throws the sentence to show.
 [AuthMethod]
 public SignInStep VerifyEmail(string token, string password = "", string newPassword = "") {
-  var check = EmailCheck.FirstOrDefault(c => c.TokenHash == TokenHash(token));
+  var check = EmailCheck.FirstOrDefault(c => c.TokenHash == Accounts.TokenHash(token));
   var now = DateTime.UtcNow;
   // A spent link whose address the account now uses, proven: what it asked for has happened — by this link opened
   // before, or by another link or code for the same thing (proving one spends the rest, so two presses of "Change
@@ -638,8 +306,8 @@ public SignInStep VerifyEmail(string token, string password = "", string newPass
   if (check == null || check.UsedAt != null || check.ExpiresAt < now || !check.Account.IsActive) {
     throw new ValidationException("That link has expired or was already used — sign in to have a new one sent.");
   }
-  if (IsFirstProofOfAPassword(check)) { return Claim(check, password, newPassword); }
-  return new SignInStep { Proven = true, Account = Prove(check).Email };
+  if (check.IsFirstProofOfAPassword()) { return check.Claim(password, newPassword); }
+  return new SignInStep { Proven = true, Account = check.Prove().Email };
 }
 
 /// Prove an address with the six-digit code its mail carried — the other half of the link, typed on the sign-up or
@@ -651,219 +319,19 @@ public SignInStep VerifyEmail(string token, string password = "", string newPass
 [AuthMethod]
 public SignInStep VerifyEmailCode(string email, string code, string password = "", string newPassword = "") {
   var address = NormalisedEmail(email);
-  var match = CodeMatching(LiveCodes(CodePurpose.ProveAddress, address), code);
+  var match = OneTimeCode.Matching(Accounts.LiveCodes(CodePurpose.ProveAddress, address), code);
   // A code whose link is spent — the move it was for was called off, or proven another way — is a miss like any other.
   if (match == null || match.Check == null || match.Check.UsedAt != null || !match.Account.IsActive) {
     UnitOfWork.Commit();   // the miss is kept: the throw below would discard it
-    throw new ValidationException(WrongCode());
+    throw new ValidationException(OneTimeCode.WrongCode());
   }
-  if (IsFirstProofOfAPassword(match.Check)) {
-    var step = Claim(match.Check, password, newPassword);
+  if (match.Check.IsFirstProofOfAPassword()) {
+    var step = match.Check.Claim(password, newPassword);
     // Nothing is proven yet, so nothing is spent: the same code comes back with the password, or a new one.
     if (step.MustConfirmPassword) { match.UsedAt = null; }
     return step;
   }
-  var account = Prove(match.Check);
-  return ContinueSignIn(account);
+  var account = match.Check.Prove();
+  return account.ContinueSignIn();
 }
 
-/// Is proving `check` the first time anybody has shown the account's own address is theirs, on an account that already
-/// has a password? Then that password was chosen by somebody who had not — the person who signed up, or a stranger who
-/// signed up first with this address — and receiving the mail alone does not say which.
-bool IsFirstProofOfAPassword(EmailCheck check) {
-  return !check.IsChange && check.Account.EmailVerifiedAt == null && check.Account.PasswordHash != null;
-}
-
-/// The first proof of an account whose password was chosen before its address was proven. The mail proved who holds the
-/// address; the password says whether that is who chose it:
-///   - `password` is the account's: the person who made the account is the one proving it — proven, and signed in as a
-///     sign-in would be. (The sign-up and sign-in screens pass the password they just took, so nobody is asked twice.)
-///   - `newPassword`: whoever holds the address takes the account — proven, and started over (`StartOver`): the old
-///     password, two-step sign-in, recovery codes, a phone and every linked provider are cleared, then the new password is
-///     set and the step after a sign-in follows.
-///   - neither: nothing proven and nothing spent — `MustConfirmPassword`, so the page asks for one or the other.
-///
-/// SECURITY-INVARIANT(accounts-first-proof-claims-the-account): an address proven for the first time on an account that
-/// already has a password is proven ONLY together with that password, or by choosing a new one — and a new one clears
-/// every way in set up before the proof. So a stranger who signs up first with somebody else's address (account
-/// pre-hijacking) loses the account to the address's owner the moment the owner proves it, instead of keeping a password,
-/// an authenticator or a linked provider the owner never knew of. Guarded by tests/pre-hijack.test.osy.
-SignInStep Claim(EmailCheck check, string password, string newPassword) {
-  var account = check.Account;
-  // A link to an address the account has since left proves nothing — refused before anything is asked, as `Prove` would.
-  if (check.Email != account.Email) { throw new ValidationException("That link is for an address this account no longer uses."); }
-  if (newPassword != "") {
-    var problem = PasswordProblem(newPassword, account.Email);
-    if (problem != "") { throw new ValidationException(problem); }
-    StartOver(account);
-    Prove(check);
-    account.PasswordHash = Security.HashPassword(newPassword);
-    account.PasswordChangedAt = DateTime.UtcNow;
-    return ContinueSignIn(account);
-  }
-  if (password != "") {
-    if (!Security.VerifyPassword(password, account.PasswordHash!)) {
-      throw new ValidationException("That is not the password this account was made with. Type it again — or, if you did not make this account or do not know its password, choose a new one.");
-    }
-    return ContinueSignIn(Prove(check));
-  }
-  return new SignInStep { MustConfirmPassword = true, Account = account.Email };
-}
-
-/// Clear every way into `account` that was set up before its address was proven — by whoever held the password then:
-/// the password, two-step sign-in and its recovery codes, every passkey, a phone and its texted step, every linked provider, and every
-/// outstanding challenge, reset link and code. What the account's rows ARE (its name, its roles, its work) stays.
-[SuppressWarning("cost-unbounded-read")]   // one account's outstanding codes, links and challenges, spent at once
-void StartOver(User account) {
-  var now = DateTime.UtcNow;
-  // …and every session it already has: a stranger who signed up first and was signed in then is signed out now
-  // (SECURITY-INVARIANT(sessions-valid-from-the-accounts-last-change); guarded by tests/pre-hijack.test.osy).
-  Security.EndOtherSessions(account.Id);
-  EndPresenceOf(account.Id);
-  account.PasswordHash = null;
-  account.TotpSecret = null;
-  account.TotpLastStep = -1;
-  account.SecondFactorOnAt = null;
-  account.Phone = null;
-  account.PhoneVerifiedAt = null;
-  account.SmsSecondStep = false;
-  account.PasswordSignInOff = false;
-  // …and every passkey: a stranger who signed up first could have added one of their own.
-  foreach (var key in PasskeyCredential.Where(p => p.Account == account).ToList()) { key.Delete(); }
-  foreach (var ceremony in PasskeyCeremony.Where(c => c.Account == account && c.UsedAt == null).ToList()) { ceremony.UsedAt = now; }
-  foreach (var code in RecoveryCode.Where(c => c.Account == account && c.UsedAt == null).ToList()) { code.UsedAt = now; }
-  foreach (var challenge in SignInChallenge.Where(c => c.Account == account && c.UsedAt == null).ToList()) { SpendChallenge(challenge); }
-  foreach (var reset in PasswordReset.Where(r => r.Account == account && r.UsedAt == null).ToList()) { reset.UsedAt = now; }
-  foreach (var code in OneTimeCode.Where(c => c.Account == account && c.Purpose != CodePurpose.ProveAddress && c.UsedAt == null).ToList()) {
-    code.UsedAt = now;
-  }
-  foreach (var provider in Security.OAuthLinkedProviders(account.Id)) { Security.UnlinkOAuth(account.Id, provider); }
-}
-
-/// Prove the address `check` was sent to — the account's own, or (a change) the one it moves to — and spend every other
-/// outstanding link and code for the account. Answers the account.
-[SuppressWarning("cost-unbounded-read")]   // one account's outstanding address links and codes
-User Prove(EmailCheck check) {
-  var now = DateTime.UtcNow;
-  var account = check.Account;
-  if (check.IsChange) {
-    ConfirmAddressChange(check);
-  } else if (check.Email != account.Email) {
-    // The account moved to another address after this link was sent; it proves an address the account no longer has.
-    throw new ValidationException("That link is for an address this account no longer uses.");
-  }
-  check.UsedAt = now;
-  account.EmailVerifiedAt = now;
-  // Any other outstanding link — and code — for the account is spent: the address it proves is settled.
-  foreach (var other in EmailCheck.Where(c => c.Account == account && c.UsedAt == null).ToList()) { other.UsedAt = now; }
-  foreach (var code in OneTimeCode.Where(c => c.Account == account && c.Purpose == CodePurpose.ProveAddress && c.UsedAt == null).ToList()) {
-    code.UsedAt = now;
-  }
-  return account;
-}
-
-/// Move the account to the new address `check` proved — the ONE place an account's own address changes (`User`'s
-/// `deny update Email except via ConfirmAddressChange`): only after a message sent to that address came back. Called by
-/// `Prove` for a change, inside the sign-in flow that opened the link or took the code.
-///
-/// SECURITY-INVARIANT(accounts-an-address-moves-only-when-the-new-one-confirms): no caller — the account itself, the
-/// app's staff, a client's unit of work, an API call — writes `Email` on an account; it moves here, once the new address
-/// received the link or the code, or in the recorded run of the desk's `ChangeAddressFor` or of `AskAddressFor` (which
-/// replaces only an address never proven, and proves nothing: AssistedChange.osy). Guarded by
-/// tests/email.test.osy (an_address_changes_only_through_its_confirmation).
-[Server, Authorize(IsAuthenticator)]
-public void ConfirmAddressChange(EmailCheck check) {
-  var account = check.Account;
-  if (!check.IsChange) { throw new ValidationException("That link proves an address; it does not move the account."); }
-  if (Principal.Any(p => p.Email == check.Email && p.Id != account.Id)) {
-    throw new ValidationException("Another account has taken that address since you asked. Choose another.");
-  }
-  // SECURITY-INVARIANT(sessions-valid-from-the-accounts-last-change): moving the address moves where a password is
-  // reset to, so it is as much a change of the account's way in as a new password — every other session ends when
-  // this commits, as after a password change. Guarded by tests/sessions.test.osy.
-  Security.EndOtherSessions(account.Id);
-  EndPresenceOf(account.Id);
-  account.Email = check.Email;
-}
-
-// ── helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────
-
-/// The account `email` names, when `password` is its password — else throws, having spent a verification either way.
-/// PUBLIC for an app's own door: an `[AuthMethod]` that takes an address and a password it must check before it acts
-/// (an application form, say) asks this rather than spending a sign-in.
-public User Verified(string email, string password) {
-  var account = User.FirstOrDefault(u => u.Email == NormalisedEmail(email));
-  if (account == null || !account.IsActive || account.PasswordHash == null) {
-    Security.VerifyPassword(password);
-    throw new ValidationException("That is not your current password.");
-  }
-  if (!Security.VerifyPassword(password, account.PasswordHash)) {
-    throw new ValidationException("That is not your current password.");
-  }
-  return account;
-}
-
-/// Mail `address` what proves it — a link AND a six-digit code, either one enough — for the account's own address
-/// (`isChange` false) or the one it wants to move to. The link works for three days, the code for fifteen minutes.
-void SendCheck(User account, string address, bool isChange) { IssueEmailCheck(account, address, isChange); }
-
-/// `SendCheck`, answering the check it recorded — for a caller that offers a way to call it off. With `mail` false the
-/// check is recorded exactly as one that was mailed, and its link and code go nowhere: nobody can ever prove it. With
-/// `askedBy`, the move was asked for by that person, not the account (`AskAddressFor`), and the mail says so.
-internal EmailCheck IssueEmailCheck(User account, string address, bool isChange, bool mail = true, string askedBy = "") {
-  var token = Security.RandomId(32);
-  var check = new EmailCheck { Account = account, Email = address, IsChange = isChange, TokenHash = TokenHash(token),
-                               ExpiresAt = DateTime.UtcNow + VerificationLifetime() };
-  var code = IssueCode(account, CodeChannel.Email, CodePurpose.ProveAddress, address, check: check);
-  if (mail) {
-    var mails = App.Setting<AccountsSetup>().Mails;
-    var link = AccountsLink($"/verify-email/{token}");
-    SendRendered(address, askedBy != "" ? mails.VerificationAskedFor(account, address, link, code, askedBy)
-                                        : mails.Verification(account, address, link, isChange, code),
-                 "verify-" + TokenHash(token));
-  }
-  return check;
-}
-
-/// May `account` be mailed another address check (a verification, a move's confirmation) to `address`? Not when it was
-/// mailed one to that address in the last minute — pressing the button twice is one mail; not past `MailsAnHour()` and
-/// `MailsADay()` checks for the account; and not past those to the address, whichever accounts asked — so nobody fills
-/// a stranger's inbox, or makes the app's mail look like spam, however many accounts they make. Each check is counted
-/// whether it was mailed, proven or called off.
-///
-/// SECURITY-INVARIANT(accounts-mail-to-an-address-is-rate-limited): reset links (`RequestPasswordReset`) and address
-/// checks (`RequestVerification`, `ChangeEmail`) are mailed at most once a minute, `MailsAnHour()` an hour and
-/// `MailsADay()` a day — per account, and for checks per address too — and every ask is answered the same, mailed or
-/// not. Guarded by tests/email.test.osy (asking_to_move_twice_within_a_minute_mails_once,
-/// an_account_asks_to_move_five_times_an_hour_and_an_address_is_asked_for_five_times_an_hour,
-/// a_new_verification_link_is_mailed_at_most_five_times_an_hour) and tests/reset.test.osy
-/// (the_sixth_reset_in_an_hour_and_the_twenty_first_in_a_day_mail_nothing).
-bool MayMailACheck(User account, string address) {
-  // A check made at `t` lapses at `t + VerificationLifetime()`, so those made since `since` lapse after `since + VerificationLifetime()`.
-  var now = DateTime.UtcNow;
-  var aMinuteAgo = now + VerificationLifetime() - TimeSpan.FromMinutes(1);
-  var anHourAgo = now + VerificationLifetime() - TimeSpan.FromHours(1);
-  var aDayAgo = now + VerificationLifetime() - TimeSpan.FromDays(1);
-  if (EmailCheck.Any(c => c.Account == account && c.Email == address && c.ExpiresAt > aMinuteAgo)) { return false; }
-  if (EmailCheck.Count(c => c.Account == account && c.ExpiresAt > anHourAgo) >= MailsAnHour()) { return false; }
-  if (EmailCheck.Count(c => c.Account == account && c.ExpiresAt > aDayAgo) >= MailsADay()) { return false; }
-  if (EmailCheck.Count(c => c.Email == address && c.ExpiresAt > anHourAgo) >= MailsAnHour()) { return false; }
-  if (EmailCheck.Count(c => c.Email == address && c.ExpiresAt > aDayAgo) >= MailsADay()) { return false; }
-  return true;
-}
-
-/// A fresh verification of the account's own address, unless a code for it is still live — a sign-in that must prove the
-/// address needs a code it can type, and a three-day link alone is not one.
-void EnsureVerification(User account) {
-  var now = DateTime.UtcNow;
-  if (OneTimeCode.Any(c => c.Account == account && c.Purpose == CodePurpose.ProveAddress && c.Destination == account.Email
-                           && c.UsedAt == null && c.ExpiresAt > now)) {
-    return;
-  }
-  SendCheck(account, account.Email, false);
-}
-
-/// An absolute link into the app, for a mail.
-public string AccountsLink(string path) {
-  return App.BaseUrl.TrimEnd('/') + path;
-}

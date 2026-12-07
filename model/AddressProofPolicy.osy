@@ -1,0 +1,16 @@
+namespace Osysharp.UserAccounts;
+
+/// Whose address must be proven before they are signed in, beyond `RequireVerifiedEmail` (which asks it of everybody). By
+/// default nobody else's; an app that needs it of some people derives and says whose:
+///
+///     public class CustomersProveTheirAddress : AddressProofPolicy {
+///       public override bool Required(User account) { return !(account is Agent); }
+///     }
+///     app.Accounts = new AccountsSetup { …, AddressProof = new CustomersProveTheirAddress() };
+///
+/// Such an account's first sign-in — and its sign-up — answers `MustVerify` and no ticket: a mail with a code and a link
+/// goes to the address, and the sign-in screen takes the code (`AddressCodeStep`). Once proven, it signs in as usual.
+public class AddressProofPolicy {
+  /// Must `account` prove its address before it is signed in? Asked at each sign-in and sign-up of an unproven account.
+  public virtual bool Required(User account) { return false; }
+}

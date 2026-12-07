@@ -1,0 +1,29 @@
+namespace Osysharp.UserAccounts;
+
+/// The second step: a challenge `SignIn` answered, and a code — the authenticator app's, or a recovery code; or, for an
+/// account that chose a texted code as its second step, the code texted to its phone. Answers a `SignInStep`: its `Ticket`,
+/// or an empty step for a code that does not fit; throws the sentence to show when the challenge is spent or the account has
+/// had too many wrong codes.
+[AuthMethod]
+public SignInStep SignInWithCode(string challenge, string code) {
+  var pending = SignInChallenge.FirstOrDefault(c => c.TokenHash == Accounts.TokenHash(challenge));
+  var now = DateTime.UtcNow;
+  if (pending == null || pending.UsedAt != null || pending.ExpiresAt < now || !pending.Account.IsActive
+      || pending.ForEnrolment || (pending.Account.TotpSecret == null && !pending.Account.TextedSecondStep())) {
+    if (pending != null && pending.PendingToken != null) { pending.PendingToken = null; UnitOfWork.Commit(); }
+    throw new ValidationException("That sign-in has expired — start again with your password.");
+  }
+  var account = pending.Account;
+  if (account.TotpSecret == null) { return pending.WithTextedCode(code); }
+  account.RefuseWhenLockedOut();
+  if (!account.CodeFits(code)) {
+    pending.Misses = pending.Misses + 1;
+    if (pending.Misses >= SignInChallenge.MissesAllowed()) { pending.Spend(); }
+    SecondFactorMiss.Record(account);
+    return new SignInStep();
+  }
+  var via = pending.Way();
+  via.SecondStep = "app";
+  pending.Spend();
+  return new SignInStep { Ticket = account.AdmitBy(via) };
+}

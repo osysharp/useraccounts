@@ -1,0 +1,16 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountSecondFactorResetMail(User account) {
+  subject => $"Your two-step sign-in for {Accounts.AppName()} was reset";
+  render {
+    EmailLayout(Accounts.AppName(), preview: "Set it up again the next time you sign in.") {
+      EmailHeading("Your two-step sign-in was reset");
+      EmailText($"Somebody who looks after {Accounts.AppName()}'s people reset two-step sign-in for {account.Email} — usually because a phone was lost. Your authenticator app and your recovery codes no longer sign you in, and you were signed out everywhere.");
+      EmailText("Sign in with your password and set two-step sign-in up again from your account page — or, where it is required of you, the sign-in itself will ask.");
+      EmailNote("If you did not ask for this, tell the person who runs the app at once, and choose a new password.");
+    }
+  }
+}

@@ -1,0 +1,93 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+using Osysharp.Mail;
+using Osysharp.Sms;
+
+partial entity User {
+  // The address: a move confirmed by the new address, and the checks mailed to prove one.
+
+  /// Move the account to the new address `check` proved — the ONE place an account's own address changes (`User`'s
+  /// `deny update Email except via ConfirmAddressChange`): only after a message sent to that address came back. Called by
+  /// `EmailCheck.Prove` for a change, inside the sign-in flow that opened the link or took the code.
+  ///
+  /// SECURITY-INVARIANT(accounts-an-address-moves-only-when-the-new-one-confirms): no caller — the account itself, the
+  /// app's staff, a client's unit of work, an API call — writes `Email` on an account; it moves here, once the new address
+  /// received the link or the code, or in the recorded run of the desk's `AddressChangeRequest.ChangeAddressFor` or of `AddressChangeRequest.AskAddressFor` (which
+  /// replaces only an address never proven, and proves nothing: AssistedChange.osy). Guarded by
+  /// tests/email.test.osy (an_address_changes_only_through_its_confirmation).
+  [Server, Authorize(IsAuthenticator)]
+  public static void ConfirmAddressChange(EmailCheck check) {
+    var account = check.Account;
+    if (!check.IsChange) { throw new ValidationException("That link proves an address; it does not move the account."); }
+    if (Principal.Any(p => p.Email == check.Email && p.Id != account.Id)) {
+      throw new ValidationException("Another account has taken that address since you asked. Choose another.");
+    }
+    // SECURITY-INVARIANT(sessions-valid-from-the-accounts-last-change): moving the address moves where a password is
+    // reset to, so it is as much a change of the account's way in as a new password — every other session ends when
+    // this commits, as after a password change. Guarded by tests/sessions.test.osy.
+    Security.EndOtherSessions(account.Id);
+    PresenceProof.EndFor(account.Id);
+    account.Email = check.Email;
+  }
+
+  /// Mail `address` what proves it — a link AND a six-digit code, either one enough — for the account's own address
+  /// (`isChange` false) or the one it wants to move to. The link works for three days, the code for fifteen minutes.
+  internal void SendCheck(string address, bool isChange) { this.IssueEmailCheck(address, isChange); }
+
+  /// `User.SendCheck`, answering the check it recorded — for a caller that offers a way to call it off. With `mail` false the
+  /// check is recorded exactly as one that was mailed, and its link and code go nowhere: nobody can ever prove it. With
+  /// `askedBy`, the move was asked for by that person, not the account (`AddressChangeRequest.AskAddressFor`), and the mail says so.
+  internal EmailCheck IssueEmailCheck(string address, bool isChange, bool mail = true, string askedBy = "") {
+    var token = Security.RandomId(32);
+    var check = new EmailCheck { Account = this, Email = address, IsChange = isChange, TokenHash = Accounts.TokenHash(token),
+                                 ExpiresAt = DateTime.UtcNow + VerificationLifetime() };
+    var code = this.IssueCode(CodeChannel.Email, CodePurpose.ProveAddress, address, check: check);
+    if (mail) {
+      var mails = App.Setting<AccountsSetup>().Mails;
+      var link = Accounts.Link($"/verify-email/{token}");
+      SendRendered(address, askedBy != "" ? mails.VerificationAskedFor(this, address, link, code, askedBy)
+                                          : mails.Verification(this, address, link, isChange, code),
+                   "verify-" + Accounts.TokenHash(token));
+    }
+    return check;
+  }
+
+  /// May `account` be mailed another address check (a verification, a move's confirmation) to `address`? Not when it was
+  /// mailed one to that address in the last minute — pressing the button twice is one mail; not past `Accounts.MailsAnHour()` and
+  /// `Accounts.MailsADay()` checks for the account; and not past those to the address, whichever accounts asked — so nobody fills
+  /// a stranger's inbox, or makes the app's mail look like spam, however many accounts they make. Each check is counted
+  /// whether it was mailed, proven or called off.
+  ///
+  /// SECURITY-INVARIANT(accounts-mail-to-an-address-is-rate-limited): reset links (`RequestPasswordReset`) and address
+  /// checks (`RequestVerification`, `ChangeEmail`) are mailed at most once a minute, `Accounts.MailsAnHour()` an hour and
+  /// `Accounts.MailsADay()` a day — per account, and for checks per address too — and every ask is answered the same, mailed or
+  /// not. Guarded by tests/email.test.osy (asking_to_move_twice_within_a_minute_mails_once,
+  /// an_account_asks_to_move_five_times_an_hour_and_an_address_is_asked_for_five_times_an_hour,
+  /// a_new_verification_link_is_mailed_at_most_five_times_an_hour) and tests/reset.test.osy
+  /// (the_sixth_reset_in_an_hour_and_the_twenty_first_in_a_day_mail_nothing).
+  internal bool MayMailACheck(string address) {
+    // A check made at `t` lapses at `t + VerificationLifetime()`, so those made since `since` lapse after `since + VerificationLifetime()`.
+    var now = DateTime.UtcNow;
+    var aMinuteAgo = now + VerificationLifetime() - TimeSpan.FromMinutes(1);
+    var anHourAgo = now + VerificationLifetime() - TimeSpan.FromHours(1);
+    var aDayAgo = now + VerificationLifetime() - TimeSpan.FromDays(1);
+    if (EmailCheck.Any(c => c.Account == this && c.Email == address && c.ExpiresAt > aMinuteAgo)) { return false; }
+    if (EmailCheck.Count(c => c.Account == this && c.ExpiresAt > anHourAgo) >= Accounts.MailsAnHour()) { return false; }
+    if (EmailCheck.Count(c => c.Account == this && c.ExpiresAt > aDayAgo) >= Accounts.MailsADay()) { return false; }
+    if (EmailCheck.Count(c => c.Email == address && c.ExpiresAt > anHourAgo) >= Accounts.MailsAnHour()) { return false; }
+    if (EmailCheck.Count(c => c.Email == address && c.ExpiresAt > aDayAgo) >= Accounts.MailsADay()) { return false; }
+    return true;
+  }
+
+  /// A fresh verification of the account's own address, unless a code for it is still live — a sign-in that must prove the
+  /// address needs a code it can type, and a three-day link alone is not one.
+  internal void EnsureVerification() {
+    var now = DateTime.UtcNow;
+    if (OneTimeCode.Any(c => c.Account == this && c.Purpose == CodePurpose.ProveAddress && c.Destination == this.Email
+                             && c.UsedAt == null && c.ExpiresAt > now)) {
+      return;
+    }
+    this.SendCheck(this.Email, false);
+  }
+}

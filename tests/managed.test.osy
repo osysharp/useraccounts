@@ -27,7 +27,7 @@ void RecordDirectly(string name) { new ManagedAccountRequest { Name = name }; }
 
 [Test(Household)]
 void a_member_makes_an_account_for_a_child_that_cannot_sign_in() {
-  runas (Mo) { MakeManagedAccount("  Sam  "); }
+  runas (Mo) { ManagedAccountRequest.Make("  Sam  "); }
   runas (AuthBootstrap) {
     var record = ManagedAccountRequest.Single(r => r.Name == "Sam");
     Assert.Equal(ManagedAccountState.Made, record.State);
@@ -39,19 +39,19 @@ void a_member_makes_an_account_for_a_child_that_cannot_sign_in() {
     Assert.Equal("Sam", sam.DisplayName);
     Assert.Null(sam.PasswordHash);
     Assert.True(sam.Email.EndsWith("@managed.invalid"));
-    Assert.True(IsManaged(sam));
+    Assert.True(sam.IsManaged());
     // Nobody can sign in with it, and asking for a reset sends nothing.
     Assert.Equal("", SignIn(sam.Email, "anything-at-all").Ticket ?? "");
     RequestPasswordReset(sam.Email);
     Assert.Equal(0, MailsTo(sam.Email, ""));
     // …and the guardian's list names it.
-    Assert.Equal(1, ManagedAccountsOf(User.Single(u => u.Email == "mo@desk.test")).Count);
+    Assert.Equal(1, ManagedAccountRequest.Count(r => r.Guardian!.Email == "mo@desk.test" && r.Account != null));
   }
 }
 
 [Test(Household)]
 void nobody_the_app_did_not_name_may_make_one_and_the_record_is_never_written_directly() {
-  runas (Vi) { Assert.Throws<NotAuthorized>(() => MakeManagedAccount("Kit")); }
+  runas (Vi) { Assert.Throws<NotAuthorized>(() => ManagedAccountRequest.Make("Kit")); }
   runas (Mo) { Assert.Denied(() => RecordDirectly("Kit")); }
   runas (AuthBootstrap) {
     Assert.Equal(0, ManagedAccountRequest.Count());
@@ -61,23 +61,23 @@ void nobody_the_app_did_not_name_may_make_one_and_the_record_is_never_written_di
 
 [Test(Household)]
 void a_name_is_needed() {
-  runas (Mo) { Assert.Contains("Give the account a name", Assert.Throws(() => MakeManagedAccount("   ")).Message); }
+  runas (Mo) { Assert.Contains("Give the account a name", Assert.Throws(() => ManagedAccountRequest.Make("   ")).Message); }
 }
 
 [Test(Household)]
 void the_guardian_gives_it_an_address_and_it_moves_only_when_that_address_confirms() {
-  runas (Mo) { MakeManagedAccount("Sam"); }
+  runas (Mo) { ManagedAccountRequest.Make("Sam"); }
   User? sam = null;
   runas (AuthBootstrap) { sam = ManagedAccountRequest.Single(r => r.Name == "Sam").Account!; }
   // Somebody else's child is not theirs to give an address to.
   runas (Lu) {
-    Assert.Contains("Only the person who looks after", Assert.Throws(() => GiveManagedAccountAnAddress(sam!, "sam@desk.test")).Message);
+    Assert.Contains("Only the person who looks after", Assert.Throws(() => ManagedAccountAddress.Give(sam!, "sam@desk.test")).Message);
   }
-  runas (Mo) { GiveManagedAccountAnAddress(sam!, "Sam@Desk.test"); }
+  runas (Mo) { ManagedAccountAddress.Give(sam!, "Sam@Desk.test"); }
   string token = "";
   runas (AuthBootstrap) {
     // Not moved yet — a link went to the new address.
-    Assert.True(IsManaged(User.Single(u => u.DisplayName == "Sam")));
+    Assert.True(User.Single(u => u.DisplayName == "Sam").IsManaged());
     token = TokenIn("sam@desk.test", "/verify-email/");
     Assert.NotEqual("", token);
     Assert.Equal(ManagedAccountState.Made, ManagedAccountAddress.Single().State);
@@ -86,7 +86,7 @@ void the_guardian_gives_it_an_address_and_it_moves_only_when_that_address_confir
   runas (AuthBootstrap) {
     var moved = User.Single(u => u.DisplayName == "Sam");
     Assert.Equal("sam@desk.test", moved.Email);
-    Assert.False(IsManaged(moved));
+    Assert.False(moved.IsManaged());
   }
   // Sam chooses a password the way anybody does, and signs in.
   runas (AuthBootstrap) { RequestPasswordReset("sam@desk.test"); }
@@ -98,10 +98,10 @@ void the_guardian_gives_it_an_address_and_it_moves_only_when_that_address_confir
 
 [Test(Household)]
 void erasing_the_person_erases_the_name_their_record_kept() {
-  runas (Mo) { MakeManagedAccount("Sam"); }
+  runas (Mo) { ManagedAccountRequest.Make("Sam"); }
   User? sam = null;
   runas (AuthBootstrap) { sam = ManagedAccountRequest.Single(r => r.Name == "Sam").Account!; }
-  // The app's erasure run (tests/model/erasure.osy) — the kit's `EraseAccount`, as the system.
+  // The app's erasure run (tests/model/erasure.osy) — the kit's `User.Erase`, as the system.
   runas (Mo) { new AccountErasure { Account = sam! }; }
   runas (AuthBootstrap) {
     Assert.False(ManagedAccountRequest.Any(r => r.Name == "Sam"));
@@ -112,7 +112,7 @@ void erasing_the_person_erases_the_name_their_record_kept() {
 /// The managed account Mo made for `name`.
 User ManagedOf(string name) {
   User? made = null;
-  runas (Mo) { MakeManagedAccount(name); }
+  runas (Mo) { ManagedAccountRequest.Make(name); }
   runas (AuthBootstrap) { made = ManagedAccountRequest.Single(r => r.Name == name).Account!; }
   return made!;
 }
@@ -122,22 +122,22 @@ void giving_an_address_is_mailed_within_the_limits_and_a_taken_address_is_answer
   // An address another account uses is answered exactly as a free one — no "taken" — and is mailed nothing; the account
   // never moves there.
   var sam = ManagedOf("Sam");
-  runas (Mo) { GiveManagedAccountAnAddress(sam, "lu@desk.test"); }
+  runas (Mo) { ManagedAccountAddress.Give(sam, "lu@desk.test"); }
   runas (AuthBootstrap) {
     Assert.Equal(0, MailsTo("lu@desk.test", ""));
     Assert.Equal(1, ManagedAccountAddress.Count(a => a.Address == "lu@desk.test"));
-    Assert.True(IsManaged(User.Single(u => u.DisplayName == "Sam")));
+    Assert.True(User.Single(u => u.DisplayName == "Sam").IsManaged());
   }
   // Pressing it twice within a minute mails once.
   TestClock.Advance(TimeSpan.FromMinutes(2));
-  runas (Mo) { GiveManagedAccountAnAddress(sam, "sam@desk.test"); }
-  runas (Mo) { GiveManagedAccountAnAddress(sam, "sam@desk.test"); }
+  runas (Mo) { ManagedAccountAddress.Give(sam, "sam@desk.test"); }
+  runas (Mo) { ManagedAccountAddress.Give(sam, "sam@desk.test"); }
   runas (AuthBootstrap) { Assert.Equal(1, MailsTo("sam@desk.test", "")); }
   // Many managed accounts given one stranger's address: five mails an hour, however many accounts ask.
   for (var i = 0; i < 7; i++) {
     TestClock.Advance(TimeSpan.FromMinutes(2));
     var kid = ManagedOf($"Kid {i}");
-    runas (Mo) { GiveManagedAccountAnAddress(kid, "stranger@else.test"); }
+    runas (Mo) { ManagedAccountAddress.Give(kid, "stranger@else.test"); }
   }
   runas (AuthBootstrap) { Assert.Equal(5, MailsTo("stranger@else.test", "")); }
 }

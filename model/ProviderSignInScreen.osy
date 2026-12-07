@@ -1,0 +1,6 @@
+namespace Osysharp.UserAccounts;
+
+[Composable]
+internal component ProviderSignInScreen() {
+  render { AccountsFrame("Signing in") { ProviderSignIn(); } }
+}

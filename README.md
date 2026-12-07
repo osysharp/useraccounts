@@ -9,7 +9,7 @@ and the app writes **its roles and one setting**:
 // app.osy
 use Osysharp.Identity@0;
 use Osysharp.Mail@0;
-use Osysharp.UserAccounts@2;
+use Osysharp.UserAccounts@3;
 use Osysharp.EmailTemplates@0;
 use Osysharp.Ui;
 use Osysharp.Workflow;
@@ -75,15 +75,16 @@ Every colour, face and size on these pages is a theme token, so the app's own th
   confirm nothing, and every browser signed in to the account is signed out. The account page's pending-address row
   has a Cancel of its own, for an address typed wrong.
 - **Your desk can move an account for somebody who lost their address — on the record.** A person the app names
-  (`policy ChangesAccountsFor => IsDesk;` — nobody until it does) calls `ChangeAddressFor(account, newAddress,
-  reason)` — "ID checked at the desk". The account moves at once; who did it, when and why is kept; the old address is
-  told it moved and the new one is welcomed — nothing to click in either.
+  (`policy ChangesAccountsFor => IsDesk;` — nobody until it does) calls
+  `AddressChangeRequest.ChangeAddressFor(account, newAddress, reason)` — "ID checked at the desk". The account moves at
+  once; who did it, when and why is kept; the old address is told it moved and the new one is welcomed — nothing to
+  click in either.
 - **Signing up first with somebody else's address gets you nothing.** The first time an account's address is proven,
   the link or code proves it only together with the password the account was made with (the sign-up and sign-in
   screens pass it along, so the person who made it is not asked again) — or with a NEW password, which hands the
   account to whoever holds the address and clears every way in set up before: the old password, two-step sign-in, a
   phone, linked providers.
-- **Erasing an account leaves no way in.** `EraseAccount(account)`, called from your erasure's run, clears the address,
+- **Erasing an account leaves no way in.** `account.Erase()`, called from your erasure's run, clears the address,
   the name, the password, two-step sign-in, a phone, linked providers, roles, sessions, every link and code sent to it and
   the outbox's copies of that mail — and keeps the row, which work it did still names.
 - **One address, one account**, across every kind of account. A phone number may be proven by several accounts (one
@@ -93,7 +94,7 @@ Every colour, face and size on these pages is a theme token, so the app's own th
   it, however many accounts ask. Which accounts may keep a number for texts is yours to say (`AccountsSetup.Phone`).
 - **A phone number says what it is for.** For **calls** — any number, a landline too — it is recorded once the person
   confirms it is them, with no code, and nothing is ever texted to it. For **texts** it must be a mobile: a code is
-  texted to it, and only once that code comes back is it ever texted anything (`NumberToText` is the one answer to
+  texted to it, and only once that code comes back is it ever texted anything (`User.NumberToText` is the one answer to
   where an account may be texted — use it for your own texts too).
 - **Sign-up gives only the roles the app chose** (`SignupRole`, and `FirstAccountRole` for the very first account),
   never one the visitor names. `SignupOpen = false` closes it.
@@ -143,7 +144,7 @@ What holds:
 app.Accounts = new AccountsSetup {
   AppName = "…",              SignupOpen = true,           SignupRole = AppRole.…,     FirstAccountRole = AppRole.…,
   MinPasswordLength = 10,     RequireVerifiedEmail = false, HomePath = "/",
-  Mails = new AccountMails(), // derive to write your own words for each mail
+  Mails = new AccountMails(), // derive to write your own words for each mail; base.<Mail>(…) keeps the kit's
   Kinds = new AccountKinds(), // derive to make your own kind of account on sign-up
   SecondFactor = new SecondFactorPolicy(),   // derive to say who must use two-step sign-in
   AddressProof = new AddressProofPolicy(),   // derive to say whose address must be proven before a first sign-in
@@ -157,8 +158,8 @@ app.Accounts = new AccountsSetup {
 On a zone, an organisation that registered its own sign-in client in Admin has it offered on its apps' sign-in pages too, after
 the app's own providers: `org:<key>`, with the label the organisation gave it ("Continue with Acme Okta") and the mark of its
 kind. Only the app's own organisation's clients are offered, only one whose secret is held in that zone, and none off a zone.
-`ProviderLabel(p)` says what a button says and `ProviderKind(p)` an `org:` client's kind; a test states them with
-`ProviderLabel.Stub(p => …)` and `ProviderKind.Stub(p => …)`, as it states what is offered with `OfferedSignInProviders.Stub`.
+`Providers.NameOf(p)` says what a button says and `Providers.KindOf(p)` an `org:` client's kind; a test states them with
+`Providers.NameOf.Stub(p => …)` and `Providers.KindOf.Stub(p => …)`, as it states what is offered with `Providers.Offered.Stub`.
 
 Every "Continue with …" and "Link …" button shows its provider's mark. GitHub, Google and Microsoft have theirs built in;
 any other provider shows the plain sign-in glyph until the app gives it one, from its own icons:
@@ -183,20 +184,20 @@ with Google.". A subdomain is bound too.
   Such a rule binds the organisation's apps on its zones only. Admin runs no organisation's client, so the rule never
   binds Admin's own sign-in.
 
-`ProviderOnlyProblem(value)` says in a sentence what is wrong with a value, or "" when it is a rule. An app's
+`User.ProviderOnlyProblem(value)` says in a sentence what is wrong with a value, or "" when it is a rule. An app's
 `SignInRules` (`SignInRulePolicy.ProviderOnly`) can add a binding but can never lift the locked one.
 
 ## Staff and their roles
 
 A new account gets the role sign-up gives it. A manager giving staff their roles and taking them back — with a record of
 who changed what, deactivating somebody who left, signing a person out everywhere — is **Osysharp.UserManagement**, the user
-manager. An app with more than one role usually adds it: `use Osysharp.UserManagement@0;`.
+manager. An app with more than one role usually adds it: `use Osysharp.UserManagement@1;`.
 
 ## An account for somebody who never signs in
 
-A child a parent books for, a walk-in at the desk: `MakeManagedAccount("Sam")` makes a real account with no password and
+A child a parent books for, a walk-in at the desk: `ManagedAccountRequest.Make("Sam")` makes a real account with no password and
 no address anybody can mail, recorded with who made it and who looks after it. Who may is the app's to say:
-`policy MakesManagedAccounts => IsMember;`. Later, `GiveManagedAccountAnAddress(account, "sam@example.com")` sends a
+`policy MakesManagedAccounts => IsMember;`. Later, `ManagedAccountAddress.Give(account, "sam@example.com")` sends a
 link; the account moves there once it is opened, and Sam chooses a password like anybody else. The link is held to the
 same limits as any address check, and an address another account uses is answered exactly as a free one — it is mailed
 nothing and the account never moves there.
@@ -267,23 +268,26 @@ What holds:
 
 The checks a browser's answer needs — CBOR, COSE keys, ES256 / RS256 / EdDSA signatures — are the platform's
 (`WebAuthn.*`); the prompt is the browser's (`Passkey.Create`, `Passkey.Get`). Everything that decides about an account
-is this kit's `model/Passkeys.osy`, in Osy#.
+is this kit's `model/PasskeyCredential.osy`, `model/PasskeyCeremony.osy`, `model/PasskeyStart.osy`, `model/PasskeyAdding.osy`, `model/PasskeyRegistered.osy`, `model/PasskeyFacts.osy`, `model/PasskeysFacts.osy`, `model/StartPasskeySignIn.osy`, `model/SignInWithPasskey.osy`, `model/AddPasskey.osy`, `model/RemovePasskey.osy`, `model/RemovePassword.osy`, `model/PresenceProof.osy`, `model/Accounts.osy`, `model/User.osy`, in Osy#.
 
 ## Building your own on top of it
 
 The pieces are separate on purpose. The forms (`SignInForm` — which carries the code step and the set-up step —
 `SignUpForm`, `ForgotPasswordForm`, `ResetPasswordForm(token)`, `VerifyEmailResult(token)`, `AccountSettings`,
-`SecondFactorEnrolment`, `RecoveryCodeList`) go in any frame of your own. The flows are ordinary functions — `SignIn`,
+`SecondFactorEnrolment`, `RecoveryCodeList`, and `SecondFactorCodeStep(challenge, then)`, the code step alone, for a
+form of your own whose sign-in answers a challenge) go in any frame of your own, and the screens (`SignInScreen`, `SignUpScreen`,
+`ForgotPasswordScreen`, `ResetPasswordScreen(token)`, `VerifyEmailScreen(token)`, `AccountScreen`) are the kit's pages without
+their routes, for a page of your own that takes one over. The flows are ordinary functions — `SignIn`,
 `SignUp` (both answer a `SignInStep`: a ticket, a challenge, or "set it up first"), `SignInWithCode`, `RequestPasswordReset`,
-`ResetPassword`, `ChangePassword`, `ChangeEmail`, `CancelAddressChange`, `CancelMyAddressChange`, `VerifyEmail`, `EnableSecondFactor`, `DisableSecondFactor`,
+`ResetPassword`, `ChangePassword`, `ChangeEmail`, `CancelAddressChange`, `EmailCheck.CancelMyAddressChange`, `VerifyEmail`, `EnableSecondFactor`, `DisableSecondFactor`,
 `NewRecoveryCodes`, `StartPasskeySignIn`, `SignInWithPasskey`, `AddPasskey`, `RemovePasskey`, `RemovePassword` — and an app that states its own `app.AuthBootstrap` replaces the kit's wiring whole. A sign-in that is
 not a password (a company's identity provider, a code by text message) builds on
 [Osysharp.Identity](https://osyrin.com/templates/kits/identity/) directly.
 
 **A door of your own** — say an application to a waitlist, with `SignupOpen = false` — is built from the kit's own
-pieces: `SignUpAtDoor` makes the account (answering a taken address exactly like a new one) — or, for a door that asks
-for an address and nothing else, `MailDoorCode` mails a code and `ProveDoorCode` takes it back — `TextPhoneCode` and
-`ProvePhoneCode` prove a phone for the account your door has established, and `AccountsSetup.OwnDoor` sends a provider
+pieces: `User.SignUpAtDoor` makes the account (answering a taken address exactly like a new one) — or, for a door that asks
+for an address and nothing else, `OneTimeCode.MailDoorCode` mails a code and `User.ProveDoorCode` takes it back — `User.TextPhoneCode` and
+`User.ProvePhoneCode` prove a phone for the account your door has established, and `AccountsSetup.OwnDoor` sends a provider
 sign-in for an account your door has not finished with back to the door instead of signing it in.
 
 ## Examples
@@ -296,7 +300,7 @@ using Osysharp.UserAccounts;
 
 [Test(AssistedDesk)]
 void the_desk_moves_the_account_at_once_and_records_who_and_why() {
-  runas (Lead) { ChangeAddressFor(User.Single(u => u.Email == "bo@desk.test"), "Bo.Home@desk.test", "ID checked at the desk"); }
+  runas (Lead) { AddressChangeRequest.ChangeAddressFor(User.Single(u => u.Email == "bo@desk.test"), "Bo.Home@desk.test", "ID checked at the desk"); }
   runas (AuthBootstrap) {
     // Moved now — no confirmation from either address.
     Assert.Equal("bo.home@desk.test", User.Single(u => u.DisplayName == "Bo").Email);
@@ -331,8 +335,8 @@ void a_new_and_a_taken_address_are_answered_the_same_step() {
   SignInStep fresh = new SignInStep();
   SignInStep taken = new SignInStep();
   runas (AuthBootstrap) {
-    fresh = MailDoorCode("newcomer@desk.test");
-    taken = MailDoorCode("ada@desk.test");
+    fresh = OneTimeCode.MailDoorCode("newcomer@desk.test");
+    taken = OneTimeCode.MailDoorCode("ada@desk.test");
   }
   Assert.True(fresh.MustVerify);
   Assert.True(taken.MustVerify);
@@ -346,7 +350,7 @@ void a_new_and_a_taken_address_are_answered_the_same_step() {
   Assert.Equal(1, DoorMailsTo("ada@desk.test"));
   runas (AuthBootstrap) {
     Assert.Equal(1, User.Count(u => u.Email == "ada@desk.test"));
-    Assert.True(HasNoWayIn(User.Single(u => u.Email == "newcomer@desk.test")));
+    Assert.True(User.Single(u => u.Email == "newcomer@desk.test").HasNoWayIn());
   }
 }
 ```

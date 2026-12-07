@@ -49,20 +49,20 @@ void passkey_refused_when_provider_only() {
   PasskeyAdding first = new PasskeyAdding();
   runas (AuthBootstrap) { first = AddPasskey("ada@acme.test", "correct-horse-1"); }
   runas (AuthBootstrap) {
-    AddPasskey("ada@acme.test", "", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyOrigin()), "MacBook");
+    AddPasskey("ada@acme.test", "", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyCeremony.Origin()), "MacBook");
   }
   string handle = "";
-  runas (AuthBootstrap) { handle = PasskeyHandle(User.Single(u => u.Email == "ada@acme.test")); }
+  runas (AuthBootstrap) { handle = User.Single(u => u.Email == "ada@acme.test").PasskeyHandle(); }
   AcmeSignsInWithGoogle();
   PasskeyStart start = new PasskeyStart();
   runas (AuthBootstrap) { start = StartPasskeySignIn(); }
-  var answer = WebAuthn.TestGet(key, start.Options, PasskeyOrigin(), handle, 1, true);
+  var answer = WebAuthn.TestGet(key, start.Options, PasskeyCeremony.Origin(), handle, 1, true);
   runas (AuthBootstrap) { Assert.Equal(Said(), Assert.Throws<ValidationException>(() => SignInWithPasskey(start.Token, answer)).Message); }
 }
 
 [Test(AcmeDesk)]
 void code_step_keeps_the_provider_way() {
-  var totp = NewSecondFactorSetup("ada@acme.test").Key;
+  var totp = Accounts.NewSecondFactorSetup("ada@acme.test").Key;
   SecondFactorOn adas = new SecondFactorOn();
   runas (AuthBootstrap) { adas = EnableSecondFactor("ada@acme.test", "correct-horse-1", totp, Totp.Code(totp)); }
   var spare = adas.RecoveryCodes[0];
@@ -85,7 +85,7 @@ void code_step_keeps_the_provider_way() {
   // The password's code step kept its way too: a right code (a recovery code) is refused at the ticket.
   runas (AuthBootstrap) { Assert.Equal(Said(), Assert.Throws<ValidationException>(() => SignInWithCode(byPassword, spare).Ticket).Message); }
   // …and so is the password's enrolment; Google's enrolment admits.
-  var key = NewSecondFactorSetup("root@acme.test").Key;
+  var key = Accounts.NewSecondFactorSetup("root@acme.test").Key;
   runas (AuthBootstrap) { Assert.Equal(Said(), Assert.Throws<ValidationException>(() => EnableSecondFactor("", "", key, Totp.Code(key), enrolledByPassword)).Message); }
   runas (AuthBootstrap) { step = SignInWithProvider(TestOAuth.PendingToken("root@acme.test", "Google", "", "acme.test")); }
   Assert.True(step.MustEnrol);
@@ -142,14 +142,14 @@ void rule_ignores_the_links_stored_domain() {
 
 [Test]
 void provider_only_value_checked() {
-  Assert.Equal("", ProviderOnlyProblem(""));
-  Assert.Equal("", ProviderOnlyProblem("google acme.com,acme.se"));
-  Assert.Equal("", ProviderOnlyProblem("Microsoft acme.com, 8f1d2c3b-4a5e-4f60-9a7b-0c1d2e3f4a5b"));
-  Assert.Contains("'github' is not a provider", ProviderOnlyProblem("github acme.com"));
-  Assert.Contains("'oidc' is not a provider", ProviderOnlyProblem("oidc acme.com"));
-  Assert.Contains("a space, then the domains", ProviderOnlyProblem("google"));
-  Assert.Contains("'acme' is not a domain", ProviderOnlyProblem("google acme"));
-  Assert.Contains("at least one domain", ProviderOnlyProblem("google , ,"));
+  Assert.Equal("", User.ProviderOnlyProblem(""));
+  Assert.Equal("", User.ProviderOnlyProblem("google acme.com,acme.se"));
+  Assert.Equal("", User.ProviderOnlyProblem("Microsoft acme.com, 8f1d2c3b-4a5e-4f60-9a7b-0c1d2e3f4a5b"));
+  Assert.Contains("'github' is not a provider", User.ProviderOnlyProblem("github acme.com"));
+  Assert.Contains("'oidc' is not a provider", User.ProviderOnlyProblem("oidc acme.com"));
+  Assert.Contains("a space, then the domains", User.ProviderOnlyProblem("google"));
+  Assert.Contains("'acme' is not a domain", User.ProviderOnlyProblem("google acme"));
+  Assert.Contains("at least one domain", User.ProviderOnlyProblem("google , ,"));
 }
 
 // ── OP-IdP1b4b: the review's fixes ──
@@ -208,15 +208,15 @@ void remove_password_refused_when_provider_only() {
   PasskeyAdding first = new PasskeyAdding();
   runas (AuthBootstrap) { first = AddPasskey("ada@acme.test", "correct-horse-1"); }
   runas (AuthBootstrap) {
-    AddPasskey("ada@acme.test", "", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyOrigin()), "MacBook");
+    AddPasskey("ada@acme.test", "", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyCeremony.Origin()), "MacBook");
   }
   string handle = "";
-  runas (AuthBootstrap) { handle = PasskeyHandle(User.Single(u => u.Email == "ada@acme.test")); }
+  runas (AuthBootstrap) { handle = User.Single(u => u.Email == "ada@acme.test").PasskeyHandle(); }
   AcmeSignsInWithGoogle();
   // Turning the password off with the passkey is refused: its fresh ticket is not Google's.
   PasskeyStart start = new PasskeyStart();
   runas (AuthBootstrap) { start = StartPasskeySignIn(); }
-  var answer = WebAuthn.TestGet(key, start.Options, PasskeyOrigin(), handle, 1, true);
+  var answer = WebAuthn.TestGet(key, start.Options, PasskeyCeremony.Origin(), handle, 1, true);
   runas (AuthBootstrap) { Assert.Equal(Said(), Assert.Throws<ValidationException>(() => RemovePassword("ada@acme.test", start.Token, answer)).Message); }
 }
 
@@ -231,7 +231,7 @@ void passkey_enrolment_keeps_the_password_way() {
   runas (AuthBootstrap) { first = AddPasskey("", "", "", "", "", step.Enrolment); }
   AcmeSignsInWithGoogle();
   // …so the passkey enrolment that finishes it admits with the password's way, and is refused.
-  runas (AuthBootstrap) { Assert.Equal(Said(), Assert.Throws<ValidationException>(() => AddPasskey("", "", "", "", "", step.Enrolment, first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyOrigin()), "MacBook")).Message); }
+  runas (AuthBootstrap) { Assert.Equal(Said(), Assert.Throws<ValidationException>(() => AddPasskey("", "", "", "", "", step.Enrolment, first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyCeremony.Origin()), "MacBook")).Message); }
 }
 
 // ── OP-IdP1b4c: the doors 4b left untested, and an override that adds ──
@@ -267,11 +267,11 @@ void phone_code_refused_when_provider_only() {
 void door_code_refused_when_provider_only() {
   // The mailed door code proves the address; the app's door then continues the sign-in, which is "no provider".
   AcmeSignsInWithGoogle();
-  runas (AuthBootstrap) { MailDoorCode("ada@acme.test"); }
+  runas (AuthBootstrap) { OneTimeCode.MailDoorCode("ada@acme.test"); }
   string code = "";
   runas (AuthBootstrap) { code = CodeIn("ada@acme.test"); }
   Assert.Equal(6, code.Length);
-  runas (AuthBootstrap) { Assert.Equal(Said(), Assert.Throws<ValidationException>(() => ContinueSignIn(ProveDoorCode("ada@acme.test", code))).Message); }
+  runas (AuthBootstrap) { Assert.Equal(Said(), Assert.Throws<ValidationException>(() => User.ProveDoorCode("ada@acme.test", code).ContinueSignIn()).Message); }
 }
 
 [Test(AcmeDesk)]
@@ -323,13 +323,13 @@ void AcmeWithAResetDesk() { new User { Email = "reset@acme.test", DisplayName = 
 
 [Test(AcmeWithAResetDesk)]
 void the_challenge_token_is_unreadable() {
-  var key = NewSecondFactorSetup("ada@acme.test").Key;
+  var key = Accounts.NewSecondFactorSetup("ada@acme.test").Key;
   runas (AuthBootstrap) { EnableSecondFactor("ada@acme.test", "correct-horse-1", key, Totp.Code(key, DateTime.UtcNow)); }
   AcmeSignsInWithGoogle();
   SignInStep first = new SignInStep();
   runas (AuthBootstrap) { first = SignInWithProvider(TestOAuth.PendingToken("ada@acme.test", "Google", "", "acme.test")); }
   Assert.Equal("app", first.ChallengeBy);
-  var hash = TokenHash(first.Challenge);
+  var hash = Accounts.TokenHash(first.Challenge);
   // The sign-in flow holds the token — without which the nulls below prove nothing…
   runas (AuthBootstrap) { Assert.NotNull(SignInChallenge.Single(c => c.TokenHash == hash).PendingToken); }
   // …a reader of the rows does not, by a query or a filter on it…
@@ -345,7 +345,7 @@ void the_challenge_token_is_unreadable() {
   // Lapsed: a challenge presented after its five minutes is refused, and its token is gone.
   SignInStep second = new SignInStep();
   runas (AuthBootstrap) { second = SignInWithProvider(TestOAuth.PendingToken("ada@acme.test", "Google", "", "acme.test")); }
-  var lapsed = TokenHash(second.Challenge);
+  var lapsed = Accounts.TokenHash(second.Challenge);
   runas (AuthBootstrap) { Assert.NotNull(SignInChallenge.Single(c => c.TokenHash == lapsed).PendingToken); }
   TestClock.Set(DateTime.UtcNow.AddMinutes(6));
   runas (AuthBootstrap) { Assert.Throws<ValidationException>(() => SignInWithCode(second.Challenge, Totp.Code(key, DateTime.UtcNow)).Ticket); }
@@ -372,7 +372,7 @@ string AddKeyByPassword(string email, string password) {
   PasskeyAdding first = new PasskeyAdding();
   runas (AuthBootstrap) { first = AddPasskey(email, password); }
   runas (AuthBootstrap) {
-    AddPasskey(email, "", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyOrigin()), "YubiKey");
+    AddPasskey(email, "", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyCeremony.Origin()), "YubiKey");
   }
   return key;
 }
@@ -380,8 +380,8 @@ string AddKeyByPassword(string email, string password) {
 /// The device's answer to `start` with `key`, a passkey of `email`'s account, at the counter `count`.
 string AnswerWith(string key, string email, PasskeyStart start, long count) {
   string handle = "";
-  runas (AuthBootstrap) { handle = PasskeyHandle(User.Single(u => u.Email == email)); }
-  return WebAuthn.TestGet(key, start.Options, PasskeyOrigin(), handle, count, true);
+  runas (AuthBootstrap) { handle = User.Single(u => u.Email == email).PasskeyHandle(); }
+  return WebAuthn.TestGet(key, start.Options, PasskeyCeremony.Origin(), handle, count, true);
 }
 
 [Test(AcmeDesk)]
@@ -444,11 +444,11 @@ void AcmeSignsInWithItsOkta() { DeskProviderOnly.Stub(() => "client:acme-okta ac
 
 [Test]
 void a_client_rule_value_is_checked() {
-  Assert.Equal("", ProviderOnlyProblem("client:acme-okta acme.test,acme.se"));
-  Assert.Equal("", ProviderOnlyProblem("Client:Acme-Okta acme.test"));
-  Assert.Contains("'acme_okta' is not a client key", ProviderOnlyProblem("client:acme_okta acme.test"));
-  Assert.Contains("'' is not a client key", ProviderOnlyProblem("client: acme.test"));
-  Assert.Contains("is not a domain", ProviderOnlyProblem("client:acme-okta 8f1d2c3b-4a5e-4f60-9a7b-0c1d2e3f4a5b"));
+  Assert.Equal("", User.ProviderOnlyProblem("client:acme-okta acme.test,acme.se"));
+  Assert.Equal("", User.ProviderOnlyProblem("Client:Acme-Okta acme.test"));
+  Assert.Contains("'acme_okta' is not a client key", User.ProviderOnlyProblem("client:acme_okta acme.test"));
+  Assert.Contains("'' is not a client key", User.ProviderOnlyProblem("client: acme.test"));
+  Assert.Contains("is not a domain", User.ProviderOnlyProblem("client:acme-okta 8f1d2c3b-4a5e-4f60-9a7b-0c1d2e3f4a5b"));
 }
 
 [Test(AcmeDesk)]
@@ -467,14 +467,14 @@ void a_client_rule_admits_only_its_client() {
   Assert.NotEqual("", step.Ticket);
 }
 
-/// `MustEnrol(account)` with no way — the form the kit offered before the way was kept — is a sign-in not through a
+/// `account.MustEnrol()` with no way — the form the kit offered before the way was kept — is a sign-in not through a
 /// provider: under the rule its enrolment is refused when two-step sign-in is set up, as a password's is.
 [Test(AcmeDesk)]
 void an_enrolment_made_without_a_way_is_refused_under_the_rule() {
   AcmeSignsInWithGoogle();
   SignInStep step = new SignInStep();
-  runas (AuthBootstrap) { step = MustEnrol(User.Single(u => u.Email == "root@acme.test")); }
+  runas (AuthBootstrap) { step = User.Single(u => u.Email == "root@acme.test").MustEnrol(); }
   Assert.True(step.MustEnrol);
-  var key = NewSecondFactorSetup("root@acme.test").Key;
+  var key = Accounts.NewSecondFactorSetup("root@acme.test").Key;
   runas (AuthBootstrap) { Assert.Equal(Said(), Assert.Throws<ValidationException>(() => EnableSecondFactor("", "", key, Totp.Code(key), step.Enrolment)).Message); }
 }

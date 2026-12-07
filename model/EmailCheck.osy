@@ -1,0 +1,138 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+
+/// A message sent to an address to prove it receives mail — to verify the account's own address, or to confirm a new
+/// one before the account moves to it (`IsChange`).
+///
+/// SECURITY-INVARIANT(accounts-address-proven-by-receipt): only the token's hash is stored and only the sign-in flow
+/// writes a row — so no account can make one whose token it already knows. An address is marked verified, and an
+/// account moves to a new address, only by presenting what a message SENT to that address carried. Guarded by
+/// tests/email.test.osy.
+public entity EmailCheck {
+  [Required] User Account;
+  /// The address the message went to — the one presenting its token proves.
+  [Required, MaxLength(255)] string Email;
+  /// True when proving it moves the account to `Email`.
+  bool IsChange = false;
+  [Required, Unique, MaxLength(64)] string TokenHash;
+  [Required] DateTime ExpiresAt;
+  DateTime? UsedAt;
+  /// For a change: the hash of the token in the "This wasn't me — cancel the change" link the OLD address was mailed
+  /// (`CancelAddressChange`). Null for a proof of the account's own address.
+  [Unique, MaxLength(64)] string? CancelTokenHash;
+  /// When the change was called off — by the old address's link, or from the account page — rather than confirmed.
+  DateTime? CancelledAt;
+  security {
+    allow read, create, update when IsAuthenticator;
+    // The account sees its own — which address a confirmation is on its way to (`Accounts.MyAddress`) — and never the hashes.
+    allow read when IsAuthenticated where Account == user;
+    deny read TokenHash, CancelTokenHash when !IsAuthenticator;
+    // …and calls off its own pending move from the account page — through `CancelMyAddressChange`, which spends it, and
+    // nothing else: what a confirmation proves and where it moves the account are the sign-in flow's alone.
+    allow update when IsAuthenticated where Account == user;
+    deny update Account, Email, IsChange, TokenHash, ExpiresAt, CancelTokenHash when !IsAuthenticator;
+    // The desk's move spends them too (`SpendPendingChangesForTheDesk`, from `AssistedAddressChange`'s run) — that run is
+    // neither the authenticator nor the account, so without it here the person's OLD link would stay live.
+    // SECURITY-INVARIANT(accounts-a-desk-move-spends-the-persons-pending-change).
+    deny update UsedAt when !IsAuthenticator except via CancelMyAddressChange, SpendPendingChangesForTheDesk;
+    deny update CancelledAt when !IsAuthenticator except via CancelMyAddressChange;
+  }
+
+  /// The desk's recorded change spends every change of address the person had started themselves and not yet confirmed —
+  /// one of the two ways a pending change is spent from outside the sign-in flow (`EmailCheck`'s `deny update UsedAt,
+  /// CancelledAt … except via …`) — and, with `proofsToo` (an unproven address replaced), every link proving the old
+  /// address as well, so the old pending proof dies with the address. Called by the change's own run and by nothing else.
+  ///
+  /// SECURITY-INVARIANT(accounts-a-desk-move-spends-the-persons-pending-change): after the desk moves an account, no
+  /// confirmation link the person was mailed for a change of their own can move it again. The spend is written here, in a
+  /// function the `except via` floor names, because the run is neither the authenticator nor the account itself — leave
+  /// this function off that list and the run faults on the floor, and the OLD link stays live. Guarded by
+  /// tests/assisted-change.test.osy (a_change_the_person_had_started_elsewhere_is_spent_by_the_desks).
+  [Server, Authorize(ChangesAccountsFor)]
+  [SuppressWarning("cost-unbounded-read")]   // one account's outstanding address links
+  public static void SpendPendingChangesForTheDesk(User account, bool proofsToo = false) {
+    var now = DateTime.UtcNow;
+    foreach (var pending in EmailCheck.Where(c => c.Account == account && (c.IsChange || proofsToo) && c.UsedAt == null).ToList()) {
+      pending.UsedAt = now;
+    }
+  }
+
+  /// Call off the signed-in account's own pending move — the account page's "Cancel" beside an address it mistyped. Its
+  /// own act, so nobody is signed out; the confirmation already mailed to the new address no longer moves anything.
+  [Server, Authorize(IsAuthenticated)]
+  public static void CancelMyAddressChange() {
+    var me = Accounts.Me();
+    if (me == null) { throw new ValidationException("Sign in first."); }
+    var now = DateTime.UtcNow;
+    foreach (var pending in EmailCheck.Where(c => c.Account == me && c.IsChange && c.UsedAt == null).ToList()) {
+      pending.UsedAt = now;
+      pending.CancelledAt = now;
+    }
+  }
+
+  /// Is proving `check` the first time anybody has shown the account's own address is theirs, on an account that already
+  /// has a password? Then that password was chosen by somebody who had not — the person who signed up, or a stranger who
+  /// signed up first with this address — and receiving the mail alone does not say which.
+  internal bool IsFirstProofOfAPassword() {
+    return !this.IsChange && this.Account.EmailVerifiedAt == null && this.Account.PasswordHash != null;
+  }
+
+  /// The first proof of an account whose password was chosen before its address was proven. The mail proved who holds the
+  /// address; the password says whether that is who chose it:
+  ///   - `password` is the account's: the person who made the account is the one proving it — proven, and signed in as a
+  ///     sign-in would be. (The sign-up and sign-in screens pass the password they just took, so nobody is asked twice.)
+  ///   - `newPassword`: whoever holds the address takes the account — proven, and started over (`User.StartOver`): the old
+  ///     password, two-step sign-in, recovery codes, a phone and every linked provider are cleared, then the new password is
+  ///     set and the step after a sign-in follows.
+  ///   - neither: nothing proven and nothing spent — `MustConfirmPassword`, so the page asks for one or the other.
+  ///
+  /// SECURITY-INVARIANT(accounts-first-proof-claims-the-account): an address proven for the first time on an account that
+  /// already has a password is proven ONLY together with that password, or by choosing a new one — and a new one clears
+  /// every way in set up before the proof. So a stranger who signs up first with somebody else's address (account
+  /// pre-hijacking) loses the account to the address's owner the moment the owner proves it, instead of keeping a password,
+  /// an authenticator or a linked provider the owner never knew of. Guarded by tests/pre-hijack.test.osy.
+  public SignInStep Claim(string password, string newPassword) {
+    var account = this.Account;
+    // A link to an address the account has since left proves nothing — refused before anything is asked, as `EmailCheck.Prove` would.
+    if (this.Email != account.Email) { throw new ValidationException("That link is for an address this account no longer uses."); }
+    if (newPassword != "") {
+      var problem = Accounts.PasswordProblem(newPassword, account.Email);
+      if (problem != "") { throw new ValidationException(problem); }
+      account.StartOver();
+      this.Prove();
+      account.PasswordHash = Security.HashPassword(newPassword);
+      account.PasswordChangedAt = DateTime.UtcNow;
+      return account.ContinueSignIn();
+    }
+    if (password != "") {
+      if (!Security.VerifyPassword(password, account.PasswordHash!)) {
+        throw new ValidationException("That is not the password this account was made with. Type it again — or, if you did not make this account or do not know its password, choose a new one.");
+      }
+      return this.Prove().ContinueSignIn();
+    }
+    return new SignInStep { MustConfirmPassword = true, Account = account.Email };
+  }
+
+  /// Prove the address `check` was sent to — the account's own, or (a change) the one it moves to — and spend every other
+  /// outstanding link and code for the account. Answers the account.
+  [SuppressWarning("cost-unbounded-read")]   // one account's outstanding address links and codes
+  public User Prove() {
+    var now = DateTime.UtcNow;
+    var account = this.Account;
+    if (this.IsChange) {
+      User.ConfirmAddressChange(this);
+    } else if (this.Email != account.Email) {
+      // The account moved to another address after this link was sent; it proves an address the account no longer has.
+      throw new ValidationException("That link is for an address this account no longer uses.");
+    }
+    this.UsedAt = now;
+    account.EmailVerifiedAt = now;
+    // Any other outstanding link — and code — for the account is spent: the address it proves is settled.
+    foreach (var other in EmailCheck.Where(c => c.Account == account && c.UsedAt == null).ToList()) { other.UsedAt = now; }
+    foreach (var code in OneTimeCode.Where(c => c.Account == account && c.Purpose == CodePurpose.ProveAddress && c.UsedAt == null).ToList()) {
+      code.UsedAt = now;
+    }
+    return account;
+  }
+}

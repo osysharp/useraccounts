@@ -1,0 +1,112 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+
+/// The second half of a two-step sign-in: made when the password verified, spent when a code does. Only its hash is
+/// kept, it lapses in five minutes, and it dies after five wrong codes.
+///
+/// SECURITY-INVARIANT(accounts-no-ticket-before-the-second-factor): for an account with two-step sign-in on, `SignIn`
+/// answers a challenge and NO ticket; a ticket comes only from `SignInWithCode` with a live, unspent challenge and a
+/// code that fits — and `ResetPassword`, a mailed link, sets the password without signing in. Guarded by
+/// tests/second-factor.test.osy.
+public entity SignInChallenge {
+  [Required] User Account;
+  [Required, Unique, MaxLength(64)] string TokenHash;
+  [Required] DateTime ExpiresAt;
+  DateTime? UsedAt;
+  int Misses = 0;
+  /// Made for setting two-step sign-in up (`SignInStep.Enrolment`), not for a code: `SignInWithCode` refuses it, and
+  /// `EnableSecondFactor` accepts nothing else in place of the password.
+  bool ForEnrolment = false;
+  /// The pending token of a first step that came through a provider (null for a password), sealed under the app's key
+  /// (`Crypto.Encrypt`): a CREDENTIAL, read only by the sign-in flow. The code step and the enrolment REOPEN it in their own request (OP-IdP1b5), so the platform's mint
+  /// validates and judges that seal where the ticket is minted, and a rule that binds the account judges the sign-in the
+  /// person started (SECURITY-INVARIANT provider-only-on-every-door). Cleared when the challenge is spent, when it is
+  /// presented after it lapsed, and when the account's next challenge is made; the seal inside lapses on its own after
+  /// the platform's pending-token lifetime. Guarded by tests/provider-only.test.osy (the_challenge_token_is_unreadable).
+  [MaxLength(4000)] string? PendingToken;
+  security {
+    allow read, create, update when IsAuthenticator;
+    // A second factor's reset spends every open challenge.
+    allow read when ResetsSecondFactor;
+    allow update UsedAt when ResetsSecondFactor;
+    allow update PendingToken when ResetsSecondFactor;
+    deny read TokenHash when !IsAuthenticator;
+    deny read PendingToken when !IsAuthenticator;
+  }
+
+  /// The texted half of a sign-in: the code sent to the account's phone for this challenge.
+  [SuppressWarning("cost-unbounded-read")]   // one challenge's live code — a resend spends the one before it
+  internal SignInStep WithTextedCode(string code) {
+    var account = this.Account;
+    // Only the challenge's live code — a resent one spent the code before it, which can no longer match.
+    var now = DateTime.UtcNow;
+    var match = OneTimeCode.Matching(OneTimeCode.Where(c => c.Challenge == this && c.Purpose == CodePurpose.SecondStep && c.UsedAt == null
+                                                    && c.ExpiresAt > now).ToList(), code);
+    if (match == null) {
+      this.Misses = this.Misses + 1;
+      if (this.Misses >= MissesAllowed()) { this.Spend(); }
+      return new SignInStep();
+    }
+    var via = this.Way();
+    this.Spend();
+    // SECURITY-INVARIANT(accounts-sms-is-not-a-required-second-factor) — the second check: a texted code never lets in an
+    // account that must use two-step sign-in, even one whose challenge was made before it had to. Past its texted step it sets
+    // a factor that counts up (SECURITY-INVARIANT accounts-a-factor-is-added-only-past-a-factor).
+    if (!account.StepMeetsTheRule("sms")) {
+      if (account.HoldsASecondFactor()) {
+        UnitOfWork.Commit();
+        throw new ValidationException(User.UseYourFactor());
+      }
+      return account.MustEnrol(via);
+    }
+    via.SecondStep = "sms";
+    return new SignInStep { Ticket = account.AdmitBy(via) };
+  }
+
+  /// The way the sign-in an enrolment token was made for came in ("" and "" for a token that is not one).
+  internal static SignInWay WayOfEnrolment(string enrolment) {
+    var pending = SignInChallenge.FirstOrDefault(c => c.TokenHash == Accounts.TokenHash(enrolment) && c.ForEnrolment);
+    if (pending == null) { return User.NotThroughAProvider(); }
+    return pending.Way();
+  }
+
+  /// Spend the challenge an enrolment token was made for, if there is one.
+  internal static void SpendEnrolment(string enrolment) {
+    var pending = SignInChallenge.FirstOrDefault(c => c.TokenHash == Accounts.TokenHash(enrolment));
+    if (pending != null) { pending.Spend(); }
+  }
+
+  /// Wrong codes a challenge survives; the next sign-in starts again from the password.
+  internal static int MissesAllowed() { return 5; }
+
+  /// The way THIS provider sign-in came in, from its seal: the provider's type and the hosted domain the platform sealed
+  /// ("" for a consumer account, a guest, or a seal that is not good).
+  public static SignInWay ProviderWayOf(string pendingToken) {
+    return new SignInWay { ProviderType = Security.PendingOAuthProviderType(pendingToken).Trim().ToLower(),
+                           HostedDomain = User.NoTrailingDot(Security.PendingOAuthHostedDomain(pendingToken).Trim().ToLower()),
+                           ProviderName = Security.PendingOAuthProvider(pendingToken),
+                           Seal = pendingToken };
+  }
+
+  /// The way a sign-in challenge (a code step, an enrolment) was made for: its pending token, REOPENED in this request
+  /// (OP-IdP1b5, review N2), so the platform validates and judges the seal where the ticket is minted. The token counts only
+  /// while the platform still opens it (this app's, not expired) and only when it is the challenge's account's own — linked
+  /// to it, or verified for its address; anything else is a sign-in through no provider.
+  internal SignInWay Way() {
+    var kept = this.PendingToken ?? "";
+    if (kept == "") { return User.NotThroughAProvider(); }
+    var token = Crypto.Decrypt(kept);
+    var linked = Security.PendingOAuthLinkedUser(token);
+    var verified = NormalisedEmail(Security.VerifyPendingOAuthEmail(token));
+    var mine = (linked != null && linked.Value == this.Account.Id) || (verified != "" && verified == this.Account.Email);
+    if (!mine) { return User.NotThroughAProvider(); }
+    return ProviderWayOf(token);
+  }
+
+  /// Spend a challenge: used now, and its pending token gone (a credential is kept no longer than it is needed).
+  internal void Spend() {
+    this.UsedAt = DateTime.UtcNow;
+    this.PendingToken = null;
+  }
+}

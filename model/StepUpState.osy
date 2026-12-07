@@ -1,0 +1,10 @@
+namespace Osysharp.UserAccounts;
+
+/// Where a step-up stands — tracked by `StepUpProof`. ⚠ Appended, never inserted.
+public enum StepUpState {
+  [Label("Sending the code")] Sending,
+  [Label("Waiting for the code")] Waiting,
+  [Label("Checking the code")] Checked,
+  [Label("Proven")] Proven,
+  [Label("Not proven")] Lapsed,
+}

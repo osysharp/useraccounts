@@ -1,0 +1,17 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountAddressChangeAskedMail(User account, string newAddress, string askedBy, string cancelLink) {
+  subject => $"Your {Accounts.AppName()} address is changing";
+  render {
+    EmailLayout(Accounts.AppName(), preview: $"{askedBy} asked to move your account to {newAddress}.") {
+      EmailHeading("Your address is changing");
+      EmailText($"{askedBy} at {Accounts.AppName()} asked to move the account for {account.Email} to {newAddress}. Until that address confirms it, you go on signing in with this one.");
+      EmailText("If you did not ask for this, cancel it: the move is called off, and every browser signed in to your account is signed out.");
+      EmailButton("This wasn't me — cancel the change", cancelLink);
+      EmailNote($"The link works once. Then tell {Accounts.AppName()} at once.");
+    }
+  }
+}

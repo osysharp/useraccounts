@@ -1,0 +1,77 @@
+namespace Osysharp.UserAccounts;
+
+// A phone number on an account, FOR one of two things (to reach a person any number will do; to send them a text it
+// must be a mobile):
+//   • CALLS — any number, a landline too. Recorded once the person confirms it is them; no code, and NOTHING IS EVER
+//     TEXTED TO IT: it signs nobody in, is nobody's second step, and costs the app nothing.
+//   • TEXTS — a mobile, proven by a six-digit code texted to it: it is a number for texts only once that code came back.
+//     Then — when the app offers it — a way to sign in with a texted code, or an account's own choice of second step, and
+//     where the app texts the account (`User.NumberToText`).
+// Stored as `User.Phone` with `PhoneVerifiedAt` set for a number for texts (its code came back), and null for a number for
+// calls — so every number recorded before purposes existed (each proven by its code) is a number for texts, as it was.
+// Texts go through Osysharp.Sms, so an app with no text-message sender yet still works: the codes wait in the outbox.
+//
+// ⚑ THE APP DECIDES WHAT A NUMBER FOR TEXTS IS FOR (`AccountsSetup.ProvePhones`, `SmsSignIn`, `SmsSecondStep`), all off by
+//   default: a texted code is cheap for an attacker who has taken over a number (a SIM swap, a port-out), so a number never
+//   signs anybody in unless the app chose that. And it is NEVER the second factor an app can REQUIRE —
+//   `SecondFactor.Required` always means an authenticator app (SECURITY-INVARIANT accounts-sms-is-not-a-required-second-factor, SignIn.osy).
+//
+// ⚑ "MUST BE A MOBILE" IS CHECKED BY THE CODE. A number that cannot receive a text cannot send the code back; there is no
+//   table of mobile ranges to get wrong (numbers move between operators, and every country draws its ranges its own way).
+
+/// Add, change or remove the account's phone number, given its address and password — and say what it is for.
+///
+/// For texts (`forTexts`, the default): with a `phone` and no `code`, a code is texted to it and this answers "sent"; with
+/// the code, the number is recorded as the account's number for texts and this answers "". With two-step sign-in on,
+/// recording it also takes a current code from the authenticator (`twoStepCode`). Only an account the app offers texts to
+/// (`AccountsSetup.Phone.ForTexts`) may; until the code comes back, the account's number — and what it is for — is what
+/// it was, so a number for calls being moved to texts is still not texted anything but its code.
+///
+/// For calls (`forTexts: false`): any number, a landline too — recorded at once, nothing texted, answers "". Any account
+/// may, whenever the app keeps numbers. With two-step sign-in on, it takes the authenticator's code as well. A number for
+/// texts made a number for calls is never texted again.
+///
+/// An empty `phone` removes the number. Changing or removing it is refused while it is the account's texted second step
+/// (turn that off first). Throws the sentence to show.
+[AuthMethod]
+public string ProvePhone(string email, string password, string phone, string code = "", string twoStepCode = "",
+                         bool forTexts = true) {
+  var setup = App.Setting<AccountsSetup>();
+  if (!Accounts.PhonesOffered()) { throw new ValidationException($"{Accounts.AppName()} does not keep phone numbers."); }
+  var account = Accounts.Verified(email, password);
+  account.RefuseWhileTheNumberIsTheStep();
+  if (phone.Trim() == "") {
+    if (account.TotpSecret != null) { account.RequireCode(twoStepCode); }
+    if (account.Phone != null) {
+      var old = account.Phone;
+      account.Phone = null;
+      account.PhoneVerifiedAt = null;
+      SendRendered(account.Email, setup.Mails.PhoneChanged(account, old, false));
+    }
+    return "";
+  }
+  if (!forTexts) {
+    var number = User.KeptNumber(phone);
+    if (account.TotpSecret != null) { account.RequireCode(twoStepCode); }
+    if (account.Phone == number && account.PhoneVerifiedAt == null) { return ""; }
+    // Nothing is texted: a number for calls is recorded as it stands, and from now on nothing texts it (`User.NumberToText`).
+    account.Phone = number;
+    account.PhoneVerifiedAt = null;
+    SendRendered(account.Email, setup.Mails.PhoneChanged(account, number, true));
+    return "";
+  }
+  // SECURITY-INVARIANT(accounts-a-phone-is-added-only-where-the-app-offers-one): a number FOR TEXTS is added on the account
+  // page only for an account the app's `AccountsSetup.Phone.ForTexts` offers texts to — every one costs a text; a number
+  // for calls costs none and any account may keep one. Guarded by tests/sms.test.osy
+  // (an_account_the_app_offers_no_phone_cannot_add_one_but_may_remove_its_own).
+  if (!setup.Phone.ForTexts(account)) {
+    throw new ValidationException($"{Accounts.AppName()} does not send texts to your account — add the number for calls instead.");
+  }
+  if (code.Trim() == "") {
+    account.TextPhoneCode(phone);
+    return "sent";
+  }
+  if (account.TotpSecret != null) { account.RequireCode(twoStepCode); }
+  account.ProvePhoneCode(phone, code);
+  return "";
+}

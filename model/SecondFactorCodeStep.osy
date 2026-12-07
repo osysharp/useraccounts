@@ -1,0 +1,35 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Ui;
+
+/// The code step of a sign-in: the authenticator app's six digits (or a recovery code) for `challenge`, then signed in
+/// to `then`. "Start again" goes back to the sign-in page.
+[Composable]
+public component SecondFactorCodeStep(string challenge, string then) {
+  string code = "";
+  string problem = "";
+  bool spent = false;
+
+  action SubmitCode() {
+    problem = "";
+    try {
+      var ticket = SignInWithCode(challenge, code).Ticket;
+      if (ticket == "") { problem = "That code is not right — type the newest one your app shows."; code = ""; return; }
+      Session.SignIn(ticket, then);
+    }
+    catch (Exception ex) { problem = ex.Message; spent = true; }
+  }
+
+  render {
+    Stack(gap: 3) {
+      if (!spent) {
+        Text("Open your authenticator app and type the six-digit code it shows for this account.", color: Colors.TextMuted);
+        Field("Code", value: code, placeholder: "123 456", onEnter: SubmitCode,
+              hint: "Lost your phone? Type one of your recovery codes instead.");
+      }
+      if (problem != "") { Alert(problem, tone: Tone.Danger); }
+      if (!spent) { Button("Continue", onPress: SubmitCode, tone: Tone.Primary, size: Size.Lg); }
+      TextLink("Start again", to: "/login", tone: Tone.Default);
+    }
+  }
+}

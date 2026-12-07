@@ -1,0 +1,24 @@
+namespace Osysharp.UserAccounts;
+
+/// What a text message the kit sends says — derive and override (`Texts = new MyTexts()`) to write your own. Every text is
+/// asked for HERE, so an override reaches every place it goes out from.
+public class AccountTexts {
+  /// The text carrying a one-time code.
+  public virtual string Code(User account, string code, CodePurpose purpose) {
+    var app = Accounts.AppName();
+    if (purpose == CodePurpose.SignIn) { return $"{code} is your code to sign in to {app}. It works for 15 minutes. Nobody from {app} will ask you for it."; }
+    if (purpose == CodePurpose.SecondStep) { return $"{code} is your sign-in code for {app}. It works for 15 minutes. If you are not signing in, change your password."; }
+    if (purpose == CodePurpose.SecondStepOff) { return $"{code} turns off text-message sign-in codes for {app}. If you did not ask, change your password."; }
+    return $"{code} confirms this number for {app}. It works for 15 minutes.";
+  }
+  /// To a number that asked for a sign-in code, when its account signs in with a password and a texted code as its second
+  /// step — the phone alone is one factor, so it is not offered as a way in on its own.
+  public virtual string UsePasswordToSignIn(User account) {
+    return $"Sign in to {Accounts.AppName()} with your password — this phone is your second step, so a code alone does not sign you in.";
+  }
+  /// To a number that asked for a sign-in code when more than one account may sign in with it — a code would not say which
+  /// account to sign in to, so none is sent.
+  public virtual string UsePasswordOnASharedNumber() {
+    return $"Sign in to {Accounts.AppName()} with your email and password — this number is on more than one account, so a code cannot say which.";
+  }
+}

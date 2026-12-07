@@ -1,0 +1,6 @@
+namespace Osysharp.UserAccounts;
+
+/// Who may ask to move somebody else's account to a new address that must be PROVEN before the account signs in with it
+/// (`AddressChangeRequest.AskAddressFor`) — nobody, until the app says so, or a kit built on this one for its own run alone
+/// (`policy AsksAddressChangesFor += user == Actor.Of<AccessChanger>();`, the user manager's audited change).
+[Extensible] virtual policy AsksAddressChangesFor => false;

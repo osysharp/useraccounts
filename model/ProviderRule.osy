@@ -1,0 +1,9 @@
+namespace Osysharp.UserAccounts;
+
+/// The provider an account must sign in through: the provider's type, the domain of the account's address that binds it,
+/// and the hosted domains (the organisation's) a sign-in may carry. None (null) for an account no rule binds.
+public class ProviderRule {
+  public string Provider = "";
+  public string Domain = "";
+  public List<string> Domains = [];
+}

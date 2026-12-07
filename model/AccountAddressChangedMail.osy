@@ -1,0 +1,15 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountAddressChangedMail(User account, string oldAddress, string newAddress) {
+  subject => $"Your {Accounts.AppName()} address was changed";
+  render {
+    EmailLayout(Accounts.AppName(), preview: $"The account now signs in with {newAddress}.") {
+      EmailHeading("Your address was changed");
+      EmailText($"At your request, somebody at {Accounts.AppName()} moved the account for {oldAddress} to {newAddress}. It signs in with that address from now on, with the same password.");
+      EmailNote($"If you did not ask for this, tell {Accounts.AppName()} at once.");
+    }
+  }
+}

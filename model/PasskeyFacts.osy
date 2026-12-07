@@ -1,0 +1,10 @@
+namespace Osysharp.UserAccounts;
+
+/// One of the signed-in account's passkeys, for its account page.
+public class PasskeyFacts {
+  public string CredentialId = "";
+  public string Name = "";
+  public bool BackedUp = false;
+  public DateTime CreatedAt = DateTime.UtcNow;
+  public DateTime? LastUsedAt = null;
+}

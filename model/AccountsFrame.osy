@@ -1,0 +1,21 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Ui;
+
+/// A narrow centred column for the sign-in screens: the app's mark (`AccountsBrand` — its logo when it has one, and its
+/// name), a heading, a line under it, and the form. `logo` overrides `AccountsSetup.LogoUrl` for this frame.
+[Composable]
+public component AccountsFrame(string heading, string sub = "", string logo = "") {
+  render {
+    Row(align: Align.Center, justify: Justify.Center, minH: "100dvh", p: 4, bg: Colors.Bg, color: Colors.OnBg) {
+      Stack(gap: 4, w: "100%", maxW: "26rem") {
+        Stack(gap: 1) {
+          AccountsBrand(logo);
+          Text(heading, fontFamily: Font.Display, fontSize: FontSize.Title, fontWeight: FontWeight.Bold, lineHeight: "1.15");
+          if (sub != "") { Text(sub, color: Colors.TextMuted); }
+        }
+        Card() { Slot; }
+      }
+    }
+  }
+}

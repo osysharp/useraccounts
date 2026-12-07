@@ -1,0 +1,6 @@
+namespace Osysharp.UserAccounts;
+
+[Composable]
+public component VerifyEmailScreen(string token) {
+  render { AccountsFrame("Confirm your address") { VerifyEmailResult(token); } }
+}

@@ -1,0 +1,6 @@
+namespace Osysharp.UserAccounts;
+
+[Composable]
+public component SignUpScreen() {
+  render { AccountsFrame("Create an account") { SignUpForm(); } }
+}

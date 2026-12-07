@@ -1,0 +1,18 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+using Osysharp.Mail;
+
+/// Stop a provider signing in to the account: the address and CURRENT password (and a current code with two-step
+/// sign-in on). An account needs its password to do this, so it can never unlink its last way in. Answers "", or throws
+/// the sentence to show. The owner is told by mail.
+[AuthMethod]
+public string UnlinkProvider(string email, string password, string provider, string code = "") {
+  var account = Accounts.Verified(email, password);
+  if (account.TotpSecret != null) { account.RequireCode(code); }
+  if (!Security.UnlinkOAuth(account.Id, provider)) {
+    throw new ValidationException($"{provider} does not sign in to this account.");
+  }
+  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.ProviderUnlinked(account, provider));
+  return "";
+}

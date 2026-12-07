@@ -1,0 +1,80 @@
+namespace Osysharp.UserAccounts;
+
+// The mail an account is sent, in Osysharp.EmailTemplates' frame and the app's theme. An app that wants its own words
+// derives from `AccountMails`, overrides the ones it writes, and names it in `app.Accounts` (`Mails = new MyMails()`).
+
+/// One method per kind of mail. Every mail about an account is asked for HERE, never by a template's name, so an
+/// override reaches every place that mail goes out from.
+public class AccountMails {
+  /// A link to choose a new password.
+  public virtual RenderedEmail PasswordReset(User account, string link) { return AccountResetMail(account, link); }
+  /// What proves `address` receives mail — a link and a six-digit `code`, either one enough — for the account's own
+  /// address, or (`isChange`) the one it asked to move to.
+  public virtual RenderedEmail Verification(User account, string address, string link, bool isChange, string code) {
+    return AccountVerifyMail(account, address, link, isChange, code);
+  }
+  /// What proves `address` — a link and a six-digit `code` — when somebody who looks after the app's people (`askedBy`, by
+  /// name) asked to move the account there (`AddressChangeRequest.AskAddressFor`): the account moves when it is confirmed. Not "you asked".
+  public virtual RenderedEmail VerificationAskedFor(User account, string address, string link, string code, string askedBy) {
+    return AccountVerifyAskedMail(account, address, link, code, askedBy);
+  }
+  /// To an address somebody tried to sign up with, when it already has an account — in place of a code, so the sign-up
+  /// page never has to say so.
+  public virtual RenderedEmail AccountExists(string address, string signInLink, string resetLink) {
+    return AccountExistsMail(address, signInLink, resetLink);
+  }
+  /// A phone number was added to the account (`added`), or removed from it.
+  public virtual RenderedEmail PhoneChanged(User account, string phone, bool added) { return AccountPhoneMail(account, phone, added); }
+  /// A texted code was turned on (`on`) or off as the account's second step.
+  public virtual RenderedEmail TextedStepChanged(User account, bool on) { return AccountTextedStepMail(account, on); }
+  /// To the OLD address, when the account asks to move to `newAddress` — how its owner finds out when it was not them,
+  /// and `cancelLink` (single-use) calls the move off and signs every browser out.
+  public virtual RenderedEmail AddressChangeRequested(User account, string newAddress, string cancelLink) {
+    return AccountAddressChangeMail(account, newAddress, cancelLink);
+  }
+  /// The same mail with no way to call the move off. ⚠ The kit sends the one above, with its cancel link — to change
+  /// the mail an address change sends, override that one.
+  public virtual RenderedEmail AddressChangeRequested(User account, string newAddress) {
+    return AccountAddressChangeMail(account, newAddress);
+  }
+  /// To the OLD address `oldAddress`, when somebody who looks after the app's people moved the account to `newAddress`
+  /// (`AddressChangeRequest.ChangeAddressFor`) — how its owner finds out, whoever asked. Nothing to click: the change is made.
+  public virtual RenderedEmail AddressChangedFor(User account, string oldAddress, string newAddress) {
+    return AccountAddressChangedMail(account, oldAddress, newAddress);
+  }
+  /// To the OLD address, when somebody who looks after the app's people (`askedBy`, by name) asked to move the account to
+  /// `newAddress` and it waits for that address to confirm (`AddressChangeRequest.AskAddressFor`) — and `cancelLink` (single-use) calls the
+  /// move off and signs every browser out.
+  public virtual RenderedEmail AddressChangeAskedFor(User account, string newAddress, string askedBy, string cancelLink) {
+    return AccountAddressChangeAskedMail(account, newAddress, askedBy, cancelLink);
+  }
+  /// To the NEW address, when the account was moved there for its owner (`AddressChangeRequest.ChangeAddressFor`) — a welcome, nothing to
+  /// click.
+  public virtual RenderedEmail AddressMovedHere(User account, string oldAddress) {
+    return AccountAddressMovedHereMail(account, oldAddress);
+  }
+  /// The password was changed.
+  public virtual RenderedEmail PasswordChanged(User account) { return AccountPasswordChangedMail(account); }
+  /// Two-step sign-in was turned on.
+  public virtual RenderedEmail SecondFactorOn(User account) { return AccountSecondFactorMail(account, true); }
+  /// Two-step sign-in was turned off.
+  public virtual RenderedEmail SecondFactorOff(User account) { return AccountSecondFactorMail(account, false); }
+  /// Somebody who looks after the app's people reset the account's two-step sign-in (a lost phone).
+  public virtual RenderedEmail SecondFactorReset(User account) { return AccountSecondFactorResetMail(account); }
+  /// A recovery code was used to sign in or make a change; `left` are still unspent.
+  public virtual RenderedEmail RecoveryCodeUsed(User account, int left) { return AccountRecoveryCodeUsedMail(account, left); }
+  /// A provider (Google, GitHub, …) now signs in to the account.
+  public virtual RenderedEmail ProviderLinked(User account, string provider) { return AccountProviderMail(account, provider, true); }
+  /// A provider no longer signs in to the account.
+  public virtual RenderedEmail ProviderUnlinked(User account, string provider) { return AccountProviderMail(account, provider, false); }
+  /// A passkey called `name` now signs in to the account.
+  public virtual RenderedEmail PasskeyAdded(User account, string name) { return AccountPasskeyMail(account, name, true); }
+  /// The passkey called `name` no longer signs in to the account.
+  public virtual RenderedEmail PasskeyRemoved(User account, string name) { return AccountPasskeyMail(account, name, false); }
+  /// Password sign-in was turned off: the account signs in with its passkeys.
+  public virtual RenderedEmail PasswordRemoved(User account) { return AccountPasswordRemovedMail(account); }
+  /// The code that proves it is you, now, for `purpose` (`StepUp.Start`).
+  public virtual RenderedEmail StepUpCode(User account, string code, CodePurpose purpose) { return AccountStepUpMail(account, code, purpose); }
+  /// The code an app's own door mailed to `address` (`OneTimeCode.MailDoorCode`) — a code alone, typed on the page that asked.
+  public virtual RenderedEmail DoorCode(string address, string code) { return AccountDoorCodeMail(address, code); }
+}

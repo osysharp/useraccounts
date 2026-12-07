@@ -185,7 +185,7 @@ string PhoneNext(string key) { return Totp.Code(key, DateTime.UtcNow.AddSeconds(
 
 [Test(TwoStepDoor)]
 void with_two_step_on_the_sign_in_page_asks_for_the_code_after_the_password() {
-  var key = NewSecondFactorSetup("ada@desk.test").Key;
+  var key = Accounts.NewSecondFactorSetup("ada@desk.test").Key;
   runas (AuthBootstrap) { EnableSecondFactor("ada@desk.test", "correct-horse-1", key, Totp.Code(key)); }
   SignInAs("ada@desk.test", "correct-horse-1");
   Assert.Visible("Open your authenticator app and type the six-digit code it shows for this account.");
@@ -236,7 +236,7 @@ void the_account_page_sets_up_two_step_sign_in() {
 
 [Test(TwoStepDoor)]
 void with_two_step_on_the_account_page_hands_out_new_recovery_codes_for_a_code() {
-  var key = NewSecondFactorSetup("ada@desk.test").Key;
+  var key = Accounts.NewSecondFactorSetup("ada@desk.test").Key;
   SecondFactorOn on = new SecondFactorOn();
   runas (AuthBootstrap) { on = EnableSecondFactor("ada@desk.test", "correct-horse-1", key, Totp.Code(key)); }
   SignInAs("ada@desk.test", "correct-horse-1");
@@ -333,7 +333,7 @@ void a_proven_number_signs_in_by_text_on_the_sign_in_page() {
 // kit's own for GitHub, the app's own for its company sign-in (`AccountsSetup.Marks`).
 [Test(Door)]
 void the_sign_in_page_offers_each_provider_with_its_mark() {
-  OfferedSignInProviders.Stub(() => new List<string> { "GitHub", "Acme SSO" });
+  Providers.Offered.Stub(() => new List<string> { "GitHub", "Acme SSO" });
   Ui.Visit("/login");
   Assert.Visible("Continue with GitHub");
   Assert.Visible("Continue with Acme SSO");
@@ -344,15 +344,15 @@ void the_sign_in_page_offers_each_provider_with_its_mark() {
 // never the name, shows the mark of its kind, and goes to the platform's authorize for that client (OP-OC1c5).
 [Test(Door)]
 void an_orgs_client_button_says_its_label() {
-  OfferedSignInProviders.Stub(() => new List<string> { "GitHub", "org:acme-okta" });
-  ProviderLabel.Stub(p => p == "org:acme-okta" ? "Acme Okta" : p);
-  ProviderKind.Stub(p => p == "org:acme-okta" ? "google" : "");
+  Providers.Offered.Stub(() => new List<string> { "GitHub", "org:acme-okta" });
+  Providers.NameOf.Stub(p => p == "org:acme-okta" ? "Acme Okta" : p);
+  Providers.KindOf.Stub(p => p == "org:acme-okta" ? "google" : "");
   Ui.Visit("/login");
   Assert.Visible("Continue with GitHub");
   Assert.Visible("Continue with Acme Okta");
   Assert.Hidden("Continue with org:acme-okta");
-  Assert.Equal(Icons.Google, ProviderIcon("org:acme-okta"));
-  Assert.Equal("/api/oauth/authorize?provider=org%3Aacme-okta", ProviderSignInAddress("org:acme-okta"));
+  Assert.Equal(Icons.Google, Providers.IconOf("org:acme-okta"));
+  Assert.Equal("/api/oauth/authorize?provider=org%3Aacme-okta", Providers.SignInAddress("org:acme-okta"));
 }
 
 // A passkey made by a device the test plays (WebAuthn.TestCreate) — this browser stand-in has no authenticator of its
@@ -363,7 +363,7 @@ void the_account_page_lists_and_renames_a_passkey_and_keeps_it_past_a_password()
   PasskeyAdding first = new PasskeyAdding();
   runas (AuthBootstrap) { first = AddPasskey("ada@desk.test", "correct-horse-1"); }
   runas (AuthBootstrap) {
-    AddPasskey("ada@desk.test", "", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyOrigin()), "Phone");
+    AddPasskey("ada@desk.test", "", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyCeremony.Origin()), "Phone");
   }
   SignInAs("ada@desk.test", "correct-horse-1");
   Ui.Visit("/account");
@@ -378,7 +378,21 @@ void the_account_page_lists_and_renames_a_passkey_and_keeps_it_past_a_password()
   Ui.Click("Remove…");
   Ui.Fill("Current password", "correct-horse-1");
   Ui.Click("Confirm");
-  Assert.Visible(UseYourFactor());
+  Assert.Visible("This account signs in with its passkey or authenticator app — use it to go on.");
   Assert.Hidden("\"Work phone\" no longer signs in to your account.");
   runas (AuthBootstrap) { Assert.Equal(1, PasskeyCredential.Count(p => p.Account.Email == "ada@desk.test")); }
+}
+
+// A provider sends a signed-in person back to `/oauth/sign-in` with its sealed token: the page asks `Providers.IdentityOf`
+// — a [Server] door the browser calls — who the provider verified, names them, and links them after the password.
+[Test(Door)]
+void a_signed_in_person_links_a_provider_on_the_page_the_provider_sends_them_to() {
+  var github = TestOAuth.PendingToken("ada.codes@elsewhere.test", "GitHub");
+  SignInAs("ada@desk.test", "correct-horse-1");
+  Ui.Visit("/oauth/sign-in#pending_oauth=" + github);
+  Assert.Visible("Link the GitHub account ada.codes@elsewhere.test to your account, ada@desk.test, so it signs you in from now on.");
+  Ui.Fill("Current password", "correct-horse-1");
+  Ui.Click("Link GitHub");
+  Assert.Visible("GitHub now signs in to your account.");
+  runas (Ada) { Assert.True(Accounts.MyProviders().Linked.Contains("GitHub")); }
 }

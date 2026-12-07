@@ -1,0 +1,41 @@
+namespace Osysharp.UserAccounts;
+
+/// Turn a texted code on or off as the account's second step — when the app offers it (`SmsSecondStep`). On: the address,
+/// the password and a proven number. Off: the same and a code texted to that number — a password alone must never remove
+/// a second step — so with no `code` one is texted and this answers "sent". Answers "", or throws the sentence to show.
+///
+/// ⚠ A CHOICE, NOT A REQUIREMENT: an app that requires a second factor of an account still asks it for an authenticator
+///   app, texted step or not.
+[AuthMethod]
+public string SetSmsSecondStep(string email, string password, bool on, string code = "") {
+  var setup = App.Setting<AccountsSetup>();
+  if (!setup.SmsSecondStep) { throw new ValidationException($"{Accounts.AppName()} does not offer text-message sign-in codes."); }
+  var account = Accounts.Verified(email, password);
+  if (on) {
+    if (account.NumberToText() == "") { throw new ValidationException("Add a number for texts and confirm it first."); }
+    if (account.TotpSecret != null) {
+      throw new ValidationException("Two-step sign-in with an authenticator app is on — that is already a stronger second step.");
+    }
+    if (!account.SmsSecondStep) {
+      // The password proves an account with no factor; one that holds a passkey is asked for it
+      // (SECURITY-INVARIANT accounts-a-factor-is-added-only-past-a-factor).
+      User.ProvenPastAFactor(email, password, "", "", "");
+      account.SmsSecondStep = true;
+      SendRendered(account.Email, setup.Mails.TextedStepChanged(account, true));
+    }
+    return "";
+  }
+  if (!account.SmsSecondStep) { return ""; }
+  if (code.Trim() == "") {
+    account.TextCode(CodePurpose.SecondStepOff, account.NumberToText());
+    return "sent";
+  }
+  var match = OneTimeCode.Matching(account.LiveCodesOf(CodePurpose.SecondStepOff, account.NumberToText()), code);
+  if (match == null) {
+    UnitOfWork.Commit();
+    throw new ValidationException(OneTimeCode.WrongCode());
+  }
+  account.SmsSecondStep = false;
+  SendRendered(account.Email, setup.Mails.TextedStepChanged(account, false));
+  return "";
+}

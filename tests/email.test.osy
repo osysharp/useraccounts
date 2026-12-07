@@ -78,7 +78,7 @@ void a_taken_address_is_answered_as_a_free_one_and_is_mailed_nothing() {
   string taken = "x";
   string free = "x";
   runas (AuthBootstrap) { taken = ChangeEmail("bo@desk.test", "correct-horse-2", "ada@desk.test"); }
-  runas (Bo) { Assert.Equal("ada@desk.test", MyAddress().Pending); }
+  runas (Bo) { Assert.Equal("ada@desk.test", Accounts.MyAddress().Pending); }
   runas (AuthBootstrap) { free = ChangeEmail("bo@desk.test", "correct-horse-2", "bo.free@desk.test"); }
   Assert.Equal("", taken);
   Assert.Equal(free, taken);
@@ -159,7 +159,7 @@ void a_verification_link_is_refused_after_three_days() {
 }
 
 // SECURITY-INVARIANT(accounts-an-address-moves-only-when-the-new-one-confirms): the address is written by
-// `ConfirmAddressChange` alone (and the desk's recorded run). Before 1.0.0 the sign-in flow could write it anywhere —
+// `User.ConfirmAddressChange` alone (and the desk's recorded run). Before 1.0.0 the sign-in flow could write it anywhere —
 // Osysharp.Identity's floor denies it only to everybody ELSE — so the sign-in flow's own write outside the confirmation
 // is what proves `User`'s own deny.
 [Test(People)]
@@ -290,7 +290,7 @@ void the_account_page_takes_the_change_then_the_password_and_mails_one_link() {
 // password and asks again, and nothing is mailed until a code fits.
 [Test(People)]
 void a_wrong_code_on_the_account_page_keeps_the_change_and_asks_again() {
-  var key = NewSecondFactorSetup("bo@desk.test").Key;
+  var key = Accounts.NewSecondFactorSetup("bo@desk.test").Key;
   SecondFactorOn on = new SecondFactorOn();
   runas (AuthBootstrap) { on = EnableSecondFactor("bo@desk.test", "correct-horse-2", key, Totp.Code(key)); }
   SignInAsBo();
@@ -322,11 +322,11 @@ principal Bo => User.Single(u => u.DisplayName == "Bo");
 void an_account_sees_where_its_own_change_waits_and_nothing_more() {
   runas (AuthBootstrap) { ChangeEmail("bo@desk.test", "correct-horse-2", "bo.new@desk.test"); }
   runas (Bo) {
-    Assert.Equal("bo.new@desk.test", MyAddress().Pending);
+    Assert.Equal("bo.new@desk.test", Accounts.MyAddress().Pending);
     Assert.Null(EmailCheck.Single(c => c.Account == Bo).TokenHash);
   }
   runas (Ada) {
-    Assert.Equal("", MyAddress().Pending);
+    Assert.Equal("", Accounts.MyAddress().Pending);
     Assert.Equal(0, EmailCheck.Count(c => c.Email == "bo.new@desk.test"));
   }
   // The sign-in flow still reads the hash — without which the null above proves nothing.

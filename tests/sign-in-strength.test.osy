@@ -64,7 +64,7 @@ void every_member_must_enrol_under_rule() {
   Assert.True(step.MustEnrol);
   Assert.Equal("", step.Ticket);
   // Setting the authenticator up signs her in, and so does the next code.
-  var key = NewSecondFactorSetup("ada@desk.test").Key;
+  var key = Accounts.NewSecondFactorSetup("ada@desk.test").Key;
   SecondFactorOn on = new SecondFactorOn();
   runas (AuthBootstrap) { on = EnableSecondFactor("", "", key, Totp.Code(key), step.Enrolment); }
   Assert.NotEqual("", on.Ticket);
@@ -110,20 +110,20 @@ void a_passkey_meets_the_two_step_rule() {
   runas (AuthBootstrap) { first = AddPasskey("ada@desk.test", "", "", "", "", step.Enrolment); }
   PasskeyAdding added = new PasskeyAdding();
   runas (AuthBootstrap) {
-    added = AddPasskey("ada@desk.test", "", "", "", "", step.Enrolment, first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyOrigin()), "MacBook");
+    added = AddPasskey("ada@desk.test", "", "", "", "", step.Enrolment, first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyCeremony.Origin()), "MacBook");
   }
   Assert.NotEqual("", added.Ticket);
   string handle = "";
-  runas (AuthBootstrap) { handle = PasskeyHandle(User.Single(u => u.Email == "ada@desk.test")); }
+  runas (AuthBootstrap) { handle = User.Single(u => u.Email == "ada@desk.test").PasskeyHandle(); }
   PasskeyStart start = new PasskeyStart();
   runas (AuthBootstrap) { start = StartPasskeySignIn(); }
   SignInStep signedIn = new SignInStep();
-  runas (AuthBootstrap) { signedIn = SignInWithPasskey(start.Token, WebAuthn.TestGet(key, start.Options, PasskeyOrigin(), handle, 1, true)); }
+  runas (AuthBootstrap) { signedIn = SignInWithPasskey(start.Token, WebAuthn.TestGet(key, start.Options, PasskeyCeremony.Origin(), handle, 1, true)); }
   Assert.NotEqual("", signedIn.Ticket);
   PasskeyStart confirm = new PasskeyStart();
   runas (AuthBootstrap) { confirm = StartPasskeySignIn(); }
   string fresh = "";
-  runas (AuthBootstrap) { fresh = RemovePassword("ada@desk.test", confirm.Token, WebAuthn.TestGet(key, confirm.Options, PasskeyOrigin(), handle, 2, true)); }
+  runas (AuthBootstrap) { fresh = RemovePassword("ada@desk.test", confirm.Token, WebAuthn.TestGet(key, confirm.Options, PasskeyCeremony.Origin(), handle, 2, true)); }
   Assert.NotEqual("", fresh);
 }
 
@@ -163,7 +163,7 @@ void two_step_cannot_be_turned_off_under_rule() {
   runas (AuthBootstrap) { texted = SignInWithCode(first.Challenge, code); }
   Assert.Equal("", texted.Ticket);
   Assert.True(texted.MustEnrol);
-  runas (Ada) { Assert.True(MySecondFactor().Required); }
+  runas (Ada) { Assert.True(Accounts.MySecondFactor().Required); }
 }
 
 // ── A7: an app that sets nothing signs in as before: no step asked, no end of its own.
@@ -174,7 +174,7 @@ void unbound_app_signs_in_as_today() {
   Assert.NotEqual("", step.Ticket);
   Assert.False(step.MustEnrol);
   Assert.Equal(0, EndOf(step.Ticket));
-  runas (Ada) { Assert.False(MySecondFactor().Required); }
+  runas (Ada) { Assert.False(Accounts.MySecondFactor().Required); }
   // The desk passes the kit's own defaults; an app that leaves them out gets the same.
   var unset = new AccountsSetup();
   Assert.Equal(12, unset.SignInHours);
@@ -247,7 +247,7 @@ void a_passkey_account_cannot_enrol_by_password() {
   PasskeyAdding first = new PasskeyAdding();
   runas (AuthBootstrap) { first = AddPasskey("ada@desk.test", "correct-horse-1"); }
   runas (AuthBootstrap) {
-    AddPasskey("ada@desk.test", "correct-horse-1", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyOrigin()), "MacBook");
+    AddPasskey("ada@desk.test", "correct-horse-1", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyCeremony.Origin()), "MacBook");
   }
   TwoStepForEveryone();
   runas (AuthBootstrap) {
@@ -255,11 +255,11 @@ void a_passkey_account_cannot_enrol_by_password() {
   }
   // Her passkey still signs her in.
   string handle = "";
-  runas (AuthBootstrap) { handle = PasskeyHandle(User.Single(u => u.Email == "ada@desk.test")); }
+  runas (AuthBootstrap) { handle = User.Single(u => u.Email == "ada@desk.test").PasskeyHandle(); }
   PasskeyStart start = new PasskeyStart();
   runas (AuthBootstrap) { start = StartPasskeySignIn(); }
   SignInStep signedIn = new SignInStep();
-  runas (AuthBootstrap) { signedIn = SignInWithPasskey(start.Token, WebAuthn.TestGet(key, start.Options, PasskeyOrigin(), handle, 1, true)); }
+  runas (AuthBootstrap) { signedIn = SignInWithPasskey(start.Token, WebAuthn.TestGet(key, start.Options, PasskeyCeremony.Origin(), handle, 1, true)); }
   Assert.NotEqual("", signedIn.Ticket);
 }
 
@@ -280,11 +280,11 @@ void adding_a_factor_needs_a_passed_factor() {
   runas (AuthBootstrap) { first = AddPasskey("root@desk.test", "", "", "", "", mine.Enrolment); }
   PasskeyAdding added = new PasskeyAdding();
   runas (AuthBootstrap) {
-    added = AddPasskey("root@desk.test", "", "", "", "", mine.Enrolment, first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyOrigin()), "MacBook");
+    added = AddPasskey("root@desk.test", "", "", "", "", mine.Enrolment, first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyCeremony.Origin()), "MacBook");
   }
   Assert.NotEqual("", added.Ticket);
   // The other enrolments add nothing to an account that now has a factor: not an authenticator, not a passkey.
-  var totp = NewSecondFactorSetup("root@desk.test").Key;
+  var totp = Accounts.NewSecondFactorSetup("root@desk.test").Key;
   runas (AuthBootstrap) {
     Assert.Equal(FactorFirst(),
                  Assert.Throws<ValidationException>(() => EnableSecondFactor("", "", totp, Totp.Code(totp), forAnApp.Enrolment)).Message);
@@ -310,7 +310,7 @@ void a_code_account_cannot_enrol_again() {
   runas (AuthBootstrap) { mine = SignIn("root@desk.test", "correct-horse-9"); }
   SignInStep theirs = new SignInStep();
   runas (AuthBootstrap) { theirs = SignIn("root@desk.test", "correct-horse-9"); }
-  var totp = NewSecondFactorSetup("root@desk.test").Key;
+  var totp = Accounts.NewSecondFactorSetup("root@desk.test").Key;
   SecondFactorOn on = new SecondFactorOn();
   runas (AuthBootstrap) { on = EnableSecondFactor("", "", totp, Totp.Code(totp), mine.Enrolment); }
   Assert.NotEqual("", on.Ticket);
@@ -347,7 +347,7 @@ void an_sms_account_texts_before_it_enrols() {
   Assert.True(texted.MustEnrol);
   Assert.NotEqual("", texted.Enrolment);
   Assert.Equal("", texted.Ticket);
-  var totp = NewSecondFactorSetup("bo@desk.test").Key;
+  var totp = Accounts.NewSecondFactorSetup("bo@desk.test").Key;
   SecondFactorOn on = new SecondFactorOn();
   runas (AuthBootstrap) { on = EnableSecondFactor("", "", totp, Totp.Code(totp), texted.Enrolment); }
   Assert.NotEqual("", on.Ticket);
@@ -360,7 +360,7 @@ void removing_a_factor_needs_a_passed_factor() {
   PasskeyAdding first = new PasskeyAdding();
   runas (AuthBootstrap) { first = AddPasskey("ada@desk.test", "correct-horse-1"); }
   runas (AuthBootstrap) {
-    AddPasskey("ada@desk.test", "correct-horse-1", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyOrigin()), "MacBook");
+    AddPasskey("ada@desk.test", "correct-horse-1", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyCeremony.Origin()), "MacBook");
   }
   // Her password alone removes no factor: the passkey stays, and under the rule the password still reaches no enrolment.
   runas (AuthBootstrap) {
@@ -373,22 +373,22 @@ void removing_a_factor_needs_a_passed_factor() {
   }
   // The passkey, passed, removes itself.
   string handle = "";
-  runas (AuthBootstrap) { handle = PasskeyHandle(User.Single(u => u.Email == "ada@desk.test")); }
+  runas (AuthBootstrap) { handle = User.Single(u => u.Email == "ada@desk.test").PasskeyHandle(); }
   PasskeyStart confirm = new PasskeyStart();
   runas (AuthBootstrap) { confirm = StartPasskeySignIn(); }
   runas (AuthBootstrap) {
-    RemovePasskey("ada@desk.test", WebAuthn.TestCredentialId(key), "", "", confirm.Token, WebAuthn.TestGet(key, confirm.Options, PasskeyOrigin(), handle, 1, true));
+    RemovePasskey("ada@desk.test", WebAuthn.TestCredentialId(key), "", "", confirm.Token, WebAuthn.TestGet(key, confirm.Options, PasskeyCeremony.Origin(), handle, 1, true));
   }
   runas (AuthBootstrap) { Assert.Equal(0, PasskeyCredential.Count(p => p.Account.Email == "ada@desk.test")); }
   // Cy holds an authenticator and a passkey: a recovery code of the authenticator, passed, removes the passkey.
-  var totp = NewSecondFactorSetup("cy@acme.test").Key;
+  var totp = Accounts.NewSecondFactorSetup("cy@acme.test").Key;
   SecondFactorOn on = new SecondFactorOn();
   runas (AuthBootstrap) { on = EnableSecondFactor("cy@acme.test", "correct-horse-3", totp, Totp.Code(totp)); }
   var cys = WebAuthn.NewTestKey();
   PasskeyAdding adding = new PasskeyAdding();
   runas (AuthBootstrap) { adding = AddPasskey("cy@acme.test", "correct-horse-3", Totp.Code(totp, DateTime.UtcNow.AddSeconds(30))); }
   runas (AuthBootstrap) {
-    AddPasskey("cy@acme.test", "", "", "", "", "", adding.Token, WebAuthn.TestCreate(cys, adding.Options, PasskeyOrigin()), "Phone");
+    AddPasskey("cy@acme.test", "", "", "", "", "", adding.Token, WebAuthn.TestCreate(cys, adding.Options, PasskeyCeremony.Origin()), "Phone");
   }
   runas (AuthBootstrap) { RemovePasskey("cy@acme.test", WebAuthn.TestCredentialId(cys), "correct-horse-3", on.RecoveryCodes[0]); }
   runas (AuthBootstrap) { Assert.Equal(0, PasskeyCredential.Count(p => p.Account.Email == "cy@acme.test")); }
@@ -403,7 +403,7 @@ string TextFirst() {
 void an_sms_account_cannot_enable_totp_by_password() {
   runas (AuthBootstrap) { SetSmsSecondStep("bo@desk.test", "correct-horse-2", true); }
   TwoStepForEveryone();
-  var totp = NewSecondFactorSetup("bo@desk.test").Key;
+  var totp = Accounts.NewSecondFactorSetup("bo@desk.test").Key;
   runas (AuthBootstrap) {
     Assert.Equal(TextFirst(),
                  Assert.Throws<ValidationException>(() => EnableSecondFactor("bo@desk.test", "correct-horse-2", totp, Totp.Code(totp))).Message);
@@ -437,7 +437,7 @@ void a_passkey_account_cannot_add_texts_by_password() {
   PasskeyAdding first = new PasskeyAdding();
   runas (AuthBootstrap) { first = AddPasskey("bo@desk.test", "correct-horse-2"); }
   runas (AuthBootstrap) {
-    AddPasskey("bo@desk.test", "", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyOrigin()), "MacBook");
+    AddPasskey("bo@desk.test", "", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyCeremony.Origin()), "MacBook");
   }
   runas (AuthBootstrap) {
     Assert.Equal(FactorFirst(), Assert.Throws<ValidationException>(() => SetSmsSecondStep("bo@desk.test", "correct-horse-2", true)).Message);

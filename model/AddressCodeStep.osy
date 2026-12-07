@@ -1,0 +1,64 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Ui;
+
+/// Proving an address with the code its mail carried — what sign-up and sign-in show when the app requires a proven address.
+/// Says the same whether or not the address has an account: the mail says which (a code, or "you already have an account").
+/// Then whatever a sign-in answers next — in, a code from an authenticator, or setting one up. `password` is the one the
+/// sign-up or sign-in screen just took: it goes with the code, so the account's first proof (which needs it — see
+/// `VerifyEmailCode`) does not ask for it again. Without it, the first proof asks for it or for a new one.
+[Composable]
+internal component AddressCodeStep(string address, string then, string password = "") {
+  string code = "";
+  string problem = "";
+  SignInStep next = new SignInStep();
+  bool resent = false;
+  /// The carrier's word that mail to the address did not arrive (it bounced, was marked as spam, or is held back) —
+  /// asked when the step opens and again while it waits, because the report comes seconds after the send.
+  string undelivered = "";
+
+  on mount { undelivered = AddressMailProblems([address])[0]; }
+
+  on every (TimeSpan.FromSeconds(10)) {
+    if (!next.MustConfirmPassword && !next.MustEnrol && next.Challenge == "") { undelivered = AddressMailProblems([address])[0]; }
+  }
+
+  action Confirm() {
+    problem = "";
+    try {
+      next = VerifyEmailCode(address, code, password);
+      if (next.Ticket != "") { Session.SignIn(next.Ticket, then); }
+    }
+    catch (Exception ex) { problem = ex.Message; code = ""; }
+  }
+
+  action Resend() { RequestVerification(address); resent = true; undelivered = AddressMailProblems([address])[0]; }
+
+  render {
+    Stack(gap: 3) {
+      if (next.MustConfirmPassword) {
+        ConfirmPasswordStep("", address, code, then);
+      } else if (next.MustEnrol) {
+        SecondFactorEnrolment(address, "", then, enrolment: next.Enrolment);
+      } else if (next.Challenge != "") {
+        SecondFactorCodeStep(next.Challenge, then);
+      } else {
+        // It names the address, and says this step CONFIRMS it: read as a second sign-in step, a code that never came
+        // looks like a broken sign-in rather than a mailbox to check (measured 2026-10-13, an operator on an address
+        // with no mailbox).
+        Alert($"Check your mail at {address}.", title: "Confirm your email address", tone: Tone.Default);
+        Text("The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step.",
+             color: Colors.TextMuted);
+        if (undelivered != "") {
+          Alert($"{undelivered} No code will arrive there — if the address is wrong, go back and use the right one.",
+                title: "The mail did not arrive", tone: Tone.Danger);
+        }
+        Field("Code from the mail", value: code, placeholder: "123 456", onEnter: Confirm);
+        if (problem != "") { Alert(problem, tone: Tone.Danger); }
+        Button("Confirm", onPress: Confirm, tone: Tone.Primary, size: Size.Lg);
+        if (resent) { Text("If a new code was due, it is on its way.", color: Colors.TextMuted, fontSize: FontSize.Label); }
+        else { Button("Send a new code", onPress: Resend, tone: Tone.Ghost); }
+      }
+    }
+  }
+}

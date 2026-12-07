@@ -85,7 +85,7 @@ void everything_the_stranger_set_up_before_the_proof_is_cleared() {
   // The app does not require a proven address, so the stranger is signed in at once and can set things up: an
   // authenticator of their own, and their own Google account as a way in.
   runas (AuthBootstrap) { SignUp("owner@desk.test", "strangers-password-1", "Mallory"); }
-  var key = NewSecondFactorSetup("owner@desk.test").Key;
+  var key = Accounts.NewSecondFactorSetup("owner@desk.test").Key;
   // Signed in as the account they made: the account page links a provider only to the account it is signed in to.
   runas (TheStrangersAccount) { runas (AuthBootstrap) {
     EnableSecondFactor("owner@desk.test", "strangers-password-1", key, Totp.Code(key));
@@ -108,7 +108,7 @@ void everything_the_stranger_set_up_before_the_proof_is_cleared() {
 [Test(Strangers)]
 void a_reset_link_that_first_proves_the_address_clears_what_the_stranger_set_up_too() {
   runas (AuthBootstrap) { SignUp("owner@desk.test", "strangers-password-1", "Mallory"); }
-  var key = NewSecondFactorSetup("owner@desk.test").Key;
+  var key = Accounts.NewSecondFactorSetup("owner@desk.test").Key;
   runas (AuthBootstrap) { EnableSecondFactor("owner@desk.test", "strangers-password-1", key, Totp.Code(key)); }
   // The owner, told by a sign-up that the address has an account, asks for a reset instead.
   runas (AuthBootstrap) { RequestPasswordReset("owner@desk.test"); }
@@ -176,7 +176,7 @@ void an_ordinary_sign_up_proves_its_address_with_the_code_and_the_password_it_ju
 [Test(Strangers)]
 void the_maker_who_confirms_with_their_password_keeps_what_they_set_up() {
   runas (AuthBootstrap) { SignUp("nils@desk.test", "nils-own-password", "Nils"); }
-  var key = NewSecondFactorSetup("nils@desk.test").Key;
+  var key = Accounts.NewSecondFactorSetup("nils@desk.test").Key;
   runas (AuthBootstrap) { EnableSecondFactor("nils@desk.test", "nils-own-password", key, Totp.Code(key)); }
   string token = "";
   runas (AuthBootstrap) { token = TokenIn("nils@desk.test", "/verify-email/"); }
@@ -207,7 +207,7 @@ void a_wrong_password_with_the_right_code_proves_nothing_and_spends_nothing() {
 [TestFixture]
 void MovedAway() {
   var ada = new User { Email = "ada-now@desk.test", DisplayName = "Ada", PasswordHash = Security.HashPassword("correct-horse-1") };
-  new EmailCheck { Account = ada, Email = "ada-then@desk.test", TokenHash = TokenHash("a-token-mailed-to-the-old-address-00001"),
+  new EmailCheck { Account = ada, Email = "ada-then@desk.test", TokenHash = Accounts.TokenHash("a-token-mailed-to-the-old-address-00001"),
                    ExpiresAt = DateTime.UtcNow.AddDays(1) };
 }
 
@@ -227,7 +227,7 @@ void a_passkey_the_stranger_added_before_the_proof_no_longer_signs_in() {
   PasskeyAdding first = new PasskeyAdding();
   runas (AuthBootstrap) { first = AddPasskey("owner@desk.test", "strangers-password-1"); }
   runas (AuthBootstrap) {
-    AddPasskey("owner@desk.test", "", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyOrigin()), "Mallory's phone");
+    AddPasskey("owner@desk.test", "", "", "", "", "", first.Token, WebAuthn.TestCreate(key, first.Options, PasskeyCeremony.Origin()), "Mallory's phone");
   }
   string token = "";
   runas (AuthBootstrap) { token = TokenIn("owner@desk.test", "/verify-email/"); }
@@ -236,8 +236,8 @@ void a_passkey_the_stranger_added_before_the_proof_no_longer_signs_in() {
   runas (AuthBootstrap) {
     Assert.False(PasskeyCredential.Any(p => p.Account.Email == "owner@desk.test"));
     var start = StartPasskeySignIn();
-    var handle = PasskeyHandle(User.Single(u => u.Email == "owner@desk.test"));
+    var handle = User.Single(u => u.Email == "owner@desk.test").PasskeyHandle();
     Assert.Contains("does not sign in to an account here", Assert.Throws<ValidationException>(
-      () => SignInWithPasskey(start.Token, WebAuthn.TestGet(key, start.Options, PasskeyOrigin(), handle, 1, true))).Message);
+      () => SignInWithPasskey(start.Token, WebAuthn.TestGet(key, start.Options, PasskeyCeremony.Origin(), handle, 1, true))).Message);
   }
 }

@@ -1,0 +1,53 @@
+namespace Osysharp.UserAccounts;
+
+// Two-step sign-in: after the password, a code from an authenticator app — or, when the phone is lost, one of ten
+// one-time recovery codes. The password alone never signs in an account that has it on (SignIn answers a challenge,
+// not a ticket), and an app decides who MUST use it (`AccountsSetup.SecondFactor`).
+//
+// ⚑ EVERY CHANGE ASKS FOR THE PASSWORD AND A CURRENT CODE. These functions run as the sign-in flow, which does not know
+//   who is signed in (see SignIn.osy), so each one names the account and proves it. Turning the factor off, or asking
+//   for new recovery codes, takes a code as well as the password: a password alone must never be able to remove the
+//   factor that exists because a password alone is not enough.
+
+/// What `SignIn`, `SignUp` and `SignInWithProvider` answer. Exactly one of four: a `Ticket` (signed in — hand it to
+/// `Session.SignIn`), a `Challenge` (the first step was right and a code is next — `SignInWithCode(challenge, code)`),
+/// `User.MustEnrol` (the first step was right and this account must set up two-step sign-in first — `EnableSecondFactor` with
+/// the `Enrolment` token, which proves the first step so the person is not asked for it again; `Account` is the address
+/// to label the authenticator app with), or `NoAccount` (a provider verified who this is, there is no account for them
+/// here, and the app does not let visitors make one — an app with a door of its own, such as an application form, takes
+/// the provider sign-in page over and offers it). All empty: no account signs in with what was given — the same answer
+/// for every reason, so it says nothing about which.
+public class SignInStep {
+  public string Ticket = "";
+  public string Challenge = "";
+  /// What the challenge's code comes from: "app" (an authenticator — or a recovery code) or "sms" (texted to the proven
+  /// number `Account` shows masked).
+  public string ChallengeBy = "";
+  public bool MustEnrol = false;
+  public string Enrolment = "";
+  public string Account = "";
+  public bool NoAccount = false;
+  /// The address `Account` must be proven before a ticket: a mail is on its way — `VerifyEmailCode(Account, code)` takes
+  /// its six-digit code, or its link does the same. Answered alike for a new address and a taken one (the mail says which).
+  public bool MustVerify = false;
+  /// A code was texted, if the number may sign in here (`SignInWithPhone`) — answered alike whether or not it may.
+  public bool CodeSent = false;
+  /// The mail proved who holds the address `Account`, and this is the FIRST proof of it on an account that already has a
+  /// password — a password chosen before anybody had shown the address is theirs. So nothing is proven yet: ask again
+  /// (`VerifyEmail` / `VerifyEmailCode`) with that password, or with a NEW one, which starts the account over for whoever
+  /// holds the address (the old password, two-step sign-in, a phone and every linked provider are cleared).
+  public bool MustConfirmPassword = false;
+  /// A link proved the address `Account`, and there is nothing more to do here (an address change, or an account with no
+  /// password) — no ticket: the person signs in as usual.
+  public bool Proven = false;
+  /// With `Proven`: the link had been used — or another link or code had settled the same thing — and the account
+  /// already uses the address `Account` it went to, proven. Nothing happened now, and nothing more is to be done.
+  public bool AlreadyProven = false;
+  /// A provider sign-in for an account the app's own door has not finished with (`AccountsSetup.OwnDoor`): no ticket,
+  /// and the provider page shows the app's door again, with the same sealed token, for `Account`.
+  public bool OwnDoor = false;
+  /// What the step is about, for the person to read — an app's own door names it ("Northwind Health", the organisation an
+  /// invitation creates). Set only by an app's own `[AuthMethod]`; the kit's own steps leave it empty. Answered only to
+  /// somebody who holds the link or has proven the first step, so a wrong token learns nothing from it.
+  public string Subject = "";
+}

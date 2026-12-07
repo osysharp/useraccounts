@@ -1,0 +1,30 @@
+namespace Osysharp.UserAccounts;
+
+// The pages — each form in a plain centred frame — served at the kit's routes in every app that uses the kit:
+//
+//     /login                   SignInPage          /reset-password/{token}   ResetPasswordPage
+//     /sign-up                 SignUpPage          /verify-email/{token}     VerifyEmailPage
+//     /forgot-password         ForgotPasswordPage  /account                  AccountPage (signed in)
+//     /oauth/sign-in           ProviderSignInPage  (where the platform brings a provider sign-in back to)
+//     /cancel-address-change/{token}   CancelAddressChangePage  (the old address's "This wasn't me" link)
+//
+// ⚑ THE ROUTES ARE THE KIT'S: its mail links to `/reset-password/{token}`, `/verify-email/{token}` and
+//   `/cancel-address-change/{token}`, its forms link to
+//   `/login`, `/sign-up`, `/forgot-password` and `/account`, and `/login` is where the platform sends a visitor who is not
+//   signed in. Every colour, face and size is a theme token, so the app's theme dresses them.
+//
+// ⚑ AN APP TAKES ONE OVER by declaring a component of the same name — the rule an app's own `Card` already follows over
+//   the kit's. With a `[Route]` of its own it is served there instead (its own frame, its own route); without one, the
+//   address is not served. The screens (`SignInScreen`, …) and the bare forms (Forms.osy) are what an app's own page
+//   renders:
+//
+//     [Route("/login")] [AllowAnonymous] [Render(CSR)]
+//     component SignInPage() { render { MyFrame { SignInForm(); } } }
+
+// Authorized exactly as the same page in app source would be: the five a signed-out visitor needs say
+// `[AllowAnonymous]`; the account page says nothing, so it requires a signed-in person.
+
+[Composable]
+public component SignInScreen() {
+  render { AccountsFrame("Sign in") { SignInForm(); } }
+}

@@ -1,0 +1,6 @@
+namespace Osysharp.UserAccounts;
+
+/// Who clears an account's second step besides the sign-in flow — an administrator's reset of a lost phone
+/// (`User.ClearSecondFactor`): nobody, until the app says so — or a kit that uses this one, for its own actor alone. It clears
+/// the second-step columns and spends the account's open challenges and recovery codes; it never reads a secret.
+[Extensible] virtual policy ResetsSecondFactor => false;

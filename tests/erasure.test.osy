@@ -1,4 +1,4 @@
-// Erasing an account (`EraseAccount`): the row stays, every way in and every way to reach the person goes.
+// Erasing an account (`User.Erase`): the row stays, every way in and every way to reach the person goes.
 
 using Osysharp.Identity;
 using Osysharp.UserAccounts;
@@ -37,6 +37,6 @@ void an_erased_account_cannot_sign_in_reset_or_be_reached() {
 // The erasure is the run's to make: the same writes in a request are refused by the kit's own rules.
 [Test(Leaving)]
 void a_request_cannot_erase_an_account() {
-  runas (Ada) { Assert.Denied(() => EraseAccount(User.Single(u => u.Email == "ada@desk.test"))); }
+  runas (Ada) { Assert.Denied(() => User.Single(u => u.Email == "ada@desk.test").Erase()); }
   runas (AuthBootstrap) { Assert.True(User.Any(u => u.Email == "ada@desk.test")); }
 }

@@ -1,0 +1,260 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+using Osysharp.Mail;
+using Osysharp.Sms;
+
+partial entity User {
+  // The second step: setting it up and clearing it, the codes that pass it, and the one mint of a ticket.
+
+  /// Clear `account`'s second step — the authenticator, its recovery codes, a texted step, every outstanding challenge and
+  /// enrolment — and tell the account by mail. It then signs in with its password alone until it sets a factor up again;
+  /// an account the app requires one of is taken through setting it up at its next sign-in.
+  ///
+  /// ⚑ AN ADMINISTRATOR'S RESET, NOT A DOOR. The fields it clears are the sign-in flow's alone (this kit's floor on `User`),
+  ///   so nothing running as a person can call this to effect: it runs where those fields may be written — the sign-in
+  ///   flow, or a run that writes as the system — and Osysharp.UserManagement reaches it only through an audited access change
+  ///   that the app's people managers alone may make (SECURITY-INVARIANT(people-access-changes-are-recorded-and-the-managers-alone)).
+  [SuppressWarning("cost-unbounded-read")]   // one account's unspent recovery codes and open sign-in challenges
+  [Authorize(ResetsSecondFactor)]
+  public void ClearSecondFactor() {
+    var now = DateTime.UtcNow;
+    this.TotpSecret = null;
+    this.TotpLastStep = -1;
+    this.SecondFactorOnAt = null;
+    this.SmsSecondStep = false;
+    foreach (var spare in RecoveryCode.Where(r => r.Account == this && r.UsedAt == null).ToList()) { spare.UsedAt = now; }
+    foreach (var challenge in SignInChallenge.Where(c => c.Account == this && c.UsedAt == null).ToList()) { challenge.Spend(); }
+    SendRendered(this.Email, App.Setting<AccountsSetup>().Mails.SecondFactorReset(this));
+  }
+
+  // ── helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  /// How long the second step of a sign-in may take.
+  internal static TimeSpan ChallengeLifetime() { return TimeSpan.FromMinutes(5); }
+
+  /// How long setting two-step sign-in up at sign-in may take — scanning a code and finding the app takes longer.
+  internal static TimeSpan EnrolmentLifetime() { return TimeSpan.FromMinutes(15); }
+
+  /// A token proving the first step of a sign-in just passed, for setting two-step sign-in up (`SignInStep.Enrolment`).
+  /// `via` as `User.MustEnrol` takes it: none is a sign-in not through a provider.
+  internal string NewEnrolment(SignInWay? via = null) {
+    var token = Security.RandomId(32);
+    this.DropLapsedSeals();
+    new SignInChallenge { Account = this, TokenHash = Accounts.TokenHash(token), ExpiresAt = DateTime.UtcNow + EnrolmentLifetime(),
+                          ForEnrolment = true, PendingToken = SealToKeep(via ?? NotThroughAProvider()) };
+    return token;
+  }
+
+  /// The account a live, unspent enrolment token was made for — else throws the sentence to show.
+  internal static User Enrolling(string enrolment) {
+    var pending = SignInChallenge.FirstOrDefault(c => c.TokenHash == Accounts.TokenHash(enrolment));
+    if (pending == null || !pending.ForEnrolment || pending.UsedAt != null || pending.ExpiresAt < DateTime.UtcNow
+        || !pending.Account.IsActive) {
+      if (pending != null && pending.PendingToken != null) { pending.PendingToken = null; UnitOfWork.Commit(); }
+      throw new ValidationException("That sign-in has expired — start again from the sign-in page.");
+    }
+    // An enrolment is for an account with no second factor yet: one that has one since uses it (SECURITY-INVARIANT
+    // accounts-a-factor-is-added-only-past-a-factor).
+    if (pending.Account.HoldsASecondFactor()) {
+      pending.Spend();
+      UnitOfWork.Commit();
+      throw new ValidationException(UseYourFactor());
+    }
+    return pending.Account;
+  }
+
+  /// Does `account` hold a second factor of its own — an authenticator app, or a passkey? Such an account signs in, and adds
+  /// another factor, only past one of them.
+  ///
+  /// SECURITY-INVARIANT(accounts-a-factor-is-added-only-past-a-factor): an account that holds a second factor is never offered
+  /// the enrolment a sign-in answers `User.MustEnrol` with, and no factor is added to it or removed from it on its password alone: an
+  /// enrolment token is refused for it, adding an authenticator or a passkey asks one of its own factors first, and so does
+  /// removing one (a passkey: that passkey or another factor it holds; the authenticator: its code). A texted step is such a
+  /// factor here: an account that holds one passes it before it is offered the enrolment, its password alone adds no
+  /// authenticator and no passkey (`User.PasswordProvesNoFactor`), and its number does not move while it is the step. Every function
+  /// that writes a factor proves the account through `ProvenPastAFactor` or an enrolment. Otherwise whoever has the password
+  /// removes the factor or skips the text, enrols a factor of their own, and the two-step rule the account's own factor was
+  /// meeting asks nothing more than the password. Guarded by tests/sign-in-strength.test.osy (a_passkey_account_cannot_enrol_by_password,
+  /// adding_a_factor_needs_a_passed_factor, a_code_account_cannot_enrol_again, an_sms_account_texts_before_it_enrols,
+  /// removing_a_factor_needs_a_passed_factor, an_sms_account_cannot_enable_totp_by_password,
+  /// an_sms_account_cannot_add_a_passkey_by_password, a_passkey_account_cannot_add_texts_by_password,
+  /// an_sms_number_moves_not_by_password) and Platform.Tests' FactorWriteGuardTests.
+  internal bool HoldsASecondFactor() {
+    return this.TotpSecret != null || PasskeyCredential.Any(p => p.Account == this);
+  }
+
+  /// `account`, proven by its password alone — refused when it holds a second factor or a texted step, which is asked instead.
+  internal User PasswordProvesNoFactor() {
+    if (this.HoldsASecondFactor()) { throw new ValidationException(UseYourFactor()); }
+    if (this.TextedSecondStep()) { throw new ValidationException(UseYourTextedStep()); }
+    return this;
+  }
+
+  /// The sentence for an account whose second step is a texted code and that was asked for less: turning that step off
+  /// asks for a texted code, and under a rule that asks for a factor that counts, the sign-in itself texts first and then
+  /// sets one up.
+  internal static string UseYourTextedStep() {
+    return "This account's second step is a code texted to its phone — turn texted sign-in codes off first (that texts you a code), then set this up.";
+  }
+
+  /// The sentence for an account that holds a second factor and was asked for less.
+  internal static string UseYourFactor() {
+    return "This account signs in with its passkey or authenticator app — use it to go on.";
+  }
+
+  /// Wrong codes an account may have in `MissWindow` before no code is checked for it.
+  internal static int MissesAllowed() { return 10; }
+  internal static 
+
+  TimeSpan MissWindow() { return TimeSpan.FromMinutes(15); }
+
+  /// A recovery code as it is compared: no spaces, no dashes, lower-case.
+  internal static string CleanCode(string code) { return code.Replace(" ", "").Replace("-", "").Trim().ToLower(); }
+
+  /// What is kept in place of a recovery code — keyed by the app's own key, so a stolen table is not a list of codes.
+  internal static string RecoveryFingerprint(string code) { return Security.Fingerprint("recovery-code:" + CleanCode(code)); }
+
+  /// Signed in: the ticket, when, and the app told (`AccountsSetup.Events`). Every ticket the kit issues for a sign-in
+  /// comes from here, so an app's sign-in history misses no way in.
+  ///
+  /// SECURITY-INVARIANT(accounts-ticket-only-from-the-sign-in-flow): only the sign-in flow may call it — the kit's own
+  /// sign-in steps (each an `[AuthMethod]`, which runs only as the sign-in flow), after they have proven who this is. It
+  /// signs in WHICHEVER account it is handed, so open it was an account takeover for any code (or, named by a request, any
+  /// signed-in caller) that could read another account. Refused at the call, before its first statement. Guarded by
+  /// tests/ticket-only-in-sign-in.test.osy. (`internal` waits for the kit's next major release, because it removes a public function.)
+  /// It admits as a sign-in through no provider, so a rule that binds the account refuses it (`User.AdmitBy`).
+  [Authorize(IsAuthenticator)]
+  public string Admit() { return this.AdmitBy(NotThroughAProvider()); }
+
+  /// `User.Admit`, for a sign-in that came in `via` — the one place every kit ticket for a sign-in is issued. Refuses, before
+  /// anything is stamped, an account a "Sign-in only through the provider" rule binds when `via` is not that provider with
+  /// that organisation (SECURITY-INVARIANT provider-only-on-every-door).
+  [Authorize(IsAuthenticator)]
+  internal string AdmitBy(SignInWay via) {
+    var ticket = this.Mint(via);
+    var at = DateTime.UtcNow;
+    this.LastLoginAt = at;
+    App.Setting<AccountsSetup>().Events.SignedIn(this, at);
+    return ticket;
+  }
+
+  /// SECURITY-INVARIANT(sign-in-strength-at-the-one-mint): the ONE place this kit calls `Security.IssueJwt` — every sign-in
+  /// (`User.AdmitBy`) and the fresh ticket of a changed or removed password. It refuses an account a rule binds that `via` did not
+  /// come through (`User.RefuseOffTheRule`), and an account that must use two-step sign-in (`User.SecondFactorRequired`) unless THIS
+  /// sign-in proved a step that counts (`User.RefuseWithoutTheSecondStep`); a ticket of an account whose sign-in may last fewer than
+  /// 12 hours (`User.SignInHoursOf`) ends that long from now. The platform's mint holds the app's own two-step rule and hours again
+  /// beneath it, and under that rule mints for no other code. Guarded by tests/sign-in-strength.test.osy and
+  /// Platform.Tests SignInStrengthMintSiteGuardTests.every_kit_ticket_is_minted_in_one_place.
+  [Authorize(IsAuthenticator)]
+  internal string Mint(SignInWay via) {
+    this.RefuseOffTheRule(via);
+    this.RefuseWithoutTheSecondStep(via);
+    var hours = this.SignInHoursOf();
+    DateTime? end = null;
+    if (hours < 12) { end = DateTime.UtcNow.AddHours(hours); }
+    return Security.IssueJwt(this.Id, this.Email, end, via.SecondStep);
+  }
+
+  /// Must `account` use two-step sign-in: the app's `SecondFactor.Required` says so, the app's sign-in needs it of everybody
+  /// (`SecondFactorForAll`, as the platform's mint reads it, an organisation's lock applied), or the app's `SignInRules` adds it.
+  /// Asked wherever the kit decides on a second step — the prompt to set one up, the refusal to turn it off, the account
+  /// page and the mint — so they never disagree.
+  public bool SecondFactorRequired() {
+    var setup = App.Setting<AccountsSetup>();
+    return setup.SecondFactor.Required(this) || Security.SignInStepRequired() || setup.SignInRules.SecondFactorForAll(this);
+  }
+
+  /// The most hours a sign-in of `account` may last, by the app's `SignInRules` (1–12; anything else reads as 1, there is no
+  /// "no cap"). The app's own `SignInHours` is held by the platform's mint, which reads it with the organisation's range applied.
+  internal int SignInHoursOf() {
+    var hours = App.Setting<AccountsSetup>().SignInRules.SignInHours(this);
+    if (hours < 1 || hours > 12) { return 1; }
+    return hours;
+  }
+
+  /// Refuse a ticket for `account`, which must use two-step sign-in, when THIS sign-in proved no step that counts: an
+  /// authenticator or recovery code, a passkey, or a counted provider factor. A texted code never does
+  /// (SECURITY-INVARIANT accounts-sms-is-not-a-required-second-factor).
+  internal void RefuseWithoutTheSecondStep(SignInWay via) {
+    if (!this.StepMeetsTheRule(via.SecondStep)) {
+      throw new ValidationException("Two-step sign-in is required here — sign in again.");
+    }
+  }
+
+  /// Does a sign-in whose second step was `step` meet what `account` must show: a step that counts, or none needed?
+  internal bool StepMeetsTheRule(string step) {
+    if (StepCounts(step)) { return true; }
+    return !this.SecondFactorRequired();
+  }
+
+  /// The second steps that count where two-step sign-in is required: an authenticator or recovery code ("app"), a passkey, or a
+  /// counted provider factor. A texted code never does. The one list: `User.StepMeetsTheRule` and `PresenceProof.StepCountsAsPresence` both ask it.
+  internal static bool StepCounts(string step) {
+    return step == "app" || step == "passkey" || step == "provider";
+  }
+
+  /// The authenticator step the signed-in account's current `code` is, for a presence: past its last used step
+  /// (`TotpLastStep`), so a code that signed in or proved once proves nothing again. -1 for a code that does not fit, -2 for an
+  /// account with no authenticator. Never a recovery code. Reads the account's own sealed key, and nobody else's.
+  [SuppressWarning("security-read-via-asks-about-one-row")]   // the signed-in account's own key, against the code it typed
+  public static long PresenceCodeStep(string code) {
+    var me = Session.CurrentUser;
+    if (me == null) { return -1; }
+    var account = User.Single(u => u.Id == me.Id);
+    var stored = account.TotpSecret;
+    if (stored == null) { return -2; }
+    return Totp.Verify(Crypto.Decrypt(stored), code, account.TotpLastStep);
+  }
+
+  /// Does `code` prove the second factor — the authenticator's code for a step after the last one used, or an unspent
+  /// recovery code? Spends what it matched (and tells the owner by mail when it was a recovery code).
+  internal bool CodeFits(string code) {
+    var stored = this.TotpSecret;
+    if (stored == null) { return false; }
+    var step = Totp.Verify(Crypto.Decrypt(stored), code, this.TotpLastStep);
+    if (step >= 0) {
+      this.TotpLastStep = step;
+      return true;
+    }
+    var hash = RecoveryFingerprint(code);
+    var spare = RecoveryCode.FirstOrDefault(r => r.Account == this && r.CodeHash == hash && r.UsedAt == null);
+    if (spare == null) { return false; }
+    var left = RecoveryCode.Count(r => r.Account == this && r.UsedAt == null) - 1;
+    spare.UsedAt = DateTime.UtcNow;
+    SendRendered(this.Email, App.Setting<AccountsSetup>().Mails.RecoveryCodeUsed(this, left));
+    return true;
+  }
+
+  /// A change that needs a current code: refuse when locked out, and record and refuse a code that does not fit.
+  internal void RequireCode(string code) {
+    this.RefuseWhenLockedOut();
+    if (!this.CodeFits(code)) {
+      SecondFactorMiss.Record(this);
+      UnitOfWork.Commit();
+      throw new ValidationException("That code is not right — type the newest code your app shows, or a recovery code.");
+    }
+  }
+
+  /// Throws when the account has had too many wrong codes lately.
+  internal void RefuseWhenLockedOut() {
+    var since = DateTime.UtcNow - MissWindow();
+    if (SecondFactorMiss.Count(m => m.Account == this && m.At > since) >= MissesAllowed()) {
+      throw new ValidationException("Too many wrong codes — wait fifteen minutes, then try again.");
+    }
+  }
+
+  /// Ten fresh recovery codes for the account, `xxxxx-xxxxx`; every unspent code it had stops working.
+  [SuppressWarning("cost-unbounded-read")]   // one account's unspent recovery codes — ten at most
+  internal List<string> IssueRecoveryCodes() {
+    var now = DateTime.UtcNow;
+    foreach (var old in RecoveryCode.Where(r => r.Account == this && r.UsedAt == null).ToList()) { old.UsedAt = now; }
+    var codes = new List<string>();
+    for (var i = 0; i < 10; i++) {
+      var raw = Security.RandomHex(10);
+      new RecoveryCode { Account = this, CodeHash = RecoveryFingerprint(raw) };
+      codes.Add(raw.Substring(0, 5) + "-" + raw.Substring(5, 5));
+    }
+    return codes;
+  }
+}

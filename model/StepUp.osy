@@ -17,15 +17,6 @@ using Osysharp.Identity;
 using Osysharp.Mail;
 using Osysharp.Workflow;
 
-/// Where a step-up stands — tracked by `StepUpProof`. ⚠ Appended, never inserted.
-public enum StepUpState {
-  [Label("Sending the code")] Sending,
-  [Label("Waiting for the code")] Waiting,
-  [Label("Checking the code")] Checked,
-  [Label("Proven")] Proven,
-  [Label("Not proven")] Lapsed,
-}
-
 /// One "prove it is you" — the signed-in person's own, for one purpose.
 ///
 /// SECURITY-INVARIANT(accounts-a-step-up-proves-only-its-own-signed-in-account): a step-up is made by the signed-in person
@@ -50,6 +41,57 @@ public entity StepUp {
     deny update;
     deny delete;
   }
+
+  // The code against the step-up's live code: proven, or a miss counted on the step-up, the code and the account alike.
+  internal void CheckCode(string code) {
+    var match = OneTimeCode.Matching(Accounts.LiveCodes(this.Purpose, this.Destination).Where(c => c.Account == this.Account).ToList(), code);
+    if (match != null) { this.ProvenAt = DateTime.UtcNow; return; }
+    this.Misses = this.Misses + 1;
+  }
+
+  /// Prove it is you, now, for `purpose`: a code is mailed to your account's address. Answers the step-up — its
+  /// `Destination` says where the code went once the mail is on its way (`Accounts.MaskedEmail`). Asked again within a minute,
+  /// or more than five times in an hour, it answers the newest one rather than mailing again.
+  public static StepUp Start(CodePurpose purpose) {
+    var me = Session.CurrentUser;
+    if (me == null) { throw new ValidationException("Sign in first."); }
+    var account = User.Single(u => u.Id == me.Id);
+    var now = DateTime.UtcNow;
+    var newest = StepUp.Where(s => s.Account == account && s.Purpose == purpose).OrderByDescending(s => s.CreatedAt).FirstOrDefault();
+    if (newest != null && newest.CreatedAt > now - TimeSpan.FromMinutes(1) && newest.State != StepUpState.Lapsed) { return newest; }
+    if (newest != null && StepUp.Count(s => s.Account == account && s.CreatedAt > now - TimeSpan.FromHours(1)) >= 5) { return newest; }
+    var s = new StepUp { Account = account, Purpose = purpose };
+    UnitOfWork.Commit();
+    return s;
+  }
+
+  /// The code from that mail, typed in. Answers "" when it proved you, or the sentence to show.
+  public string Prove(string code) {
+    var s = StepUp.FirstOrDefault(x => x.Id == this.Id);
+    if (s == null || s.State == StepUpState.Lapsed) { return "That code no longer works — ask for a new one."; }
+    if (s.State == StepUpState.Proven) { return ""; }
+    if (s.State != StepUpState.Waiting) { return "The code is still on its way — give it a moment."; }
+    try {
+      StepUpProof.RaiseProve(s, code);
+      UnitOfWork.Commit();
+    } catch (ValidationException e) { return e.Message; }
+    var after = StepUp.FirstOrDefault(x => x.Id == this.Id);
+    if (after != null && after.State == StepUpState.Proven) { return ""; }
+    return after != null && after.State == StepUpState.Lapsed ? "That code no longer works — ask for a new one." : OneTimeCode.WrongCode();
+  }
+
+  /// Spend a step-up for the action it was asked for: answers the address it proved when `check` is `account`'s, proven
+  /// within `within`, for `purpose` and unspent — and marks it spent — or "" otherwise. Called by the action's own run (as
+  /// the system): a person cannot spend one, so a proof cannot be replayed.
+  public static string Spend(Guid check, Guid account, CodePurpose purpose, TimeSpan within) {
+    var s = StepUp.FirstOrDefault(x => x.Id == check);
+    if (s == null || s.Account.Id != account || s.Purpose != purpose || s.State != StepUpState.Proven || s.SpentAt != null) {
+      return "";
+    }
+    if (s.ProvenAt == null || s.ProvenAt.Value < DateTime.UtcNow - within) { return ""; }
+    s.SpentAt = DateTime.UtcNow;
+    return s.Destination;
+  }
 }
 
 /// Mails the code after the commit that asked for it, then waits for it to be typed in.
@@ -58,7 +100,7 @@ public workflow StepUpProof {
   Autostart = true;
   Initial   = Sending;
 
-  /// The code, typed by the account's own person — raised by `ProveStepUp`.
+  /// The code, typed by the account's own person — raised by `StepUp.Prove`.
   [Authorize(u => u == this.Item.Account)]
   event Prove(string code);
 
@@ -67,7 +109,7 @@ public workflow StepUpProof {
     on Expire {
       var account = this.Item.Account;
       this.Item.Destination = account.Email;
-      var code = IssueCode(account, CodeChannel.Email, this.Item.Purpose, account.Email);
+      var code = account.IssueCode(CodeChannel.Email, this.Item.Purpose, account.Email);
       SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.StepUpCode(account, code, this.Item.Purpose),
                    "step-up-" + this.Item.Id.ToString());
       goto Waiting;
@@ -75,11 +117,11 @@ public workflow StepUpProof {
   }
 
   state Waiting {
-    Expire { Within = CodeLifetime(); Accrues = false; }
+    Expire { Within = OneTimeCode.Lifetime(); Accrues = false; }
     on Expire { goto Lapsed; }
     // The arm records what the code was; the state ends on what was recorded — proven, or out of tries.
-    complete when (this.Item.ProvenAt != null || this.Item.Misses >= CodeMissesAllowed()) goto Checked;
-    on Prove(string code) { CheckStepUpCode(this.Item, code); }
+    complete when (this.Item.ProvenAt != null || this.Item.Misses >= OneTimeCode.TriesAllowed()) goto Checked;
+    on Prove(string code) { this.Item.CheckCode(code); }
   }
 
   state Checked {
@@ -93,72 +135,14 @@ public workflow StepUpProof {
   terminal cancel Lapsed { }
 }
 
-// The code against the step-up's live code: proven, or a miss counted on the step-up, the code and the account alike.
-internal void CheckStepUpCode(StepUp s, string code) {
-  var match = CodeMatching(LiveCodes(s.Purpose, s.Destination).Where(c => c.Account == s.Account).ToList(), code);
-  if (match != null) { s.ProvenAt = DateTime.UtcNow; return; }
-  s.Misses = s.Misses + 1;
-}
-
-/// Prove it is you, now, for `purpose`: a code is mailed to your account's address. Answers the step-up — its
-/// `Destination` says where the code went once the mail is on its way (`MaskedEmail`). Asked again within a minute,
-/// or more than five times in an hour, it answers the newest one rather than mailing again.
-public StepUp StartStepUp(CodePurpose purpose) {
-  var me = Session.CurrentUser;
-  if (me == null) { throw new ValidationException("Sign in first."); }
-  var account = User.Single(u => u.Id == me.Id);
-  var now = DateTime.UtcNow;
-  var newest = StepUp.Where(s => s.Account == account && s.Purpose == purpose).OrderByDescending(s => s.CreatedAt).FirstOrDefault();
-  if (newest != null && newest.CreatedAt > now - TimeSpan.FromMinutes(1) && newest.State != StepUpState.Lapsed) { return newest; }
-  if (newest != null && StepUp.Count(s => s.Account == account && s.CreatedAt > now - TimeSpan.FromHours(1)) >= 5) { return newest; }
-  var s = new StepUp { Account = account, Purpose = purpose };
-  UnitOfWork.Commit();
-  return s;
-}
-
-/// The code from that mail, typed in. Answers "" when it proved you, or the sentence to show.
-public string ProveStepUp(StepUp check, string code) {
-  var s = StepUp.FirstOrDefault(x => x.Id == check.Id);
-  if (s == null || s.State == StepUpState.Lapsed) { return "That code no longer works — ask for a new one."; }
-  if (s.State == StepUpState.Proven) { return ""; }
-  if (s.State != StepUpState.Waiting) { return "The code is still on its way — give it a moment."; }
-  try {
-    StepUpProof.RaiseProve(s, code);
-    UnitOfWork.Commit();
-  } catch (ValidationException e) { return e.Message; }
-  var after = StepUp.FirstOrDefault(x => x.Id == check.Id);
-  if (after != null && after.State == StepUpState.Proven) { return ""; }
-  return after != null && after.State == StepUpState.Lapsed ? "That code no longer works — ask for a new one." : WrongCode();
-}
-
-/// Spend a step-up for the action it was asked for: answers the address it proved when `check` is `account`'s, proven
-/// within `within`, for `purpose` and unspent — and marks it spent — or "" otherwise. Called by the action's own run (as
-/// the system): a person cannot spend one, so a proof cannot be replayed.
-public string SpendStepUp(Guid check, Guid account, CodePurpose purpose, TimeSpan within) {
-  var s = StepUp.FirstOrDefault(x => x.Id == check);
-  if (s == null || s.Account.Id != account || s.Purpose != purpose || s.State != StepUpState.Proven || s.SpentAt != null) {
-    return "";
-  }
-  if (s.ProvenAt == null || s.ProvenAt.Value < DateTime.UtcNow - within) { return ""; }
-  s.SpentAt = DateTime.UtcNow;
-  return s.Destination;
-}
-
-/// `ann@example.com` as `a•••@example.com`, for a screen that says where a code went without showing the address.
-public string MaskedEmail(string email) {
-  var at = email.IndexOf("@");
-  if (at <= 1) { return email; }
-  return email.Substring(0, 1) + "•••" + email.Substring(at);
-}
-
 [Email]
-public component AccountStepUpMail(User account, string code, CodePurpose purpose) {
-  subject => $"Your code for {AccountsAppName()}";
+internal component AccountStepUpMail(User account, string code, CodePurpose purpose) {
+  subject => $"Your code for {Accounts.AppName()}";
   render {
-    EmailLayout(AccountsAppName(), preview: $"Your code is {code}.") {
+    EmailLayout(Accounts.AppName(), preview: $"Your code is {code}.") {
       EmailHeading("Confirm it is you");
       EmailText(purpose == CodePurpose.PrivacyRequest
-        ? $"Somebody signed in as {account.Email} is asking {AccountsAppName()} about the personal data it holds. To make sure it is you, type the code below where you were asked for it."
+        ? $"Somebody signed in as {account.Email} is asking {Accounts.AppName()} about the personal data it holds. To make sure it is you, type the code below where you were asked for it."
         : $"Somebody signed in as {account.Email} asked to confirm it is them.");
       EmailText($"Type this code where you were asked for it: {code}");
       EmailNote("The code works for fifteen minutes. If you did not ask, ignore this mail — nothing changes — and consider changing your password.");
@@ -168,131 +152,3 @@ public component AccountStepUpMail(User account, string code, CodePurpose purpos
 
 // ── presence: a person, now, for one named act ───────────────────────────────────────────────────────────────────
 
-/// Proof, once, that the signed-in PERSON is acting, for one named act (an approval, a seat given): made by `ProvePresence`
-/// from a user-verified passkey or the password and a current authenticator code, taken by `TakePresence`. Only the proof's
-/// hash is kept. A ticket's claims are never presence: every ticket an agent's grant mints carries them.
-///
-/// SECURITY-INVARIANT(presence-proof-is-single-use-and-bound-to-its-act): a presence proof is made only by `ProvePresence`
-/// for the signed-in account, from a user-verified passkey answer to a ceremony started for that account and act, or from
-/// its password and an unused authenticator code under the kit's lockout; never from a texted or mailed code, a recovery
-/// code, a provider, or a ticket's claims. It is stored hashed, lives five minutes, and `TakePresence` accepts it once,
-/// for the same account and act, of any number of takes at the same moment, and deletes it. A sign-out everywhere, a new
-/// password and a reset second step end the account's live proofs. A presence ceremony is never a sign-in, and a sign-in
-/// ceremony is never presence. Guarded by kits/user-accounts/tests/presence.test.osy and
-/// Platform.Tests PresenceTakenOnceUnderARaceTests.
-public entity PresenceProof {
-  [Required, Immutable] User Account;
-  /// The act's hash (`PresenceActHash`).
-  [Required, Immutable, MaxLength(64)] string ActHash;
-  [Required, Immutable, Unique, MaxLength(64)] string TokenHash;
-  /// The step that proved it: "passkey" or "app" (`StepCountsAsPresence`).
-  [Required, Immutable, MaxLength(10)] string Way;
-  /// The credential id of the passkey that proved it (`PasskeyCredential.CredentialId`); null for the code way.
-  [Immutable, MaxLength(1400)] string? CredentialId;
-  [Required, Immutable] DateTime ExpiresAt;
-  /// Taken once: of two takes at the same moment, one update lands and the other is refused at its commit.
-  [ConcurrencyCheck] DateTime? TakenAt;
-  security {
-    allow create when IsAuthenticated where Account == user;
-    allow update TakenAt when IsAuthenticated where Account == user;
-    allow delete when IsAuthenticated where Account == user;
-    // A sign-out everywhere, a new password and a reset second step end the account's live proofs (`EndPresenceOf`).
-    allow read, delete when IsAuthenticator || ResetsSecondFactor;
-    allow read via TakePresence, DropSpentPresence, PresenceFactorSince;
-    deny create except via ProvePresence;
-    deny update except via TakePresence;
-    deny delete except via TakePresence, EndPresenceOf, DropSpentPresence;
-  }
-}
-
-/// Who ends an account's live proofs: the sign-in flow, and the run that resets a second step.
-policy EndsPresence => IsAuthenticator || ResetsSecondFactor;
-
-/// How long a presence proof, and the passkey ceremony that makes one, may wait.
-public TimeSpan PresenceLifetime() { return TimeSpan.FromMinutes(5); }
-
-/// The longest act a presence is proven for.
-public int PresenceActLength() { return 200; }
-
-/// What is kept of an act: its hash.
-public string PresenceActHash(string act) { return Crypto.Sha256Hex("presence:" + act); }
-
-/// Take a presence proof for `act`: true once, for the signed-in account that proved it, for that act, within five minutes
-/// — and it is spent. Call it as the signed-in caller, before any `runas`: a run as an actor or the system has nobody signed
-/// in, and its answer is false.
-[Authorize(IsAuthenticated)]
-[SuppressWarning("security-read-via-asks-about-one-row")]   // a proof is asked about by its own token, for the signed-in account only
-public bool TakePresence(string proof, string act) {
-  var me = Session.CurrentUser;
-  if (me == null || proof.Trim() == "") { return false; }
-  var now = DateTime.UtcNow;
-  var held = PresenceProof.FirstOrDefault(p => p.TokenHash == TokenHash(proof));
-  if (held == null || held.TakenAt != null || held.ExpiresAt <= now || held.Account.Id != me.Id
-      || held.ActHash != PresenceActHash(act)) {
-    return false;
-  }
-  try {
-    held.TakenAt = now;
-    UnitOfWork.Commit();
-  } catch (ConflictException e) {
-    UnitOfWork.Discard();   // another take landed a moment before this one
-    return false;
-  }
-  held.Delete();
-  UnitOfWork.Commit();
-  return true;
-}
-
-/// The factor that answered a presence proof (`PresenceFactorSince`).
-public class PresenceFactor {
-  /// "passkey" or "app" (`StepCountsAsPresence`); "" when the proof is not a live, untaken proof of the signed-in account.
-  public string Way = "";
-  /// When the factor that answered was added: the passkey's `CreatedAt`, or `SecondFactorOnAt` for the authenticator's code.
-  /// Null when that time cannot be read, which a caller reads as added just now.
-  public DateTime? Since = null;
-}
-
-/// Which factor answered the signed-in account's live, untaken presence proof `proof`, and since when the account holds it:
-/// the passkey the proof names, or the authenticator app. Ask it before `TakePresence` spends the proof. It reads the
-/// proof without taking it, and answers nothing about anyone else's.
-[Authorize(IsAuthenticated)]
-[SuppressWarning("security-read-via-asks-about-one-row")]   // a proof is asked about by its own token, for the signed-in account only
-public PresenceFactor PresenceFactorSince(string proof) {
-  var factor = new PresenceFactor();
-  var me = Session.CurrentUser;
-  if (me == null || proof.Trim() == "") { return factor; }
-  var held = PresenceProof.FirstOrDefault(p => p.TokenHash == TokenHash(proof));
-  if (held == null || held.TakenAt != null || held.ExpiresAt <= DateTime.UtcNow || held.Account.Id != me.Id) { return factor; }
-  factor.Way = held.Way;
-  if (held.Way == "passkey") {
-    var id = held.CredentialId;
-    if (id != null) {
-      var key = PasskeyCredential.FirstOrDefault(k => k.CredentialId == id && k.Account.Id == me.Id);
-      if (key != null) { factor.Since = key.CreatedAt; }
-    }
-  } else if (held.Way == "app") {
-    factor.Since = User.Single(u => u.Id == me.Id).SecondFactorOnAt;
-  }
-  return factor;
-}
-
-/// End every presence proof the account `accountId` holds, taken or not: after a sign-out everywhere, a new password or a reset second
-/// step, no proof made before it approves anything. Runs where the sign-in flow or a second step's reset runs.
-[Authorize(EndsPresence)]
-[SuppressWarning("cost-unbounded-read")]   // one account's proofs, each alive five minutes
-public void EndPresenceOf(Guid accountId) {
-  foreach (var proof in PresenceProof.Where(p => p.Account.Id == accountId).ToList()) { proof.Delete(); }
-}
-
-/// Delete the signed-in account's lapsed proofs: `ProvePresence` asks it before it writes a new one.
-[Authorize(IsAuthenticated), CommitsAlone]
-[SuppressWarning("cost-unbounded-read")]   // one account's lapsed proofs, gone each time it proves again
-[SuppressWarning("security-read-via-asks-about-one-row")]   // the lapsed proofs of the signed-in account only
-void DropSpentPresence() {
-  var me = Session.CurrentUser;
-  if (me == null) { return; }
-  var now = DateTime.UtcNow;
-  foreach (var old in PresenceProof.Where(p => p.Account.Id == me.Id && (p.TakenAt != null || p.ExpiresAt <= now)).ToList()) {
-    old.Delete();
-  }
-}

@@ -1,5 +1,5 @@
 // The app's own erasure run — what a person's "erase my account" starts. It decides WHO may be erased (here: anybody,
-// by the desk's admins); the kit's `EraseAccount` decides what erasing an account means.
+// by the desk's admins); the kit's `User.Erase` decides what erasing an account means.
 using Osysharp.UserAccounts;
 using Osysharp.Workflow;
 
@@ -17,7 +17,7 @@ workflow EraseOneAccount {
   Initial   = Erasing;
   state Erasing {
     enter {
-      EraseAccount(this.Item.Account);
+      this.Item.Account.Erase();
       goto Erased;
     }
   }

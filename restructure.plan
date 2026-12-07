@@ -1,0 +1,1574 @@
+# restructure.plan — Osysharp.UserAccounts
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins";
+#   a narrower member: add `private <Name>` or `internal <Name>` under "pins" (the tool never narrows by itself).
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 323 declarations: 184 given a home (57 as instance members, 5 beside their type), 0 tied, 0 with no home, 139 stay.
+# names: 43 renamed, 0 need a name, 136 keep theirs.
+
+## dependents — 67 projects use the package: read for what they name, rewritten by --apply, checked and tested with it
+../../Apps/docket                             app
+../../Apps/fashion-store/vall                 app
+../../Apps/grounds-and-grapes                 app
+../../Apps/harbour                            app
+../../Apps/rust-and-chrome                    app
+../../Apps/thrift-store/second-round          app
+../../Docs/OsySharp/design/admin-ui/sketches  app
+../../admin                                   app
+../../demo/agents-desk                        app
+../../demo/auth-demo                          app
+../../demo/policy-sign-in                     app
+../../demo/release-canary                     app
+../../demo/settings-area                      app
+../../demo/wf-signup-invite                   app
+../bookkeeping/tests                          app
+../class-bookings/tests                       app
+../discounts/tests                            app
+../guardianship                               package
+../guardianship/tests                         app
+../incident-reports-guardianship/tests        app
+../incident-reports/tests                     app
+../invitations                                package
+../invitations/tests                          app
+../look-atelier/tests                         app
+../look-boutique/tests                        app
+../look-drop/tests                            app
+../look-fitting/tests                         app
+../look-index/tests                           app
+../look-kiosk/tests                           app
+../look-loud/tests                            app
+../look-rail/tests                            app
+../look-studio/tests                          app
+../look-swap/tests                            app
+../memberships/tests                          app
+../offer-sales-memberships/tests              app
+../offer-sales-prepaid-credits/tests          app
+../offer-sales/tests                          app
+../prepaid-credits/tests                      app
+../privacy-class-bookings/tests               app
+../privacy-guardianship/tests                 app
+../privacy-incident-reports/tests             app
+../privacy-memberships/tests                  app
+../privacy-offer-sales/tests                  app
+../privacy-prepaid-credits/tests              app
+../privacy-qualifications/tests               app
+../privacy-shift-scheduling/tests             app
+../privacy-user-accounts                      package
+../privacy-user-accounts/tests                app
+../qualifications/tests                       app
+../reviews/tests                              app
+../shift-scheduling-qualifications/tests      app
+../shift-scheduling/tests                     app
+../shop                                       package
+../shop-age-check-bankid/tests                app
+../shop-agents                                package
+../shop-agents/tests                          app
+../shop-exchange-rates/tests                  app
+../shop-vat-numbers/tests                     app
+../shop/tests                                 app
+../subscriptions/tests                        app
+../user-management                            package
+../user-management/tests                      app
+../../starters/agents                         app
+../../starters/booking                        app
+../../starters/members                        app
+../../starters/shop                           app
+../../starters/site                           app
+
+## docs — 12 pages read, 99 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/project/package.md
+../../Docs/reference/security/accounts-kit.md
+../../Docs/reference/security/except-via.md
+../../Docs/reference/security/guardianship-kit.md
+../../Docs/reference/security/invitations-kit.md
+../../Docs/reference/security/passkeys.md
+../../Docs/reference/security/people-kit.md
+../../Docs/reference/security/provider-icon.md
+../../Docs/reference/security/roles-held-in.md
+../../Docs/reference/ui/routing.md
+../../Docs/reference/ui/shop-listing.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/project/package.md:33
+# left untouched, does not parse as Osy#: ../../Docs/reference/project/package.md:45
+# left untouched, does not parse as Osy#: ../../Docs/reference/project/package.md:50
+# left untouched, does not parse as Osy#: ../../Docs/reference/project/package.md:300
+# left untouched, does not parse as Osy#: ../../Docs/reference/project/package.md:1282
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/accounts-kit.md:67
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/accounts-kit.md:72
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/accounts-kit.md:264
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/accounts-kit.md:382
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/accounts-kit.md:413
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/accounts-kit.md:464
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/accounts-kit.md:525
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/accounts-kit.md:542
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/except-via.md:40
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/except-via.md:184
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/except-via.md:288
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/guardianship-kit.md:41
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/guardianship-kit.md:50
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/invitations-kit.md:35
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/invitations-kit.md:56
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/passkeys.md:32
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/people-kit.md:49
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/people-kit.md:261
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/people-kit.md:293
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/people-kit.md:408
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/provider-icon.md:77
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/roles-held-in.md:102
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/routing.md:30
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/routing.md:513
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/shop-listing.md:36
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/shop-listing.md:46
+# left untouched, does not parse as Osy#: README.md:9
+# left untouched, does not parse as Osy#: README.md:143
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# ../../Apps/grounds-and-grapes/locales/ar.Osysharp.UserAccounts.osy:13: AccountsAppName
+# ../../Apps/grounds-and-grapes/locales/ar.Osysharp.UserAccounts.osy:14: AccountsAppName
+# ../../Apps/grounds-and-grapes/locales/ar.Osysharp.UserAccounts.osy:15: AccountsAppName
+# ../../Apps/grounds-and-grapes/locales/ar.Osysharp.UserAccounts.osy:36: RefuseWithoutTheSecondStep
+# ../../Apps/grounds-and-grapes/locales/ar.Osysharp.UserAccounts.osy:37: RefuseWithoutTheSecondStep
+# ../../Apps/grounds-and-grapes/locales/ar.Osysharp.UserAccounts.osy:9: LabelOf
+# ../../Apps/grounds-and-grapes/locales/sv.Osysharp.UserAccounts.osy:13: AccountsAppName
+# ../../Apps/grounds-and-grapes/locales/sv.Osysharp.UserAccounts.osy:14: AccountsAppName
+# ../../Apps/grounds-and-grapes/locales/sv.Osysharp.UserAccounts.osy:15: AccountsAppName
+# ../../Apps/grounds-and-grapes/locales/sv.Osysharp.UserAccounts.osy:36: RefuseWithoutTheSecondStep
+# ../../Apps/grounds-and-grapes/locales/sv.Osysharp.UserAccounts.osy:37: RefuseWithoutTheSecondStep
+# ../../Apps/grounds-and-grapes/locales/sv.Osysharp.UserAccounts.osy:9: LabelOf
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:1051: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:1071: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:1120: SignUpWithProvider
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:1121: SignUpWithProvider
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:1126: StartStepUp
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:1127: StartStepUp
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:112: MaskedPhone
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:1140: Verified
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:1141: Verified
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:1172: WrongCode
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:1173: WrongCode
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:1174: WrongCode
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:117: MaskedPhone
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:128: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:131: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:137: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:13: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:141: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:159: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:184: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:213: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:216: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:225: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:240: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:251: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:39: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:423: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:435: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:453: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:456: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:471: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:475: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:494: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:497: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:500: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:522: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:527: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:528: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:529: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:563: Claim
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:564: Claim
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:567: Claim
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:569: Prove
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:605: Enrolling
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:606: Enrolling
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:675: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:67: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:739: PasswordProblem
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:740: PasswordProblem
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:742: PasswordProblem
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:744: PasswordProblem
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:745: PasswordProblem
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:747: PasswordProblem
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:748: PasswordProblem
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:751: Prove
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:752: Prove
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:767: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:771: ProveStepUp
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:772: ProveStepUp
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:773: ProveStepUp
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:777: ProveStepUp
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:778: ProveStepUp
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:832: RefuseWhenLockedOut
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:833: RefuseWhenLockedOut
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:837: RequireCode
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:838: RequireCode
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:90: MaskedPhone
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:932: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:94: AccountsAppName
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:97: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:1051: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:1071: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:1120: SignUpWithProvider
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:1121: SignUpWithProvider
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:1126: StartStepUp
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:1127: StartStepUp
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:112: MaskedPhone
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:1140: Verified
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:1141: Verified
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:1172: WrongCode
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:1173: WrongCode
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:1174: WrongCode
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:117: MaskedPhone
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:128: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:131: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:137: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:13: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:141: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:159: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:184: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:213: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:216: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:225: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:240: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:251: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:39: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:423: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:435: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:453: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:456: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:471: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:475: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:494: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:497: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:500: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:522: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:527: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:528: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:529: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:563: Claim
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:564: Claim
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:567: Claim
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:569: Prove
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:605: Enrolling
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:606: Enrolling
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:675: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:67: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:739: PasswordProblem
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:740: PasswordProblem
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:742: PasswordProblem
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:744: PasswordProblem
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:745: PasswordProblem
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:747: PasswordProblem
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:748: PasswordProblem
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:751: Prove
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:752: Prove
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:767: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:771: ProveStepUp
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:772: ProveStepUp
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:773: ProveStepUp
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:777: ProveStepUp
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:778: ProveStepUp
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:832: RefuseWhenLockedOut
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:833: RefuseWhenLockedOut
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:837: RequireCode
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:838: RequireCode
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:90: MaskedPhone
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:932: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:94: AccountsAppName
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:97: AccountsAppName
+# ../../Apps/harbour/model/problems/problems.osy:12: Verified
+# ../../Apps/harbour/model/problems/problems.osy:285: Verified
+# ../../Apps/harbour/model/problems/problems.osy:79: Verified
+# ../../Apps/harbour/tests/problems.test.osy:101: Verified
+# ../../Docs/reference/security/accounts-kit.md:15: GiveManagedAccountAnAddress
+# ../../Docs/reference/security/accounts-kit.md:15: MakeManagedAccount
+# ../../Docs/reference/security/accounts-kit.md:18: ClearSecondFactor
+# ../../Docs/reference/security/accounts-kit.md:22: NewSecondFactorSetup
+# ../../Docs/reference/security/accounts-kit.md:23: MySecondFactor
+# ../../Docs/reference/security/accounts-kit.md:25: MyProviders
+# ../../Docs/reference/security/accounts-kit.md:26: ContinueSignIn
+# ../../Docs/reference/security/accounts-kit.md:30: NumberToText
+# ../../Docs/reference/security/accounts-kit.md:32: ProvePhoneCode
+# ../../Docs/reference/security/accounts-kit.md:32: SignUpAtDoor
+# ../../Docs/reference/security/accounts-kit.md:32: TextPhoneCode
+# ../../Docs/reference/security/accounts-kit.md:33: HasNoWayIn
+# ../../Docs/reference/security/accounts-kit.md:33: MailDoorCode
+# ../../Docs/reference/security/accounts-kit.md:33: ProveDoorCode
+# ../../Docs/reference/security/accounts-kit.md:37: AskAddressFor
+# ../../Docs/reference/security/accounts-kit.md:37: ChangeAddressFor
+# ../../Docs/reference/security/accounts-kit.md:41: ConfirmAddressChange
+# ../../Docs/reference/security/accounts-kit.md:41: EraseAccount
+# ../../Docs/reference/security/accounts-kit.md:42: ErasedAddress
+# ../../Docs/reference/security/passkeys.md:13: MyPasskeys
+# ../../Docs/reference/security/passkeys.md:13: RenamePasskey
+# ../../Docs/reference/security/provider-icon.md:10: MarkOf
+# ../../Docs/reference/security/provider-icon.md:10: ProviderIcon
+# ../../Docs/reference/security/provider-icon.md:10: ProviderMark
+# ../../admin/model/cloud/apis.osy:373: Mint
+# ../../admin/model/cloud/backup-ops.osy:60: Mint
+# ../../admin/model/cloud/environment-restores.osy:716: Me
+# ../../admin/model/infra/alert-causes.osy:620: Verified
+# ../../admin/model/infra/build-system-deploy-tokens.osy:188: Mint
+# ../../admin/model/infra/custom-domains.osy:1204: Verified
+# ../../admin/model/infra/custom-domains.osy:1375: Verified
+# ../../admin/model/infra/custom-domains.osy:2252: Verified
+# ../../admin/model/infra/custom-domains.osy:355: Verified
+# ../../admin/model/infra/custom-domains.osy:366: Verified
+# ../../admin/model/infra/custom-domains.osy:404: Verified
+# ../../admin/model/infra/deploy-bundles.osy:528: Mint
+# ../../admin/model/infra/upgrades.osy:734: Me
+# ../../admin/model/infra/zone-installer.osy:150: Mint
+# ../../admin/model/infra/zone-keys.osy:793: Mint
+# ../../admin/model/infra/zone-registration.osy:245: Mint
+# ../../admin/model/pages/infra-control-plane.osy:100: Mint
+# ../../admin/model/pages/org-sign-in-domains.osy:13: Verified
+# ../../admin/tests/alert-email-test.test.osy:3: Asserted
+# ../../admin/tests/alert-sms.test.osy:5: Asserted
+# ../../admin/tests/alerts.test.osy:69: Enrolling
+# ../../admin/tests/app-logs.test.osy:108: Asserted
+# ../../admin/tests/app-members.test.osy:1: Prove
+# ../../admin/tests/app-move.test.osy:7: Asserted
+# ../../admin/tests/backup-transfers.test.osy:121: Verified
+# ../../admin/tests/beta-invites.test.osy:358: Asserted
+# ../../admin/tests/beta-invites.test.osy:8: Asserted
+# ../../admin/tests/catalogue-refresh.test.osy:286: Asserted
+# ../../admin/tests/community.test.osy:5: Asserted
+# ../../admin/tests/custom-domains.test.osy:1220: Asserted
+# ../../admin/tests/custom-domains.test.osy:144: Asserted
+# ../../admin/tests/custom-domains.test.osy:1532: Verified
+# ../../admin/tests/custom-domains.test.osy:159: Verified
+# ../../admin/tests/custom-domains.test.osy:1682: Verified
+# ../../admin/tests/custom-domains.test.osy:188: Verified
+# ../../admin/tests/custom-domains.test.osy:502: Verified
+# ../../admin/tests/custom-domains.test.osy:7: Asserted
+# ../../admin/tests/dedicated-teardown.test.osy:250: Verified
+# ../../admin/tests/entrance-ui.test.osy:195: Asserted
+# ../../admin/tests/infra-ui.test.osy:213: Asserted
+# ../../admin/tests/invites.test.osy:6: Asserted
+# ../../admin/tests/operation-log.test.osy:293: Asserted
+# ../../admin/tests/operator-creates-org.test.osy:9: Asserted
+# ../../admin/tests/org-sign-in-ui.test.osy:310: Verified
+# ../../admin/tests/privacy.test.osy:3: Asserted
+# ../../admin/tests/release-canary-ui.test.osy:5: Asserted
+# ../../admin/tests/release-candidates-ui.test.osy:6: Asserted
+# ../../admin/tests/security.test.osy:571: Asserted
+# ../../admin/tests/zone-capacity-enforced.test.osy:5: Asserted
+# ../../admin/tests/zone-capacity.test.osy:3: Asserted
+# ../../admin/tests/zone-snapshot.test.osy:1425: Asserted
+# ../shop/locales/ar.osy:3934: RenamePasskey
+# ../shop/locales/ar.osy:3935: RenamePasskey
+# ../shop/locales/ar.osy:3937: CancelMyAddressChange
+# ../shop/locales/ar.osy:3938: StartStepUp
+# ../shop/locales/sv.osy:3921: RenamePasskey
+# ../shop/locales/sv.osy:3922: RenamePasskey
+# ../shop/locales/sv.osy:3924: CancelMyAddressChange
+# ../shop/locales/sv.osy:3925: StartStepUp
+# locales/ar.osy:1001: ConfirmLine
+# locales/ar.osy:1002: ConfirmLine
+# locales/ar.osy:1004: ConfirmLine
+# locales/ar.osy:1005: ConfirmLine
+# locales/ar.osy:1007: ConfirmLine
+# locales/ar.osy:1008: ConfirmLine
+# locales/ar.osy:1078: GiveManagedAccountAnAddress
+# locales/ar.osy:1079: GiveManagedAccountAnAddress
+# locales/ar.osy:1082: GiveManagedAccountAnAddress
+# locales/ar.osy:1086: KeptNumber
+# locales/ar.osy:1087: KeptNumber
+# locales/ar.osy:109: AccountsAppName
+# locales/ar.osy:1104: MakeManagedAccount
+# locales/ar.osy:1105: MakeManagedAccount
+# locales/ar.osy:1108: MakeManagedAccount
+# locales/ar.osy:1115: SignUpWithProvider
+# locales/ar.osy:1116: SignUpAtDoor
+# locales/ar.osy:1117: MailDoorCode
+# locales/ar.osy:118: AccountsAppName
+# locales/ar.osy:1204: PasskeyLine
+# locales/ar.osy:1205: PasskeyLine
+# locales/ar.osy:1207: PasskeyLine
+# locales/ar.osy:1209: PasskeyLine
+# locales/ar.osy:1211: PasskeyLine
+# locales/ar.osy:1214: PasskeyNotAddedLine
+# locales/ar.osy:1215: PasskeyNotAddedLine
+# locales/ar.osy:1217: PasskeyNotAddedLine
+# locales/ar.osy:1220: PasskeyPromptClosed
+# locales/ar.osy:1221: PasskeyPromptClosed
+# locales/ar.osy:1222: PasskeyPromptClosed
+# locales/ar.osy:1225: PhoneForCallsLine
+# locales/ar.osy:1226: PhoneForCallsLine
+# locales/ar.osy:1228: PhoneForCallsLine
+# locales/ar.osy:1233: AccountsAppName
+# locales/ar.osy:1235: KeptNumber
+# locales/ar.osy:1238: AccountsAppName
+# locales/ar.osy:1242: ProvePresence
+# locales/ar.osy:1243: ProvePresence
+# locales/ar.osy:1246: ProvePresence
+# locales/ar.osy:1249: ProvePresence
+# locales/ar.osy:1251: Verified
+# locales/ar.osy:1253: ProvePresence
+# locales/ar.osy:1255: ProvenOwner
+# locales/ar.osy:1257: ProvePresence
+# locales/ar.osy:1260: ProvePresence
+# locales/ar.osy:1315: RefuseAnUnfitAct
+# locales/ar.osy:1316: RefuseAnUnfitAct
+# locales/ar.osy:1320: RefuseOffTheRule
+# locales/ar.osy:1321: RefuseOffTheRule
+# locales/ar.osy:1324: RefuseOffTheRule
+# locales/ar.osy:1325: ProviderTypeName
+# locales/ar.osy:1329: RefuseWhenLockedOut
+# locales/ar.osy:1330: RefuseWhenLockedOut
+# locales/ar.osy:1334: RefuseWhileTheNumberIsTheStep
+# locales/ar.osy:1335: RefuseWhileTheNumberIsTheStep
+# locales/ar.osy:1339: RefuseWithoutTheSecondStep
+# locales/ar.osy:1340: RefuseWithoutTheSecondStep
+# locales/ar.osy:1347: RenamePasskey
+# locales/ar.osy:1358: RenamePasskey
+# locales/ar.osy:1359: RenamePasskey
+# locales/ar.osy:1363: RequireCode
+# locales/ar.osy:1364: RequireCode
+# locales/ar.osy:145: AccountsAppName
+# locales/ar.osy:1463: AccountsAppName
+# locales/ar.osy:1477: LabelOf
+# locales/ar.osy:1589: AccountsAppName
+# locales/ar.osy:1604: AccountsAppName
+# locales/ar.osy:1656: StartPresence
+# locales/ar.osy:1657: StartPresence
+# locales/ar.osy:1659: ProvePresence
+# locales/ar.osy:1660: RenamePasskey
+# locales/ar.osy:1661: CancelMyAddressChange
+# locales/ar.osy:1663: StartPresence
+# locales/ar.osy:1667: TextCode
+# locales/ar.osy:1668: TextCode
+# locales/ar.osy:17: AccountsAppName
+# locales/ar.osy:181: AccountsAppName
+# locales/ar.osy:184: AccountsAppName
+# locales/ar.osy:199: AccountsAppName
+# locales/ar.osy:203: AccountsAppName
+# locales/ar.osy:209: AccountsAppName
+# locales/ar.osy:22: AccountsAppName
+# locales/ar.osy:230: AccountsAppName
+# locales/ar.osy:241: AccountsAppName
+# locales/ar.osy:253: MaskedPhone
+# locales/ar.osy:257: AccountsAppName
+# locales/ar.osy:260: AccountsAppName
+# locales/ar.osy:275: MaskedPhone
+# locales/ar.osy:280: MaskedPhone
+# locales/ar.osy:291: AccountsAppName
+# locales/ar.osy:294: AccountsAppName
+# locales/ar.osy:300: AccountsAppName
+# locales/ar.osy:304: AccountsAppName
+# locales/ar.osy:322: AccountsAppName
+# locales/ar.osy:347: AccountsAppName
+# locales/ar.osy:376: AccountsAppName
+# locales/ar.osy:379: AccountsAppName
+# locales/ar.osy:388: AccountsAppName
+# locales/ar.osy:38: AccountsAppName
+# locales/ar.osy:403: AccountsAppName
+# locales/ar.osy:414: AccountsAppName
+# locales/ar.osy:449: LabelOf
+# locales/ar.osy:65: AccountsAppName
+# locales/ar.osy:678: AccountsAppName
+# locales/ar.osy:68: AccountsAppName
+# locales/ar.osy:696: AccountsAppName
+# locales/ar.osy:699: AccountsAppName
+# locales/ar.osy:714: AccountsAppName
+# locales/ar.osy:718: AccountsAppName
+# locales/ar.osy:729: AccountsAppName
+# locales/ar.osy:73: AccountsAppName
+# locales/ar.osy:750: AccountsAppName
+# locales/ar.osy:753: AccountsAppName
+# locales/ar.osy:757: AccountsAppName
+# locales/ar.osy:770: AccountsAppName
+# locales/ar.osy:775: AccountsAppName
+# locales/ar.osy:776: AccountsAppName
+# locales/ar.osy:777: AccountsAppName
+# locales/ar.osy:785: PasskeysAllowed
+# locales/ar.osy:793: Enrolling
+# locales/ar.osy:836: Asserted
+# locales/ar.osy:837: Asserted
+# locales/ar.osy:840: Asserted
+# locales/ar.osy:852: AccountsAppName
+# locales/ar.osy:86: AccountsAppName
+# locales/ar.osy:882: ChangeAddressFor
+# locales/ar.osy:883: ChangeAddressFor
+# locales/ar.osy:885: AskAddressFor
+# locales/ar.osy:887: ChangeAddressFor
+# locales/ar.osy:889: AskAddressFor
+# locales/ar.osy:891: ChangeAddressFor
+# locales/ar.osy:893: AskAddressFor
+# locales/ar.osy:894: GiveManagedAccountAnAddress
+# locales/ar.osy:895: SignUpAtDoor
+# locales/ar.osy:897: ChangeAddressFor
+# locales/ar.osy:899: AskAddressFor
+# locales/ar.osy:902: ChangeTitle
+# locales/ar.osy:903: ChangeTitle
+# locales/ar.osy:904: ChangeTitle
+# locales/ar.osy:906: ChangeTitle
+# locales/ar.osy:907: ChangeTitle
+# locales/ar.osy:909: ChangeTitle
+# locales/ar.osy:910: ChangeTitle
+# locales/ar.osy:912: ChangeTitle
+# locales/ar.osy:913: ChangeTitle
+# locales/ar.osy:915: ChangeTitle
+# locales/ar.osy:916: ChangeTitle
+# locales/ar.osy:918: ChangeTitle
+# locales/ar.osy:919: ChangeTitle
+# locales/ar.osy:921: ChangeTitle
+# locales/ar.osy:922: ChangeTitle
+# locales/ar.osy:924: ChangeTitle
+# locales/ar.osy:925: ChangeTitle
+# locales/ar.osy:927: ChangeTitle
+# locales/ar.osy:928: ChangeTitle
+# locales/ar.osy:930: ChangeTitle
+# locales/ar.osy:931: ChangeTitle
+# locales/ar.osy:933: ChangeTitle
+# locales/ar.osy:934: ChangeTitle
+# locales/ar.osy:936: ChangeTitle
+# locales/ar.osy:937: ChangeTitle
+# locales/ar.osy:939: ChangeTitle
+# locales/ar.osy:940: ChangeTitle
+# locales/ar.osy:942: ChangeTitle
+# locales/ar.osy:943: ChangeTitle
+# locales/ar.osy:945: ChangeTitle
+# locales/ar.osy:947: ChangeTitle
+# locales/ar.osy:950: Claim
+# locales/ar.osy:951: Claim
+# locales/ar.osy:954: Claim
+# locales/ar.osy:956: Prove
+# locales/ar.osy:959: ConfirmAddressChange
+# locales/ar.osy:960: ConfirmAddressChange
+# locales/ar.osy:963: ConfirmAddressChange
+# locales/ar.osy:967: ConfirmLine
+# locales/ar.osy:968: ConfirmLine
+# locales/ar.osy:969: ConfirmLine
+# locales/ar.osy:971: ConfirmLine
+# locales/ar.osy:972: ConfirmLine
+# locales/ar.osy:974: ConfirmLine
+# locales/ar.osy:975: ConfirmLine
+# locales/ar.osy:977: ConfirmLine
+# locales/ar.osy:979: ConfirmLine
+# locales/ar.osy:97: AccountsAppName
+# locales/ar.osy:981: ConfirmLine
+# locales/ar.osy:983: ConfirmLine
+# locales/ar.osy:985: ConfirmLine
+# locales/ar.osy:986: ConfirmLine
+# locales/ar.osy:988: ConfirmLine
+# locales/ar.osy:989: ConfirmLine
+# locales/ar.osy:991: ConfirmLine
+# locales/ar.osy:992: ConfirmLine
+# locales/ar.osy:994: ConfirmLine
+# locales/ar.osy:995: ConfirmLine
+# locales/ar.osy:997: ConfirmLine
+# locales/ar.osy:999: ConfirmLine
+# locales/sv.osy:1001: ConfirmLine
+# locales/sv.osy:1002: ConfirmLine
+# locales/sv.osy:1004: ConfirmLine
+# locales/sv.osy:1005: ConfirmLine
+# locales/sv.osy:1007: ConfirmLine
+# locales/sv.osy:1008: ConfirmLine
+# locales/sv.osy:1078: GiveManagedAccountAnAddress
+# locales/sv.osy:1079: GiveManagedAccountAnAddress
+# locales/sv.osy:1082: GiveManagedAccountAnAddress
+# locales/sv.osy:1086: KeptNumber
+# locales/sv.osy:1087: KeptNumber
+# locales/sv.osy:109: AccountsAppName
+# locales/sv.osy:1104: MakeManagedAccount
+# locales/sv.osy:1105: MakeManagedAccount
+# locales/sv.osy:1108: MakeManagedAccount
+# locales/sv.osy:1115: SignUpWithProvider
+# locales/sv.osy:1116: SignUpAtDoor
+# locales/sv.osy:1117: MailDoorCode
+# locales/sv.osy:118: AccountsAppName
+# locales/sv.osy:1204: PasskeyLine
+# locales/sv.osy:1205: PasskeyLine
+# locales/sv.osy:1207: PasskeyLine
+# locales/sv.osy:1209: PasskeyLine
+# locales/sv.osy:1211: PasskeyLine
+# locales/sv.osy:1214: PasskeyNotAddedLine
+# locales/sv.osy:1215: PasskeyNotAddedLine
+# locales/sv.osy:1217: PasskeyNotAddedLine
+# locales/sv.osy:1220: PasskeyPromptClosed
+# locales/sv.osy:1221: PasskeyPromptClosed
+# locales/sv.osy:1222: PasskeyPromptClosed
+# locales/sv.osy:1225: PhoneForCallsLine
+# locales/sv.osy:1226: PhoneForCallsLine
+# locales/sv.osy:1228: PhoneForCallsLine
+# locales/sv.osy:1233: AccountsAppName
+# locales/sv.osy:1235: KeptNumber
+# locales/sv.osy:1238: AccountsAppName
+# locales/sv.osy:1242: ProvePresence
+# locales/sv.osy:1243: ProvePresence
+# locales/sv.osy:1246: ProvePresence
+# locales/sv.osy:1249: ProvePresence
+# locales/sv.osy:1251: Verified
+# locales/sv.osy:1253: ProvePresence
+# locales/sv.osy:1255: ProvenOwner
+# locales/sv.osy:1257: ProvePresence
+# locales/sv.osy:1260: ProvePresence
+# locales/sv.osy:1315: RefuseAnUnfitAct
+# locales/sv.osy:1316: RefuseAnUnfitAct
+# locales/sv.osy:1320: RefuseOffTheRule
+# locales/sv.osy:1321: RefuseOffTheRule
+# locales/sv.osy:1324: RefuseOffTheRule
+# locales/sv.osy:1325: ProviderTypeName
+# locales/sv.osy:1329: RefuseWhenLockedOut
+# locales/sv.osy:1330: RefuseWhenLockedOut
+# locales/sv.osy:1334: RefuseWhileTheNumberIsTheStep
+# locales/sv.osy:1335: RefuseWhileTheNumberIsTheStep
+# locales/sv.osy:1339: RefuseWithoutTheSecondStep
+# locales/sv.osy:1340: RefuseWithoutTheSecondStep
+# locales/sv.osy:1347: RenamePasskey
+# locales/sv.osy:1358: RenamePasskey
+# locales/sv.osy:1359: RenamePasskey
+# locales/sv.osy:1363: RequireCode
+# locales/sv.osy:1364: RequireCode
+# locales/sv.osy:145: AccountsAppName
+# locales/sv.osy:1463: AccountsAppName
+# locales/sv.osy:1477: LabelOf
+# locales/sv.osy:1589: AccountsAppName
+# locales/sv.osy:1604: AccountsAppName
+# locales/sv.osy:1656: StartPresence
+# locales/sv.osy:1657: StartPresence
+# locales/sv.osy:1659: ProvePresence
+# locales/sv.osy:1660: RenamePasskey
+# locales/sv.osy:1661: CancelMyAddressChange
+# locales/sv.osy:1663: StartPresence
+# locales/sv.osy:1667: TextCode
+# locales/sv.osy:1668: TextCode
+# locales/sv.osy:17: AccountsAppName
+# locales/sv.osy:181: AccountsAppName
+# locales/sv.osy:184: AccountsAppName
+# locales/sv.osy:199: AccountsAppName
+# locales/sv.osy:203: AccountsAppName
+# locales/sv.osy:209: AccountsAppName
+# locales/sv.osy:22: AccountsAppName
+# locales/sv.osy:230: AccountsAppName
+# locales/sv.osy:241: AccountsAppName
+# locales/sv.osy:253: MaskedPhone
+# locales/sv.osy:257: AccountsAppName
+# locales/sv.osy:260: AccountsAppName
+# locales/sv.osy:275: MaskedPhone
+# locales/sv.osy:280: MaskedPhone
+# locales/sv.osy:291: AccountsAppName
+# locales/sv.osy:294: AccountsAppName
+# locales/sv.osy:300: AccountsAppName
+# locales/sv.osy:304: AccountsAppName
+# locales/sv.osy:322: AccountsAppName
+# locales/sv.osy:347: AccountsAppName
+# locales/sv.osy:376: AccountsAppName
+# locales/sv.osy:379: AccountsAppName
+# locales/sv.osy:388: AccountsAppName
+# locales/sv.osy:38: AccountsAppName
+# locales/sv.osy:403: AccountsAppName
+# locales/sv.osy:414: AccountsAppName
+# locales/sv.osy:449: LabelOf
+# locales/sv.osy:65: AccountsAppName
+# locales/sv.osy:678: AccountsAppName
+# locales/sv.osy:68: AccountsAppName
+# locales/sv.osy:696: AccountsAppName
+# locales/sv.osy:699: AccountsAppName
+# locales/sv.osy:714: AccountsAppName
+# locales/sv.osy:718: AccountsAppName
+# locales/sv.osy:729: AccountsAppName
+# locales/sv.osy:73: AccountsAppName
+# locales/sv.osy:750: AccountsAppName
+# locales/sv.osy:753: AccountsAppName
+# locales/sv.osy:757: AccountsAppName
+# locales/sv.osy:770: AccountsAppName
+# locales/sv.osy:775: AccountsAppName
+# locales/sv.osy:776: AccountsAppName
+# locales/sv.osy:777: AccountsAppName
+# locales/sv.osy:785: PasskeysAllowed
+# locales/sv.osy:793: Enrolling
+# locales/sv.osy:836: Asserted
+# locales/sv.osy:837: Asserted
+# locales/sv.osy:840: Asserted
+# locales/sv.osy:852: AccountsAppName
+# locales/sv.osy:86: AccountsAppName
+# locales/sv.osy:882: ChangeAddressFor
+# locales/sv.osy:883: ChangeAddressFor
+# locales/sv.osy:885: AskAddressFor
+# locales/sv.osy:887: ChangeAddressFor
+# locales/sv.osy:889: AskAddressFor
+# locales/sv.osy:891: ChangeAddressFor
+# locales/sv.osy:893: AskAddressFor
+# locales/sv.osy:894: GiveManagedAccountAnAddress
+# locales/sv.osy:895: SignUpAtDoor
+# locales/sv.osy:897: ChangeAddressFor
+# locales/sv.osy:899: AskAddressFor
+# locales/sv.osy:902: ChangeTitle
+# locales/sv.osy:903: ChangeTitle
+# locales/sv.osy:904: ChangeTitle
+# locales/sv.osy:906: ChangeTitle
+# locales/sv.osy:907: ChangeTitle
+# locales/sv.osy:909: ChangeTitle
+# locales/sv.osy:910: ChangeTitle
+# locales/sv.osy:912: ChangeTitle
+# locales/sv.osy:913: ChangeTitle
+# locales/sv.osy:915: ChangeTitle
+# locales/sv.osy:916: ChangeTitle
+# locales/sv.osy:918: ChangeTitle
+# locales/sv.osy:919: ChangeTitle
+# locales/sv.osy:921: ChangeTitle
+# locales/sv.osy:922: ChangeTitle
+# locales/sv.osy:924: ChangeTitle
+# locales/sv.osy:925: ChangeTitle
+# locales/sv.osy:927: ChangeTitle
+# locales/sv.osy:928: ChangeTitle
+# locales/sv.osy:930: ChangeTitle
+# locales/sv.osy:931: ChangeTitle
+# locales/sv.osy:933: ChangeTitle
+# locales/sv.osy:934: ChangeTitle
+# locales/sv.osy:936: ChangeTitle
+# locales/sv.osy:937: ChangeTitle
+# locales/sv.osy:939: ChangeTitle
+# locales/sv.osy:940: ChangeTitle
+# locales/sv.osy:942: ChangeTitle
+# locales/sv.osy:943: ChangeTitle
+# locales/sv.osy:945: ChangeTitle
+# locales/sv.osy:947: ChangeTitle
+# locales/sv.osy:950: Claim
+# locales/sv.osy:951: Claim
+# locales/sv.osy:954: Claim
+# locales/sv.osy:956: Prove
+# locales/sv.osy:959: ConfirmAddressChange
+# locales/sv.osy:960: ConfirmAddressChange
+# locales/sv.osy:963: ConfirmAddressChange
+# locales/sv.osy:967: ConfirmLine
+# locales/sv.osy:968: ConfirmLine
+# locales/sv.osy:969: ConfirmLine
+# locales/sv.osy:971: ConfirmLine
+# locales/sv.osy:972: ConfirmLine
+# locales/sv.osy:974: ConfirmLine
+# locales/sv.osy:975: ConfirmLine
+# locales/sv.osy:977: ConfirmLine
+# locales/sv.osy:979: ConfirmLine
+# locales/sv.osy:97: AccountsAppName
+# locales/sv.osy:981: ConfirmLine
+# locales/sv.osy:983: ConfirmLine
+# locales/sv.osy:985: ConfirmLine
+# locales/sv.osy:986: ConfirmLine
+# locales/sv.osy:988: ConfirmLine
+# locales/sv.osy:989: ConfirmLine
+# locales/sv.osy:991: ConfirmLine
+# locales/sv.osy:992: ConfirmLine
+# locales/sv.osy:994: ConfirmLine
+# locales/sv.osy:995: ConfirmLine
+# locales/sv.osy:997: ConfirmLine
+# locales/sv.osy:999: ConfirmLine
+# model/Passkeys.osy:158: Prove
+# model/SignIn.osy:633: Prove
+# model/SignIn.osy:731: Prove
+# model/StepUp.osy:103: Prove
+
+## homes — name, kind, home, as; why; how many references name it
+AccountsAppName                function  -> Accounts            static              # pinned · 81 references in 11 files
+AccountsLink                   function  -> Accounts            static              # pinned · 11 references in 6 files
+AccountsPageFacts              function  -> Accounts            static              # pinned · 10 references in 2 files
+AddressDomain                  function  -> User                static              # its users · 1 reference in 1 file
+AddressIsProven                function  -> User                instance (account)  # named in User's security · 4 references in 3 files
+AddressMailProblem             function  -> Accounts            static              # pinned · 1 reference in 1 file
+Admit                          function  -> User                instance (account)  # first parameter · 4 references in 2 files
+AdmitBy                        function  -> User                instance (account)  # first parameter · 9 references in 4 files
+AskAddressFor                  function  -> AddressChangeRequest static              # named in AddressChangeRequest's security · 2 references in 2 files
+AskTheNewAddress               function  -> AddressChangeRequest instance (change)   # first parameter · 1 reference in 1 file
+AsksForCode                    function  -> AccountWords        static              # pinned · 1 reference in 1 file
+Asserted                       function  -> PasskeyCredential   static              # returns its type · 2 references in 1 file
+CameThrough                    function  -> User                static              # its users · 2 references in 1 file
+CancelMyAddressChange          function  -> EmailCheck          static              # named in EmailCheck's security · 3 references in 2 files
+ChallengeLifetime              function  -> User                static              # its users · 2 references in 1 file
+ChallengeMissesAllowed         function  -> SignInChallenge     static              # its users · 2 references in 1 file
+ChangeAddressFor               function  -> AddressChangeRequest static              # named in AddressChangeRequest's security · 6 references in 2 files
+ChangeTitle                    function  -> AccountWords        static              # pinned · 1 reference in 1 file
+CheckStepUpCode                function  -> StepUp              instance (s)        # its one caller · 1 reference in 1 file
+Claim                          function  -> EmailCheck          instance (check)    # first parameter · 2 references in 1 file
+CleanCode                      function  -> User                static              # its users · 1 reference in 1 file
+ClearSecondFactor              function  -> User                instance (account)  # named in User's security · 2 references in 2 files
+CodeDigits                     function  -> OneTimeCode         static              # pinned · 1 reference in 1 file
+CodeFingerprint                function  -> OneTimeCode         static              # pinned · 2 references in 1 file
+CodeFits                       function  -> User                instance (account)  # first parameter · 2 references in 1 file
+CodeLifetime                   function  -> OneTimeCode         static              # pinned · 8 references in 3 files
+CodeMatching                   function  -> OneTimeCode         static              # returns its type · 7 references in 4 files
+CodeMissesAllowed              function  -> OneTimeCode         static              # pinned · 2 references in 2 files
+ConfirmAddressChange           function  -> User                static              # named in User's security · 2 references in 2 files
+ConfirmLine                    function  -> AccountWords        static              # pinned · 1 reference in 1 file
+ContinueSignIn                 function  -> User                instance (account)  # first parameter · 13 references in 7 files
+ContinueSignInBy               function  -> User                instance (account)  # first parameter · 3 references in 2 files
+DropLapsedSeals                function  -> User                instance (account)  # first parameter · 3 references in 2 files
+DropSpentPresence              function  -> PresenceProof       static              # named in PresenceProof's security · 3 references in 2 files
+EndPresenceOf                  function  -> PresenceProof       static              # named in PresenceProof's security · 9 references in 5 files
+EndsPresence                   policy    -> PresenceProof       policy              # its one caller · 1 reference in 1 file
+EnrolOrAdmitByTheProvider      function  -> User                instance (account)  # first parameter · 2 references in 2 files
+Enrolling                      function  -> User                static              # returns its type · 3 references in 2 files
+EnrolmentLifetime              function  -> User                static              # its users · 1 reference in 1 file
+EnsureVerification             function  -> User                instance (account)  # first parameter · 5 references in 3 files
+EraseAccount                   function  -> User                instance (account)  # first parameter · 4 references in 4 files
+ErasedAddress                  function  -> User                static              # its users · 1 reference in 1 file
+ForgetAccountAddress           function  -> User                instance (account)  # named in User's security · 2 references in 2 files
+ForgetSecondFactorStep         function  -> User                instance (account)  # named in User's security · 2 references in 2 files
+GiveManagedAccountAnAddress    function  -> ManagedAccountAddress static              # named in ManagedAccountAddress's security · 8 references in 3 files
+GrantNewAccountRoles           function  -> User                instance (account)  # first parameter · 3 references in 2 files
+HasNoWayIn                     function  -> User                instance (account)  # first parameter · 3 references in 2 files
+HoldsASecondFactor             function  -> User                instance (account)  # first parameter · 4 references in 2 files
+IsFirstPerson                  function  -> Accounts            static              # pinned · 3 references in 2 files
+IsFirstProofOfAPassword        function  -> EmailCheck          instance (check)    # first parameter · 2 references in 1 file
+IsManaged                      function  -> User                instance (account)  # first parameter · 10 references in 5 files
+IsPasskeyChange                function  -> AccountWords        static              # pinned · 3 references in 1 file
+IssueCode                      function  -> User                instance (account)  # first parameter · 4 references in 3 files
+IssueEmailCheck                function  -> User                instance (account)  # first parameter · 4 references in 3 files
+IssueRecoveryCodes             function  -> User                instance (account)  # first parameter · 2 references in 1 file
+KeptNumber                     function  -> User                static              # its users · 4 references in 1 file
+KeyInGroups                    function  -> AccountWords        static              # pinned · 1 reference in 1 file
+LabelOf                        function  -> Providers           static              # pinned · 2 references in 1 file
+LiveCodes                      function  -> Accounts            static              # pinned · 4 references in 3 files
+LiveCodesOf                    function  -> User                instance (account)  # first parameter · 2 references in 1 file
+MailDoorCode                   function  -> OneTimeCode         static              # pinned · 9 references in 3 files
+MailsADay                      function  -> Accounts            static              # pinned · 5 references in 1 file
+MailsAnHour                    function  -> Accounts            static              # pinned · 5 references in 1 file
+MakeManagedAccount             function  -> ManagedAccountRequest static              # named in ManagedAccountRequest's security · 14 references in 8 files
+ManagedAccountsOf              function  -> User                static              # returns its type · 1 reference in 1 file
+ManagedAddress                 function  -> ManagedAccountRequest static              # its users · 1 reference in 1 file
+MarkOf                         function  -> Providers           static              # pinned · 7 references in 2 files
+MaskedEmail                    function  -> Accounts            static              # pinned · 2 references in 2 files
+MaskedPhone                    function  -> Accounts            static              # pinned · 7 references in 5 files
+MayMailACheck                  function  -> User                instance (account)  # first parameter · 5 references in 3 files
+Me                             function  -> Accounts            static              # pinned · 335 references in 116 files
+Mint                           function  -> User                instance (account)  # first parameter · 3 references in 3 files
+MissWindow                     function  -> User                static              # its users · 1 reference in 1 file
+MissesAllowed                  function  -> User                static              # its users · 1 reference in 1 file
+MoveAccountForTheDesk          function  -> User                static              # named in User's security · 3 references in 2 files
+MustEnrol                      function  -> User                instance (account)  # first parameter · 4 references in 3 files
+MustProveAddress               function  -> User                instance (account)  # first parameter · 4 references in 2 files
+MyAddress                      function  -> Accounts            static              # pinned · 6 references in 2 files
+MyPasskeys                     function  -> Accounts            static              # pinned · 9 references in 3 files
+MyPhone                        function  -> Accounts            static              # pinned · 31 references in 3 files
+MyProviders                    function  -> Accounts            static              # pinned · 11 references in 2 files
+MySecondFactor                 function  -> Accounts            static              # pinned · 13 references in 4 files
+NewCode                        function  -> User                static              # its users · 1 reference in 1 file
+NewEnrolment                   function  -> User                instance (account)  # first parameter · 1 reference in 1 file
+NewSecondFactorSetup           function  -> Accounts            static              # pinned · 57 references in 15 files
+NoTrailingDot                  function  -> User                static              # pinned · 2 references in 1 file
+NotThroughAProvider            function  -> User                static              # pinned · 15 references in 5 files
+NumberThisAccountMayProve      function  -> User                instance (account)  # first parameter · 2 references in 1 file
+NumberToText                   function  -> User                instance (account)  # first parameter · 13 references in 5 files
+OfferedSignInProviders         function  -> Providers           static              # pinned · 19 references in 9 files
+PasskeyHandle                  function  -> User                instance (account)  # first parameter · 16 references in 9 files
+PasskeyLifetime                function  -> PasskeyCeremony     static              # pinned · 2 references in 1 file
+PasskeyLine                    function  -> AccountWords        static              # pinned · 1 reference in 1 file
+PasskeyNotAddedLine            function  -> AccountWords        static              # pinned · 2 references in 1 file
+PasskeyOrigin                  function  -> PasskeyCeremony     static              # pinned · 56 references in 10 files
+PasskeyPromptClosed            function  -> AccountWords        static              # pinned · 3 references in 1 file
+PasskeySite                    function  -> PasskeyCeremony     static              # pinned · 8 references in 3 files
+PasskeysAllowed                function  -> PasskeyCredential   static              # pinned · 2 references in 1 file
+PasswordProblem                function  -> Accounts            static              # pinned · 6 references in 3 files
+PasswordProvesNoFactor         function  -> User                instance (account)  # first parameter · 1 reference in 1 file
+PhoneForCallsLine              function  -> AccountWords        static              # pinned · 1 reference in 1 file
+PhonesOffered                  function  -> Accounts            static              # pinned · 4 references in 2 files
+PresenceActHash                function  -> PresenceProof       static              # pinned · 5 references in 4 files
+PresenceActLength              function  -> PresenceProof       static              # pinned · 1 reference in 1 file
+PresenceCeremonyLapsed         function  -> PresenceProof       static              # its users · 1 reference in 1 file
+PresenceCodeStep               function  -> User                static              # named in User's security · 2 references in 2 files
+PresenceFactorSince            function  -> PresenceProof       static              # named in PresenceProof's security · 2 references in 2 files
+PresenceLifetime               function  -> PresenceProof       static              # pinned · 4 references in 3 files
+PresencePasswordFits           function  -> User                static              # named in User's security · 2 references in 2 files
+Prove                          function  -> EmailCheck          instance (check)    # first parameter · 5 references in 2 files
+ProveDoorCode                  function  -> User                static              # returns its type · 5 references in 3 files
+ProvePhoneCode                 function  -> User                instance (account)  # first parameter · 7 references in 3 files
+ProvePresence                  function  -> PresenceProof       static              # pinned · 31 references in 10 files
+ProveStepUp                    function  -> StepUp              instance (check)    # first parameter · 7 references in 2 files
+ProvenOwner                    function  -> User                static              # returns its type · 3 references in 2 files
+ProvenPastAFactor              function  -> User                static              # returns its type · 4 references in 3 files
+ProviderFactorCountsFor        function  -> User                instance (account)  # first parameter · 1 reference in 1 file
+ProviderIcon                   function  -> Providers           static              # pinned · 7 references in 3 files
+ProviderIdentityOf             function  -> Providers           static              # pinned · 1 reference in 1 file
+ProviderKind                   function  -> Providers           static              # pinned · 2 references in 2 files
+ProviderLabel                  function  -> Providers           static              # pinned · 2 references in 2 files
+ProviderMark                   class     -> Providers           nested class        # its users · 7 references in 2 files
+ProviderMarksOf                function  -> Providers           static              # pinned · 2 references in 2 files
+ProviderOnlyDomains            function  -> User                static              # its users · 2 references in 1 file
+ProviderOnlyProblem            function  -> User                static              # its users · 17 references in 4 files
+ProviderRuleIn                 function  -> User                static              # its users · 2 references in 1 file
+ProviderSignInAddress          function  -> Providers           static              # pinned · 4 references in 3 files
+ProviderTypeName               function  -> User                static              # its users · 1 reference in 1 file
+ProviderWayOf                  function  -> SignInChallenge     static              # pinned · 4 references in 2 files
+ProvingTextsToANumberADay      function  -> User                static              # its users · 1 reference in 1 file
+QrRuns                         function  -> AccountWords        static              # pinned · no references
+RecordMiss                     function  -> SecondFactorMiss    static              # named in SecondFactorMiss's security · 5 references in 2 files
+RecordsMisses                  policy    -> SecondFactorMiss    policy              # its one caller · 1 reference in 1 file
+RecoveryFingerprint            function  -> User                static              # its users · 2 references in 1 file
+RefuseAnUnfitAct               function  -> PresenceProof       static              # pinned · 2 references in 1 file
+RefuseOffTheRule               function  -> User                instance (account)  # first parameter · 7 references in 4 files
+RefuseWhenLockedOut            function  -> User                instance (account)  # first parameter · 5 references in 3 files
+RefuseWhileTheNumberIsTheStep  function  -> User                instance (account)  # first parameter · 2 references in 1 file
+RefuseWithoutTheSecondStep     function  -> User                instance (account)  # first parameter · 1 reference in 1 file
+RenamePasskey                  function  -> PasskeyCredential   static              # names it most · 1 reference in 1 file
+ReplaceAnUnprovenAddress       function  -> AddressChangeRequest instance (change)   # first parameter · 1 reference in 1 file
+RequireCode                    function  -> User                instance (account)  # first parameter · 9 references in 6 files
+ResetLifetime                  function  -> PasswordReset       static              # pinned · 4 references in 1 file
+SealToKeep                     function  -> User                static              # its users · 3 references in 2 files
+SecondFactorRequired           function  -> User                instance (account)  # first parameter · 6 references in 3 files
+SecondStepHolderOf             function  -> User                static              # returns its type · 1 reference in 1 file
+SendCheck                      function  -> User                instance (account)  # first parameter · 5 references in 2 files
+SignInHoldersOf                function  -> User                static              # returns its type · 1 reference in 1 file
+SignInHoursOf                  function  -> User                instance (account)  # first parameter · 1 reference in 1 file
+SignInWithTextedCode           function  -> SignInChallenge     instance (pending)  # first parameter · 1 reference in 1 file
+SignUpAtDoor                   function  -> User                static              # names it most · 2 references in 2 files
+SignUpWithProvider             function  -> Providers           static              # pinned · 1 reference in 1 file
+SpendChallenge                 function  -> SignInChallenge     instance (pending)  # first parameter · 8 references in 2 files
+SpendEnrolment                 function  -> SignInChallenge     static              # names it most · 2 references in 2 files
+SpendPendingChangesForTheDesk  function  -> EmailCheck          static              # named in EmailCheck's security · 3 references in 2 files
+SpendStepUp                    function  -> StepUp              static              # names it most · 2 references in 2 files
+StartOver                      function  -> User                instance (account)  # first parameter · 3 references in 1 file
+StartPresence                  function  -> PasskeyCeremony     static              # named in PasskeyCeremony's security · 7 references in 4 files
+StartStepUp                    function  -> StepUp              static              # returns its type · 6 references in 3 files
+StepCounts                     function  -> User                static              # pinned · 2 references in 1 file
+StepCountsAsPresence           function  -> PresenceProof       static              # its users · 1 reference in 1 file
+StepMeetsTheRule               function  -> User                instance (account)  # first parameter · 2 references in 1 file
+TakePresence                   function  -> PresenceProof       static              # named in PresenceProof's security · 15 references in 5 files
+TellAddressIsTaken             function  -> User                static              # its users · 1 reference in 1 file
+TextCode                       function  -> User                instance (account)  # first parameter · 4 references in 2 files
+TextOnceAnHour                 function  -> Accounts            static              # pinned · 2 references in 1 file
+TextPhoneCode                  function  -> User                instance (account)  # first parameter · 7 references in 3 files
+TextedChallenge                function  -> User                instance (account)  # first parameter · 2 references in 1 file
+TextedSecondStep               function  -> User                instance (account)  # first parameter · 8 references in 3 files
+TextsADay                      function  -> User                static              # its users · 1 reference in 1 file
+TokenHash                      function  -> Accounts            static              # pinned · 59 references in 21 files
+UseYourFactor                  function  -> User                static              # pinned · 5 references in 3 files
+UseYourTextedStep              function  -> User                static              # its users · 1 reference in 1 file
+VerificationLifetime           function  -> User                static              # pinned · 5 references in 1 file
+Verified                       function  -> Accounts            static              # pinned · 9 references in 7 files
+WayOfChallenge                 function  -> SignInChallenge     instance (pending)  # first parameter · 3 references in 1 file
+WayOfEnrolment                 function  -> SignInChallenge     static              # names it most · 2 references in 2 files
+WaysIn                         function  -> User                instance (account)  # first parameter · 3 references in 2 files
+WrongCode                      function  -> OneTimeCode         static              # pinned · 6 references in 3 files
+
+## beside — a workflow stays its own type, in its tracked entity's file
+AssistedAddressChange          workflow  -> AddressChangeRequest # it tracks AddressChangeRequest; a workflow stays its own type
+ManagedAccountLinking          workflow  -> ManagedAccountAddress # it tracks ManagedAccountAddress; a workflow stays its own type
+ManagedAccountMaking           workflow  -> ManagedAccountRequest # it tracks ManagedAccountRequest; a workflow stays its own type
+StepUpProof                    workflow  -> StepUp              # it tracks StepUp; a workflow stays its own type
+TellRoleGivenAtSignup          workflow  -> RoleGivenAtSignup   # it tracks RoleGivenAtSignup; a workflow stays its own type
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+User                           entity    -> model/User.osy            # from model/Accounts.osy
+PasswordReset                  entity    -> model/PasswordReset.osy   # from model/Accounts.osy
+EmailCheck                     entity    -> model/EmailCheck.osy      # from model/Accounts.osy
+AccountsSetup                  class     -> model/AccountsSetup.osy   # from model/Accounts.osy
+OwnDoorPolicy                  class     -> model/OwnDoorPolicy.osy   # from model/Accounts.osy
+AddressProofPolicy             class     -> model/AddressProofPolicy.osy # from model/Accounts.osy
+PhonePolicy                    class     -> model/PhonePolicy.osy     # from model/Accounts.osy
+SecondFactorPolicy             class     -> model/SecondFactorPolicy.osy # from model/Accounts.osy
+AccountEvents                  class     -> model/AccountEvents.osy   # from model/Accounts.osy
+AccountKinds                   class     -> model/AccountKinds.osy    # from model/Accounts.osy
+AccountsFacts                  class     -> model/AccountsFacts.osy   # from model/Accounts.osy
+AddressChangeState             enum      -> model/AddressChangeState.osy # from model/AssistedChange.osy
+AddressChangeRequest           entity    -> model/AddressChangeRequest.osy # from model/AssistedChange.osy
+AssistedAddressChange          workflow  -> model/AddressChangeRequest.osy # from model/AssistedChange.osy
+CodeChannel                    enum      -> model/CodeChannel.osy     # from model/Codes.osy
+CodePurpose                    enum      -> model/CodePurpose.osy     # from model/Codes.osy
+OneTimeCode                    entity    -> model/OneTimeCode.osy     # from model/Codes.osy
+AccountTexts                   class     -> model/AccountTexts.osy    # from model/Codes.osy
+AccountsBrand                  component -> model/AccountsBrand.osy   # from model/Forms.osy
+AccountsFrame                  component -> model/AccountsFrame.osy   # from model/Forms.osy
+SignInForm                     component -> model/SignInForm.osy      # from model/Forms.osy
+SecondFactorEnrolment          component -> model/SecondFactorEnrolment.osy # from model/Forms.osy
+RecoveryCodeList               component -> model/RecoveryCodeList.osy # from model/Forms.osy
+SignUpForm                     component -> model/SignUpForm.osy      # from model/Forms.osy
+AddressCodeStep                component -> model/AddressCodeStep.osy # from model/Forms.osy
+ForgotPasswordForm             component -> model/ForgotPasswordForm.osy # from model/Forms.osy
+ResetPasswordForm              component -> model/ResetPasswordForm.osy # from model/Forms.osy
+VerifyEmailResult              component -> model/VerifyEmailResult.osy # from model/Forms.osy
+CancelAddressChangeResult      component -> model/CancelAddressChangeResult.osy # from model/Forms.osy
+ConfirmPasswordStep            component -> model/ConfirmPasswordStep.osy # from model/Forms.osy
+AccountSettings                component -> model/AccountSettings.osy # from model/Forms.osy
+SecondFactorCodeStep           component -> model/SecondFactorCodeStep.osy # from model/Forms.osy
+ProviderSignIn                 component -> model/ProviderSignIn.osy  # from model/Forms.osy
+AccountsQrCode                 component -> model/AccountsQrCode.osy  # from model/Forms.osy
+AccountMails                   class     -> model/AccountMails.osy    # from model/Mails.osy
+AccountDoorCodeMail            component -> model/AccountDoorCodeMail.osy # from model/Mails.osy
+AccountResetMail               component -> model/AccountResetMail.osy # from model/Mails.osy
+AccountVerifyMail              component -> model/AccountVerifyMail.osy # from model/Mails.osy
+AccountVerifyAskedMail         component -> model/AccountVerifyAskedMail.osy # from model/Mails.osy
+AccountExistsMail              component -> model/AccountExistsMail.osy # from model/Mails.osy
+AccountPhoneMail               component -> model/AccountPhoneMail.osy # from model/Mails.osy
+AccountTextedStepMail          component -> model/AccountTextedStepMail.osy # from model/Mails.osy
+AccountAddressChangeMail       component -> model/AccountAddressChangeMail.osy # from model/Mails.osy
+AccountAddressChangeAskedMail  component -> model/AccountAddressChangeAskedMail.osy # from model/Mails.osy
+AccountAddressChangedMail      component -> model/AccountAddressChangedMail.osy # from model/Mails.osy
+AccountAddressMovedHereMail    component -> model/AccountAddressMovedHereMail.osy # from model/Mails.osy
+AccountPasswordChangedMail     component -> model/AccountPasswordChangedMail.osy # from model/Mails.osy
+AccountSecondFactorMail        component -> model/AccountSecondFactorMail.osy # from model/Mails.osy
+AccountSecondFactorResetMail   component -> model/AccountSecondFactorResetMail.osy # from model/Mails.osy
+AccountRecoveryCodeUsedMail    component -> model/AccountRecoveryCodeUsedMail.osy # from model/Mails.osy
+AccountProviderMail            component -> model/AccountProviderMail.osy # from model/Mails.osy
+AccountPasskeyMail             component -> model/AccountPasskeyMail.osy # from model/Mails.osy
+AccountPasswordRemovedMail     component -> model/AccountPasswordRemovedMail.osy # from model/Mails.osy
+ManagedAccountState            enum      -> model/ManagedAccountState.osy # from model/Managed.osy
+ManagedAccountRequest          entity    -> model/ManagedAccountRequest.osy # from model/Managed.osy
+ManagedAccountAddress          entity    -> model/ManagedAccountAddress.osy # from model/Managed.osy
+ManagedAccountLinking          workflow  -> model/ManagedAccountAddress.osy # from model/Managed.osy
+ManagedAccountMaking           workflow  -> model/ManagedAccountRequest.osy # from model/Managed.osy
+SignInScreen                   component -> model/SignInScreen.osy    # from model/Pages.osy
+SignUpScreen                   component -> model/SignUpScreen.osy    # from model/Pages.osy
+ForgotPasswordScreen           component -> model/ForgotPasswordScreen.osy # from model/Pages.osy
+ResetPasswordScreen            component -> model/ResetPasswordScreen.osy # from model/Pages.osy
+VerifyEmailScreen              component -> model/VerifyEmailScreen.osy # from model/Pages.osy
+CancelAddressChangeScreen      component -> model/CancelAddressChangeScreen.osy # from model/Pages.osy
+ProviderSignInScreen           component -> model/ProviderSignInScreen.osy # from model/Pages.osy
+AccountScreen                  component -> model/AccountScreen.osy   # from model/Pages.osy
+SignInPage                     component -> model/SignInPage.osy      # from model/Pages.osy
+SignUpPage                     component -> model/SignUpPage.osy      # from model/Pages.osy
+ForgotPasswordPage             component -> model/ForgotPasswordPage.osy # from model/Pages.osy
+ResetPasswordPage              component -> model/ResetPasswordPage.osy # from model/Pages.osy
+VerifyEmailPage                component -> model/VerifyEmailPage.osy # from model/Pages.osy
+CancelAddressChangePage        component -> model/CancelAddressChangePage.osy # from model/Pages.osy
+ProviderSignInPage             component -> model/ProviderSignInPage.osy # from model/Pages.osy
+AccountPage                    component -> model/AccountPage.osy     # from model/Pages.osy
+PasskeyCredential              entity    -> model/PasskeyCredential.osy # from model/Passkeys.osy
+PasskeyCeremony                entity    -> model/PasskeyCeremony.osy # from model/Passkeys.osy
+PasskeyStart                   class     -> model/PasskeyStart.osy    # from model/Passkeys.osy
+PasskeyAdding                  class     -> model/PasskeyAdding.osy   # from model/Passkeys.osy
+PasskeyRegistered              class     -> model/PasskeyRegistered.osy # from model/Passkeys.osy
+PasskeyFacts                   class     -> model/PasskeyFacts.osy    # from model/Passkeys.osy
+PasskeysFacts                  class     -> model/PasskeysFacts.osy   # from model/Passkeys.osy
+StartPasskeySignIn             function  -> model/StartPasskeySignIn.osy # from model/Passkeys.osy
+SignInWithPasskey              function  -> model/SignInWithPasskey.osy # from model/Passkeys.osy
+AddPasskey                     function  -> model/AddPasskey.osy      # from model/Passkeys.osy
+RemovePasskey                  function  -> model/RemovePasskey.osy   # from model/Passkeys.osy
+RemovePassword                 function  -> model/RemovePassword.osy  # from model/Passkeys.osy
+ProvePhone                     function  -> model/ProvePhone.osy      # from model/Phone.osy
+SignInWithPhone                function  -> model/SignInWithPhone.osy # from model/Phone.osy
+SetSmsSecondStep               function  -> model/SetSmsSecondStep.osy # from model/Phone.osy
+PhoneUse                       enum      -> model/PhoneUse.osy        # from model/Phone.osy
+PhoneFacts                     class     -> model/PhoneFacts.osy      # from model/Phone.osy
+ProviderIdentity               class     -> model/ProviderIdentity.osy # from model/Providers.osy
+ProviderFacts                  class     -> model/ProviderFacts.osy   # from model/Providers.osy
+ProviderMarks                  class     -> model/ProviderMarks.osy   # from model/Providers.osy
+RoleToldState                  enum      -> model/RoleToldState.osy   # from model/RolesTold.osy
+RoleGivenAtSignup              entity    -> model/RoleGivenAtSignup.osy # from model/RolesTold.osy
+TellRoleGivenAtSignup          workflow  -> model/RoleGivenAtSignup.osy # from model/RolesTold.osy
+SignInStep                     class     -> model/SignInStep.osy      # from model/SecondFactor.osy
+SecondFactorSetup              class     -> model/SecondFactorSetup.osy # from model/SecondFactor.osy
+SecondFactorOn                 class     -> model/SecondFactorOn.osy  # from model/SecondFactor.osy
+SecondFactorFacts              class     -> model/SecondFactorFacts.osy # from model/SecondFactor.osy
+SignInChallenge                entity    -> model/SignInChallenge.osy # from model/SecondFactor.osy
+RecoveryCode                   entity    -> model/RecoveryCode.osy    # from model/SecondFactor.osy
+SecondFactorMiss               entity    -> model/SecondFactorMiss.osy # from model/SecondFactor.osy
+SignInWithCode                 function  -> model/SignInWithCode.osy  # from model/SecondFactor.osy
+EnableSecondFactor             function  -> model/EnableSecondFactor.osy # from model/SecondFactor.osy
+DisableSecondFactor            function  -> model/DisableSecondFactor.osy # from model/SecondFactor.osy
+NewRecoveryCodes               function  -> model/NewRecoveryCodes.osy # from model/SecondFactor.osy
+AddressFacts                   class     -> model/AddressFacts.osy    # from model/SignIn.osy
+SignInWay                      class     -> model/SignInWay.osy       # from model/SignInRules.osy
+ProviderRule                   class     -> model/ProviderRule.osy    # from model/SignInRules.osy
+SignInRulePolicy               class     -> model/SignInRulePolicy.osy # from model/SignInRules.osy
+StepUpState                    enum      -> model/StepUpState.osy     # from model/StepUp.osy
+PresenceProof                  entity    -> model/PresenceProof.osy   # from model/StepUp.osy
+PresenceFactor                 class     -> model/PresenceFactor.osy  # from model/StepUp.osy
+
+## stays
+AccountAddressChangeAskedMail  component # a type of its own
+AccountAddressChangeMail       component # a type of its own
+AccountAddressChangedMail      component # a type of its own
+AccountAddressMovedHereMail    component # a type of its own
+AccountDoorCodeMail            component # a type of its own
+AccountEvents                  class     # a class with behaviour stays its own type
+AccountExistsMail              component # a type of its own
+AccountKinds                   class     # a class with behaviour stays its own type
+AccountMails                   class     # a class with behaviour stays its own type
+AccountPage                    component # a type of its own
+AccountPasskeyMail             component # a type of its own
+AccountPasswordChangedMail     component # a type of its own
+AccountPasswordRemovedMail     component # a type of its own
+AccountPhoneMail               component # a type of its own
+AccountProviderMail            component # a type of its own
+AccountRecoveryCodeUsedMail    component # a type of its own
+AccountResetMail               component # a type of its own
+AccountScreen                  component # a type of its own
+AccountSecondFactorMail        component # a type of its own
+AccountSecondFactorResetMail   component # a type of its own
+AccountSettings                component # a type of its own
+AccountStepUpMail              component # a type of its own
+AccountTextedStepMail          component # a type of its own
+AccountTexts                   class     # a class with behaviour stays its own type
+AccountVerifyAskedMail         component # a type of its own
+AccountVerifyMail              component # a type of its own
+AccountWords                   class     # a class with behaviour stays its own type
+Accounts                       class     # a class with behaviour stays its own type
+AccountsBrand                  component # a type of its own
+AccountsFacts                  class     # kept a type of its own: your `keep` line
+AccountsFrame                  component # a type of its own
+AccountsQrCode                 component # a type of its own
+AccountsSetup                  class     # its full name is a stored key — `Osysharp.UserAccounts.AccountsSetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+AddPasskey                     function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+AddressChangeRequest           entity    # a type of its own
+AddressChangeState             enum      # an enum keeps its name and place (it may type a stored field)
+AddressCodeStep                component # a type of its own
+AddressFacts                   class     # kept a type of its own: your `keep` line
+AddressMailProblems            function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+AddressProofPolicy             class     # a class with behaviour stays its own type
+AsksAddressChangesFor          policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+Auth                           setting   # a type of its own
+AuthBootstrap                  setting   # a type of its own
+CancelAddressChange            function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+CancelAddressChangePage        component # a type of its own
+CancelAddressChangeResult      component # a type of its own
+CancelAddressChangeScreen      component # a type of its own
+ChangeEmail                    function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+ChangePassword                 function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+ChangesAccountsFor             policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+CodeChannel                    enum      # an enum keeps its name and place (it may type a stored field)
+CodePurpose                    enum      # an enum keeps its name and place (it may type a stored field)
+ConfirmPasswordStep            component # a type of its own
+DeactivatesAccounts            policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+DisableSecondFactor            function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+EmailCheck                     entity    # a type of its own
+EnableSecondFactor             function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+ForgotPasswordForm             component # a type of its own
+ForgotPasswordPage             component # a type of its own
+ForgotPasswordScreen           component # a type of its own
+KeepsApiKeys                   policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+LinkProvider                   function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+MakesAccounts                  policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+MakesManagedAccounts           policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+ManagedAccountAddress          entity    # a type of its own
+ManagedAccountRequest          entity    # a type of its own
+ManagedAccountState            enum      # an enum keeps its name and place (it may type a stored field)
+NewRecoveryCodes               function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+OneTimeCode                    entity    # a type of its own
+OwnDoorPolicy                  class     # a class with behaviour stays its own type
+PasskeyAdding                  class     # kept a type of its own: your `keep` line
+PasskeyCeremony                entity    # a type of its own
+PasskeyCredential              entity    # a type of its own
+PasskeyFacts                   class     # kept a type of its own: your `keep` line
+PasskeyRegistered              class     # kept a type of its own: your `keep` line
+PasskeyStart                   class     # kept a type of its own: your `keep` line
+PasskeysFacts                  class     # kept a type of its own: your `keep` line
+PasswordReset                  entity    # a type of its own
+PhoneFacts                     class     # kept a type of its own: your `keep` line
+PhonePolicy                    class     # a class with behaviour stays its own type
+PhoneUse                       enum      # an enum keeps its name and place (it may type a stored field)
+PresenceFactor                 class     # kept a type of its own: your `keep` line
+PresenceProof                  entity    # a type of its own
+ProvePhone                     function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+ProviderFacts                  class     # kept a type of its own: your `keep` line
+ProviderIdentity               class     # kept a type of its own: your `keep` line
+ProviderMarks                  class     # a class with behaviour stays its own type
+ProviderRule                   class     # kept a type of its own: your `keep` line
+ProviderSignIn                 component # a type of its own
+ProviderSignInPage             component # a type of its own
+ProviderSignInScreen           component # a type of its own
+Providers                      class     # a class with behaviour stays its own type
+RecoveryCode                   entity    # a type of its own
+RecoveryCodeList               component # a type of its own
+RemovePasskey                  function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+RemovePassword                 function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+RequestPasswordReset           function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+RequestVerification            function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+ResetPassword                  function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+ResetPasswordForm              component # a type of its own
+ResetPasswordPage              component # a type of its own
+ResetPasswordScreen            component # a type of its own
+ResetsSecondFactor             policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+RoleGivenAtSignup              entity    # a type of its own
+RoleToldState                  enum      # an enum keeps its name and place (it may type a stored field)
+SecondFactorCodeStep           component # a type of its own
+SecondFactorEnrolment          component # a type of its own
+SecondFactorFacts              class     # kept a type of its own: your `keep` line
+SecondFactorMiss               entity    # a type of its own
+SecondFactorOn                 class     # kept a type of its own: your `keep` line
+SecondFactorPolicy             class     # a class with behaviour stays its own type
+SecondFactorSetup              class     # kept a type of its own: your `keep` line
+SetSmsSecondStep               function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+SignIn                         function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+SignInChallenge                entity    # a type of its own
+SignInForm                     component # a type of its own
+SignInPage                     component # a type of its own
+SignInRulePolicy               class     # a class with behaviour stays its own type
+SignInScreen                   component # a type of its own
+SignInStep                     class     # kept a type of its own: your `keep` line
+SignInWay                      class     # kept a type of its own: your `keep` line
+SignInWithCode                 function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+SignInWithPasskey              function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+SignInWithPhone                function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+SignInWithProvider             function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+SignUp                         function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+SignUpForm                     component # a type of its own
+SignUpPage                     component # a type of its own
+SignUpScreen                   component # a type of its own
+StartPasskeySignIn             function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+StepUp                         entity    # a type of its own
+StepUpState                    enum      # an enum keeps its name and place (it may type a stored field)
+UnlinkProvider                 function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+User                           entity    # a type of its own
+VerifyEmail                    function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+VerifyEmailCode                function  # `[AuthMethod]` keeps it a top-level function: a class's member may not carry it
+VerifyEmailPage                component # a type of its own
+VerifyEmailResult              component # a type of its own
+VerifyEmailScreen              component # a type of its own
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads, a caller passes null or it is [JudgedFor] a parameter, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may (`private <Name>` under "pins")
+AddressDomain
+AskTheNewAddress
+CameThrough
+ChallengeLifetime
+CheckStepUpCode
+CleanCode
+CodeDigits
+DropLapsedSeals
+DropSpentPresence
+EnrolmentLifetime
+ErasedAddress
+ManagedAddress
+MissWindow
+MissesAllowed
+NewCode
+NewEnrolment
+PasswordProvesNoFactor
+PresenceActLength
+PresenceCeremonyLapsed
+ProviderFactorCountsFor
+ProviderOnlyDomains
+ProviderRuleIn
+ProviderTypeName
+ProvingTextsToANumberADay
+RecoveryFingerprint
+RefuseWithoutTheSecondStep
+ReplaceAnUnprovenAddress
+SealToKeep
+SignInHoursOf
+StepCountsAsPresence
+TellAddressIsTaken
+TextedChallenge
+TextsADay
+UseYourTextedStep
+
+## internal components — public, and drawn only by the package's own components: --apply writes `internal component` (a public component is the package's surface; draw it from an app, or name it in the package's docs, to keep it public)
+CancelAddressChangeResult      # drawn only by CancelAddressChangeScreen
+CancelAddressChangeScreen      # drawn only by CancelAddressChangePage
+ProviderSignInScreen           # drawn only by ProviderSignInPage
+
+## pins
+pin AccountsAppName -> Accounts
+pin AccountsLink -> Accounts
+pin AccountsPageFacts -> Accounts
+pin AddressMailProblem -> Accounts
+pin AsksForCode -> AccountWords
+pin ChangeTitle -> AccountWords
+pin CodeDigits -> OneTimeCode
+pin CodeFingerprint -> OneTimeCode
+pin CodeLifetime -> OneTimeCode
+pin CodeMissesAllowed -> OneTimeCode
+pin ConfirmLine -> AccountWords
+pin IsFirstPerson -> Accounts
+pin IsPasskeyChange -> AccountWords
+pin KeyInGroups -> AccountWords
+pin LabelOf -> Providers
+pin LiveCodes -> Accounts
+pin MailDoorCode -> OneTimeCode
+pin MailsADay -> Accounts
+pin MailsAnHour -> Accounts
+pin MarkOf -> Providers
+pin MaskedEmail -> Accounts
+pin MaskedPhone -> Accounts
+pin Me -> Accounts
+pin MyAddress -> Accounts
+pin MyPasskeys -> Accounts
+pin MyPhone -> Accounts
+pin MyProviders -> Accounts
+pin MySecondFactor -> Accounts
+pin NewSecondFactorSetup -> Accounts
+pin NoTrailingDot -> User
+pin NotThroughAProvider -> User
+pin OfferedSignInProviders -> Providers
+pin PasskeyLifetime -> PasskeyCeremony
+pin PasskeyLine -> AccountWords
+pin PasskeyNotAddedLine -> AccountWords
+pin PasskeyOrigin -> PasskeyCeremony
+pin PasskeyPromptClosed -> AccountWords
+pin PasskeySite -> PasskeyCeremony
+pin PasskeysAllowed -> PasskeyCredential
+pin PasswordProblem -> Accounts
+pin PhoneForCallsLine -> AccountWords
+pin PhonesOffered -> Accounts
+pin PresenceActHash -> PresenceProof
+pin PresenceActLength -> PresenceProof
+pin PresenceLifetime -> PresenceProof
+pin ProvePresence -> PresenceProof
+pin ProviderIcon -> Providers
+pin ProviderIdentityOf -> Providers
+pin ProviderKind -> Providers
+pin ProviderLabel -> Providers
+pin ProviderMarksOf -> Providers
+pin ProviderSignInAddress -> Providers
+pin ProviderWayOf -> SignInChallenge
+pin QrRuns -> AccountWords
+pin RefuseAnUnfitAct -> PresenceProof
+pin ResetLifetime -> PasswordReset
+pin SignUpWithProvider -> Providers
+pin StepCounts -> User
+pin TextOnceAnHour -> Accounts
+pin TokenHash -> Accounts
+pin UseYourFactor -> User
+pin VerificationLifetime -> User
+pin Verified -> Accounts
+pin WrongCode -> OneTimeCode
+keep AccountsFacts
+keep AddressFacts
+keep PasskeyAdding
+keep PasskeyFacts
+keep PasskeyRegistered
+keep PasskeyStart
+keep PasskeysFacts
+keep PhoneFacts
+keep PresenceFactor
+keep ProviderFacts
+keep ProviderIdentity
+keep ProviderRule
+keep SecondFactorFacts
+keep SecondFactorOn
+keep SecondFactorSetup
+keep SignInStep
+keep SignInWay
+internal AddressDomain
+internal AddressMailProblem
+internal AskTheNewAddress
+internal AsksForCode
+internal CameThrough
+internal ChallengeLifetime
+internal ChangeTitle
+internal CheckStepUpCode
+internal CleanCode
+internal CodeDigits
+internal CodeFingerprint
+internal CodeMissesAllowed
+internal ConfirmLine
+internal DropLapsedSeals
+internal EnrolmentLifetime
+internal ErasedAddress
+internal IsFirstPerson
+internal IsPasskeyChange
+internal KeyInGroups
+internal LiveCodes
+internal MailsADay
+internal MailsAnHour
+internal ManagedAddress
+internal MissWindow
+internal MissesAllowed
+internal NewCode
+internal NewEnrolment
+internal NoTrailingDot
+internal NotThroughAProvider
+internal PasskeyLine
+internal PasswordProvesNoFactor
+internal PhoneForCallsLine
+internal PresenceCeremonyLapsed
+internal ProviderFactorCountsFor
+internal ProviderOnlyDomains
+internal ProviderRuleIn
+internal ProviderTypeName
+internal ProvingTextsToANumberADay
+internal QrRuns
+internal RecoveryFingerprint
+internal RefuseWithoutTheSecondStep
+internal ReplaceAnUnprovenAddress
+internal SealToKeep
+internal SignInHoursOf
+internal StepCounts
+internal StepCountsAsPresence
+internal TellAddressIsTaken
+internal TextOnceAnHour
+internal TextedChallenge
+internal TextsADay
+internal UseYourTextedStep
+internal WrongCode
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+AccountsAppName                Accounts.AppName                                   Accounts.AppName
+AccountsLink                   Accounts.AccountsLink                              Accounts.Link                                      # needs a name: one word (candidate `Link`); yours
+AccountsPageFacts              Accounts.PageFacts                                 Accounts.PageFacts
+AddressDomain                  User.AddressDomain                                 User.AddressDomain
+AddressIsProven                account.AddressIsProven                            account.AddressIsProven
+AddressMailProblem             Accounts.AddressMailProblem                        Accounts.AddressMailProblem
+Admit                          account.Admit                                      account.Admit
+AdmitBy                        account.AdmitBy                                    account.AdmitBy
+AskAddressFor                  AddressChangeRequest.AskAddressFor                 AddressChangeRequest.AskAddressFor
+AskTheNewAddress               change.AskTheNewAddress                            change.AskTheNewAddress
+AsksForCode                    AccountWords.AsksForCode                           AccountWords.AsksForCode
+Asserted                       PasskeyCredential.Asserted                         PasskeyCredential.Asserted
+CameThrough                    User.CameThrough                                   User.CameThrough
+CancelMyAddressChange          EmailCheck.CancelMyAddressChange                   EmailCheck.CancelMyAddressChange
+ChallengeLifetime              User.ChallengeLifetime                             User.ChallengeLifetime
+ChallengeMissesAllowed         SignInChallenge.MissesAllowed                      SignInChallenge.MissesAllowed
+ChangeAddressFor               AddressChangeRequest.ChangeAddressFor              AddressChangeRequest.ChangeAddressFor
+ChangeTitle                    AccountWords.ChangeTitle                           AccountWords.ChangeTitle
+CheckStepUpCode                s.CheckCode                                        s.CheckCode
+Claim                          check.Claim                                        check.Claim
+CleanCode                      User.CleanCode                                     User.CleanCode
+ClearSecondFactor              account.ClearSecondFactor                          account.ClearSecondFactor
+CodeDigits                     OneTimeCode.CodeDigits                             OneTimeCode.Digits                                 # needs a name: one word (candidate `Digits`); yours
+CodeFingerprint                OneTimeCode.CodeFingerprint                        OneTimeCode.Fingerprint                            # needs a name: one word (candidate `Fingerprint`); yours
+CodeFits                       account.CodeFits                                   account.CodeFits
+CodeLifetime                   OneTimeCode.CodeLifetime                           OneTimeCode.Lifetime                               # needs a name: one word (candidate `Lifetime`); yours
+CodeMatching                   OneTimeCode.CodeMatching                           OneTimeCode.Matching                               # needs a name: one word (candidate `Matching`); yours
+CodeMissesAllowed              OneTimeCode.MissesAllowed                          OneTimeCode.TriesAllowed                           # yours
+ConfirmAddressChange           User.ConfirmAddressChange                          User.ConfirmAddressChange
+ConfirmLine                    AccountWords.ConfirmLine                           AccountWords.ConfirmLine
+ContinueSignIn                 account.ContinueSignIn                             account.ContinueSignIn
+ContinueSignInBy               account.ContinueSignInBy                           account.ContinueSignInBy
+DropLapsedSeals                account.DropLapsedSeals                            account.DropLapsedSeals
+DropSpentPresence              PresenceProof.DropSpentPresence                    PresenceProof.DropSpent                            # yours
+EndPresenceOf                  PresenceProof.EndPresenceOf                        PresenceProof.EndFor                               # yours
+EndsPresence                   PresenceProof.EndsPresence                         PresenceProof.EndsPresence
+EnrolOrAdmitByTheProvider      account.EnrolOrAdmitByTheProvider                  account.EnrolOrAdmitByTheProvider
+Enrolling                      User.Enrolling                                     User.Enrolling
+EnrolmentLifetime              User.EnrolmentLifetime                             User.EnrolmentLifetime
+EnsureVerification             account.EnsureVerification                         account.EnsureVerification
+EraseAccount                   account.EraseAccount                               account.Erase                                      # yours
+ErasedAddress                  User.ErasedAddress                                 User.ErasedAddress
+ForgetAccountAddress           account.ForgetAccountAddress                       account.ForgetAddress                              # yours
+ForgetSecondFactorStep         account.ForgetSecondFactorStep                     account.ForgetSecondFactorStep
+GiveManagedAccountAnAddress    ManagedAccountAddress.GiveManagedAccountAnAddress  ManagedAccountAddress.Give                         # yours
+GrantNewAccountRoles           account.GrantNewAccountRoles                       account.GrantNewAccountRoles
+HasNoWayIn                     account.HasNoWayIn                                 account.HasNoWayIn
+HoldsASecondFactor             account.HoldsASecondFactor                         account.HoldsASecondFactor
+IsFirstPerson                  Accounts.IsFirstPerson                             Accounts.IsFirstPerson
+IsFirstProofOfAPassword        check.IsFirstProofOfAPassword                      check.IsFirstProofOfAPassword
+IsManaged                      account.IsManaged                                  account.IsManaged
+IsPasskeyChange                AccountWords.IsPasskeyChange                       AccountWords.IsPasskeyChange
+IssueCode                      account.IssueCode                                  account.IssueCode
+IssueEmailCheck                account.IssueEmailCheck                            account.IssueEmailCheck
+IssueRecoveryCodes             account.IssueRecoveryCodes                         account.IssueRecoveryCodes
+KeptNumber                     User.KeptNumber                                    User.KeptNumber
+KeyInGroups                    AccountWords.KeyInGroups                           AccountWords.KeyInGroups
+LabelOf                        Providers.LabelOf                                  Providers.LabelOf
+LiveCodes                      Accounts.LiveCodes                                 Accounts.LiveCodes
+LiveCodesOf                    account.LiveCodesOf                                account.LiveCodesOf
+MailDoorCode                   OneTimeCode.MailDoorCode                           OneTimeCode.MailDoorCode
+MailsADay                      Accounts.MailsADay                                 Accounts.MailsADay
+MailsAnHour                    Accounts.MailsAnHour                               Accounts.MailsAnHour
+MakeManagedAccount             ManagedAccountRequest.MakeManagedAccount           ManagedAccountRequest.Make                         # yours
+ManagedAccountsOf              User.ManagedAccountsOf                             User.ManagedAccountsOf
+ManagedAddress                 ManagedAccountRequest.ManagedAddress               ManagedAccountRequest.PlaceholderAddress           # needs a name: one word (candidate `Address`); yours
+MarkOf                         Providers.MarkOf                                   Providers.MarkOf
+MaskedEmail                    Accounts.MaskedEmail                               Accounts.MaskedEmail
+MaskedPhone                    Accounts.MaskedPhone                               Accounts.MaskedPhone
+MayMailACheck                  account.MayMailACheck                              account.MayMailACheck
+Me                             Accounts.Me                                        Accounts.Me
+Mint                           account.Mint                                       account.Mint
+MissWindow                     User.MissWindow                                    User.MissWindow
+MissesAllowed                  User.MissesAllowed                                 User.MissesAllowed
+MoveAccountForTheDesk          User.MoveAccountForTheDesk                         User.MoveAccountForTheDesk
+MustEnrol                      account.MustEnrol                                  account.MustEnrol
+MustProveAddress               account.MustProveAddress                           account.MustProveAddress
+MyAddress                      Accounts.MyAddress                                 Accounts.MyAddress
+MyPasskeys                     Accounts.MyPasskeys                                Accounts.MyPasskeys
+MyPhone                        Accounts.MyPhone                                   Accounts.MyPhone
+MyProviders                    Accounts.MyProviders                               Accounts.MyProviders
+MySecondFactor                 Accounts.MySecondFactor                            Accounts.MySecondFactor
+NewCode                        User.NewCode                                       User.NewCode
+NewEnrolment                   account.NewEnrolment                               account.NewEnrolment
+NewSecondFactorSetup           Accounts.NewSecondFactorSetup                      Accounts.NewSecondFactorSetup
+NoTrailingDot                  User.NoTrailingDot                                 User.NoTrailingDot
+NotThroughAProvider            User.NotThroughAProvider                           User.NotThroughAProvider
+NumberThisAccountMayProve      account.NumberThisAccountMayProve                  account.NumberThisAccountMayProve
+NumberToText                   account.NumberToText                               account.NumberToText
+OfferedSignInProviders         Providers.OfferedSignIn                            Providers.Offered                                  # yours
+PasskeyHandle                  account.PasskeyHandle                              account.PasskeyHandle
+PasskeyLifetime                PasskeyCeremony.PasskeyLifetime                    PasskeyCeremony.Lifetime                           # needs a name: one word (candidate `Lifetime`); yours
+PasskeyLine                    AccountWords.PasskeyLine                           AccountWords.PasskeyLine
+PasskeyNotAddedLine            AccountWords.PasskeyNotAddedLine                   AccountWords.PasskeyNotAddedLine
+PasskeyOrigin                  PasskeyCeremony.PasskeyOrigin                      PasskeyCeremony.Origin                             # needs a name: one word (candidate `Origin`); yours
+PasskeyPromptClosed            AccountWords.PasskeyPromptClosed                   AccountWords.PasskeyPromptClosed
+PasskeySite                    PasskeyCeremony.PasskeySite                        PasskeyCeremony.Site                               # needs a name: one word (candidate `Site`); yours
+PasskeysAllowed                PasskeyCredential.PasskeysAllowed                  PasskeyCredential.MostPerAccount                   # yours
+PasswordProblem                Accounts.PasswordProblem                           Accounts.PasswordProblem
+PasswordProvesNoFactor         account.PasswordProvesNoFactor                     account.PasswordProvesNoFactor
+PhoneForCallsLine              AccountWords.PhoneForCallsLine                     AccountWords.PhoneForCallsLine
+PhonesOffered                  Accounts.PhonesOffered                             Accounts.PhonesOffered
+PresenceActHash                PresenceProof.PresenceActHash                      PresenceProof.HashOf                               # needs a name: the name of a field of its home (`ActHash`); yours
+PresenceActLength              PresenceProof.ActLength                            PresenceProof.ActLength
+PresenceCeremonyLapsed         PresenceProof.CeremonyLapsed                       PresenceProof.CeremonyLapsed
+PresenceCodeStep               User.PresenceCodeStep                              User.PresenceCodeStep
+PresenceFactorSince            PresenceProof.FactorSince                          PresenceProof.FactorSince
+PresenceLifetime               PresenceProof.PresenceLifetime                     PresenceProof.Lifetime                             # needs a name: one word (candidate `Lifetime`); yours
+PresencePasswordFits           User.PresencePasswordFits                          User.PresencePasswordFits
+Prove                          check.Prove                                        check.Prove
+ProveDoorCode                  User.ProveDoorCode                                 User.ProveDoorCode
+ProvePhoneCode                 account.ProvePhoneCode                             account.ProvePhoneCode
+ProvePresence                  PresenceProof.ProvePresence                        PresenceProof.Issue                                # yours
+ProveStepUp                    check.ProveStepUp                                  check.Prove                                        # needs a name: one word (candidate `Prove`); yours
+ProvenOwner                    User.ProvenOwner                                   User.ProvenOwner
+ProvenPastAFactor              User.ProvenPastAFactor                             User.ProvenPastAFactor
+ProviderFactorCountsFor        account.ProviderFactorCountsFor                    account.ProviderFactorCountsFor
+ProviderIcon                   Providers.ProviderIcon                             Providers.IconOf                                   # yours
+ProviderIdentityOf             Providers.ProviderIdentityOf                       Providers.IdentityOf                               # yours
+ProviderKind                   Providers.ProviderKind                             Providers.KindOf                                   # yours
+ProviderLabel                  Providers.ProviderLabel                            Providers.NameOf                                   # yours
+ProviderMark                   Providers.ProviderMark                             Providers.ProviderMark
+ProviderMarksOf                Providers.ProviderMarksOf                          Providers.MarksOf                                  # yours
+ProviderOnlyDomains            User.ProviderOnlyDomains                           User.ProviderOnlyDomains
+ProviderOnlyProblem            User.ProviderOnlyProblem                           User.ProviderOnlyProblem
+ProviderRuleIn                 User.ProviderRuleIn                                User.ProviderRuleIn
+ProviderSignInAddress          Providers.ProviderSignInAddress                    Providers.SignInAddress                            # yours
+ProviderTypeName               User.ProviderTypeName                              User.ProviderTypeName
+ProviderWayOf                  SignInChallenge.ProviderWayOf                      SignInChallenge.ProviderWayOf
+ProvingTextsToANumberADay      User.ProvingTextsToANumberADay                     User.ProvingTextsToANumberADay
+QrRuns                         AccountWords.QrRuns                                AccountWords.QrRuns
+RecordMiss                     SecondFactorMiss.RecordMiss                        SecondFactorMiss.Record                            # yours
+RecordsMisses                  SecondFactorMiss.RecordsMisses                     SecondFactorMiss.RecordsMisses
+RecoveryFingerprint            User.RecoveryFingerprint                           User.RecoveryFingerprint
+RefuseAnUnfitAct               PresenceProof.RefuseAnUnfitAct                     PresenceProof.RefuseAnUnfitAct
+RefuseOffTheRule               account.RefuseOffTheRule                           account.RefuseOffTheRule
+RefuseWhenLockedOut            account.RefuseWhenLockedOut                        account.RefuseWhenLockedOut
+RefuseWhileTheNumberIsTheStep  account.RefuseWhileTheNumberIsTheStep              account.RefuseWhileTheNumberIsTheStep
+RefuseWithoutTheSecondStep     account.RefuseWithoutTheSecondStep                 account.RefuseWithoutTheSecondStep
+RenamePasskey                  PasskeyCredential.RenamePasskey                    PasskeyCredential.Rename                           # yours
+ReplaceAnUnprovenAddress       change.ReplaceAnUnprovenAddress                    change.ReplaceAnUnprovenAddress
+RequireCode                    account.RequireCode                                account.RequireCode
+ResetLifetime                  PasswordReset.ResetLifetime                        PasswordReset.Lifetime                             # needs a name: one word (candidate `Lifetime`); yours
+SealToKeep                     User.SealToKeep                                    User.SealToKeep
+SecondFactorRequired           account.SecondFactorRequired                       account.SecondFactorRequired
+SecondStepHolderOf             User.SecondStepHolderOf                            User.SecondStepHolderOf
+SendCheck                      account.SendCheck                                  account.SendCheck
+SignInHoldersOf                User.SignInHoldersOf                               User.SignInHoldersOf
+SignInHoursOf                  account.SignInHoursOf                              account.SignInHoursOf
+SignInWithTextedCode           pending.WithTextedCode                             pending.WithTextedCode
+SignUpAtDoor                   User.SignUpAtDoor                                  User.SignUpAtDoor
+SignUpWithProvider             Providers.SignUpWithProvider                       Providers.SignUp                                   # yours
+SpendChallenge                 pending.SpendChallenge                             pending.SpendChallenge
+SpendEnrolment                 SignInChallenge.SpendEnrolment                     SignInChallenge.SpendEnrolment
+SpendPendingChangesForTheDesk  EmailCheck.SpendPendingChangesForTheDesk           EmailCheck.SpendPendingChangesForTheDesk
+SpendStepUp                    StepUp.SpendStepUp                                 StepUp.Spend                                       # needs a name: one word (candidate `Spend`); yours
+StartOver                      account.StartOver                                  account.StartOver
+StartPresence                  PasskeyCeremony.StartPresence                      PasskeyCeremony.StartPresence
+StartStepUp                    StepUp.StartStepUp                                 StepUp.Start                                       # needs a name: one word (candidate `Start`); yours
+StepCounts                     User.StepCounts                                    User.StepCounts
+StepCountsAsPresence           PresenceProof.StepCountsAsPresence                 PresenceProof.StepCountsAsPresence
+StepMeetsTheRule               account.StepMeetsTheRule                           account.StepMeetsTheRule
+TakePresence                   PresenceProof.TakePresence                         PresenceProof.Spend                                # yours
+TellAddressIsTaken             User.TellAddressIsTaken                            User.TellAddressIsTaken
+TextCode                       account.TextCode                                   account.TextCode
+TextOnceAnHour                 Accounts.TextOnceAnHour                            Accounts.TextOnceAnHour
+TextPhoneCode                  account.TextPhoneCode                              account.TextPhoneCode
+TextedChallenge                account.TextedChallenge                            account.TextedChallenge
+TextedSecondStep               account.TextedSecondStep                           account.TextedSecondStep
+TextsADay                      User.TextsADay                                     User.TextsADay
+TokenHash                      Accounts.TokenHash                                 Accounts.TokenHash
+UseYourFactor                  User.UseYourFactor                                 User.UseYourFactor
+UseYourTextedStep              User.UseYourTextedStep                             User.UseYourTextedStep
+VerificationLifetime           User.VerificationLifetime                          User.VerificationLifetime
+Verified                       Accounts.Verified                                  Accounts.Verified
+WayOfChallenge                 pending.WayOfChallenge                             pending.WayOfChallenge
+WayOfEnrolment                 SignInChallenge.WayOfEnrolment                     SignInChallenge.WayOfEnrolment
+WaysIn                         account.WaysIn                                     account.WaysIn
+WrongCode                      OneTimeCode.WrongCode                              OneTimeCode.WrongCode

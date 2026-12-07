@@ -1,0 +1,19 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountProviderMail(User account, string provider, bool linked) {
+  subject => linked ? $"{provider} now signs in to {Accounts.AppName()}" : $"{provider} no longer signs in to {Accounts.AppName()}";
+  render {
+    EmailLayout(Accounts.AppName(), preview: linked ? $"Continue with {provider} signs you in from now on." : "If this was you, there is nothing to do.") {
+      EmailHeading(linked ? $"{provider} is linked" : $"{provider} is unlinked");
+      EmailText(linked
+        ? $"Your {provider} account now signs in to {Accounts.AppName()} as {account.Email}."
+        : $"Your {provider} account no longer signs in to {Accounts.AppName()} as {account.Email}.");
+      EmailNote(linked
+        ? "If this was not you, unlink it from your account page and choose a new password at once."
+        : "If this was not you, choose a new password at once: whoever did it knows your password.");
+    }
+  }
+}

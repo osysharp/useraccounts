@@ -1,0 +1,10 @@
+namespace Osysharp.UserAccounts;
+
+/// The factor that answered a presence proof (`PresenceProof.FactorSince`).
+public class PresenceFactor {
+  /// "passkey" or "app" (`PresenceProof.StepCountsAsPresence`); "" when the proof is not a live, untaken proof of the signed-in account.
+  public string Way = "";
+  /// When the factor that answered was added: the passkey's `CreatedAt`, or `SecondFactorOnAt` for the authenticator's code.
+  /// Null when that time cannot be read, which a caller reads as added just now.
+  public DateTime? Since = null;
+}

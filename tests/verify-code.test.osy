@@ -195,7 +195,7 @@ void a_code_is_kept_only_as_a_keyed_fingerprint_and_nobody_signed_in_makes_one()
   }
 }
 
-// ── An app's own door (an invitation, an application form) ends in `ContinueSignIn` — and an unproven address gets the
+// ── An app's own door (an invitation, an application form) ends in `User.ContinueSignIn` — and an unproven address gets the
 //    step that proves it there too, never a ticket (SECURITY-INVARIANT accounts-no-ticket-before-the-address-is-proven).
 [Test(Signups)]
 void an_apps_own_door_asks_an_unproven_address_for_its_proof_too() {
@@ -203,7 +203,7 @@ void an_apps_own_door_asks_an_unproven_address_for_its_proof_too() {
   SignInStep step = new SignInStep();
   runas (AuthBootstrap) {
     var door = new User { Email = "door@desk.test", DisplayName = "Door", PasswordHash = Security.HashPassword("a-long-password") };
-    step = ContinueSignIn(door);
+    step = door.ContinueSignIn();
   }
   Assert.Equal("", step.Ticket);
   Assert.True(step.MustVerify);
@@ -212,7 +212,7 @@ void an_apps_own_door_asks_an_unproven_address_for_its_proof_too() {
   runas (AuthBootstrap) { code = CodeIn("door@desk.test"); }
   Assert.Equal(6, code.Length);
   // A proven address goes on through the same door to its ticket.
-  runas (AuthBootstrap) { step = ContinueSignIn(User.Single(u => u.Email == "ada@desk.test")); }
+  runas (AuthBootstrap) { step = User.Single(u => u.Email == "ada@desk.test").ContinueSignIn(); }
   Assert.NotEqual("", step.Ticket);
 }
 

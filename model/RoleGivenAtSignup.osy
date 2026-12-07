@@ -1,0 +1,35 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.Identity;
+
+/// One role a sign-up gave a new account, waiting to be told to the app. Made by the sign-in flow alone, in the
+/// commit that makes the account; told by its run; never edited.
+public entity RoleGivenAtSignup {
+  [Required] Principal Member;
+  [Required] role Role;
+  RoleToldState State;
+
+  security {
+    allow create when IsAuthenticator;
+    // The sign-in flow's own role is never "given" to anybody — the same rule People's access changes keep.
+    deny create where Role == role.Authenticator;
+  }
+}
+
+workflow TellRoleGivenAtSignup {
+  Tracks    = RoleGivenAtSignup.State;
+  Autostart = true;
+  Initial   = Telling;
+
+  state Telling {
+    enter {
+      var given = this.Item;
+      // Told only for a grant that is really there — the row says what sign-up gave, the grant is what holds.
+      if (RoleGrant.Any(g => g.Member == given.Member && g.Role == given.Role)) {
+        App.Setting<RolesSetup>().Events.Granted(given.Member, given.Role);
+      }
+      goto Told;
+    }
+  }
+  terminal success Told { }
+}

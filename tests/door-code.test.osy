@@ -1,4 +1,4 @@
-// AN APP'S OWN DOOR — an address and nothing to sign in with (`MailDoorCode`, `ProveDoorCode`): a waitlist or an
+// AN APP'S OWN DOOR — an address and nothing to sign in with (`OneTimeCode.MailDoorCode`, `User.ProveDoorCode`): a waitlist or an
 // application form, while the app is closed to ordinary sign-up. Two properties a door like that must keep:
 //
 //   • SECURITY-INVARIANT(accounts-door-code-does-not-say-who-has-an-account): every address is answered the same step —
@@ -35,8 +35,8 @@ void a_new_and_a_taken_address_are_answered_the_same_step() {
   SignInStep fresh = new SignInStep();
   SignInStep taken = new SignInStep();
   runas (AuthBootstrap) {
-    fresh = MailDoorCode("newcomer@desk.test");
-    taken = MailDoorCode("ada@desk.test");
+    fresh = OneTimeCode.MailDoorCode("newcomer@desk.test");
+    taken = OneTimeCode.MailDoorCode("ada@desk.test");
   }
   Assert.True(fresh.MustVerify);
   Assert.True(taken.MustVerify);
@@ -50,15 +50,15 @@ void a_new_and_a_taken_address_are_answered_the_same_step() {
   Assert.Equal(1, DoorMailsTo("ada@desk.test"));
   runas (AuthBootstrap) {
     Assert.Equal(1, User.Count(u => u.Email == "ada@desk.test"));
-    Assert.True(HasNoWayIn(User.Single(u => u.Email == "newcomer@desk.test")));
+    Assert.True(User.Single(u => u.Email == "newcomer@desk.test").HasNoWayIn());
   }
 }
 
 [Test(DoorDesk)]
 void a_second_code_within_the_minute_is_not_sent() {
-  runas (AuthBootstrap) { MailDoorCode("newcomer@desk.test"); }
+  runas (AuthBootstrap) { OneTimeCode.MailDoorCode("newcomer@desk.test"); }
   SignInStep again = new SignInStep();
-  runas (AuthBootstrap) { again = MailDoorCode("newcomer@desk.test"); }
+  runas (AuthBootstrap) { again = OneTimeCode.MailDoorCode("newcomer@desk.test"); }
   Assert.True(again.MustVerify);                                   // the same answer…
   Assert.Equal(1, DoorMailsTo("newcomer@desk.test"));              // …and no second mail to fill the inbox with
 }
@@ -69,7 +69,7 @@ void a_door_code_is_mailed_five_times_an_hour_and_twenty_a_day() {
   for (var hour = 1; hour <= 5; hour++) {
     for (var i = 1; i <= 6; i++) {
       SignInStep step = new SignInStep();
-      runas (AuthBootstrap) { step = MailDoorCode("ada@desk.test"); }
+      runas (AuthBootstrap) { step = OneTimeCode.MailDoorCode("ada@desk.test"); }
       Assert.True(step.MustVerify);
       TestClock.Advance(TimeSpan.FromMinutes(2));
     }
@@ -82,17 +82,17 @@ void a_door_code_is_mailed_five_times_an_hour_and_twenty_a_day() {
 
 [Test(DoorDesk)]
 void a_wrong_code_is_refused_and_proves_nothing() {
-  runas (AuthBootstrap) { MailDoorCode("newcomer@desk.test"); }
+  runas (AuthBootstrap) { OneTimeCode.MailDoorCode("newcomer@desk.test"); }
   string right = "";
   runas (AuthBootstrap) { right = CodeIn("newcomer@desk.test"); }
   var wrong = right == "000000" ? "111111" : "000000";
   runas (AuthBootstrap) {
-    var e = Assert.Throws<ValidationException>(() => ProveDoorCode("newcomer@desk.test", wrong));
+    var e = Assert.Throws<ValidationException>(() => User.ProveDoorCode("newcomer@desk.test", wrong));
     Assert.Contains("That code is not right", e.Message);
   }
   Assert.False(Proven("newcomer@desk.test"));
   // …and another address's right code is not this one's.
-  runas (AuthBootstrap) { Assert.Throws<ValidationException>(() => ProveDoorCode("ada@desk.test", right)); }
+  runas (AuthBootstrap) { Assert.Throws<ValidationException>(() => User.ProveDoorCode("ada@desk.test", right)); }
 }
 
 [Test(DoorDesk)]
@@ -103,12 +103,12 @@ void the_right_code_proves_the_address_and_clears_a_password_set_before_it() {
   Assert.True(Opens("owner@desk.test", "strangers-password-1"));
 
   // The address's holder comes through the app's door and types the code the mail carried.
-  runas (AuthBootstrap) { MailDoorCode("owner@desk.test"); }
+  runas (AuthBootstrap) { OneTimeCode.MailDoorCode("owner@desk.test"); }
   string code = "";
   runas (AuthBootstrap) { code = CodeIn("owner@desk.test"); }
-  runas (AuthBootstrap) { Assert.Equal("owner@desk.test", ProveDoorCode("owner@desk.test", code).Email); }
+  runas (AuthBootstrap) { Assert.Equal("owner@desk.test", User.ProveDoorCode("owner@desk.test", code).Email); }
 
   Assert.True(Proven("owner@desk.test"));
   Assert.False(Opens("owner@desk.test", "strangers-password-1"));  // the stranger's password is gone
-  runas (AuthBootstrap) { Assert.True(HasNoWayIn(User.Single(u => u.Email == "owner@desk.test"))); }
+  runas (AuthBootstrap) { Assert.True(User.Single(u => u.Email == "owner@desk.test").HasNoWayIn()); }
 }

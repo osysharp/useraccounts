@@ -5,39 +5,44 @@
 
 translations ar {
   // ── AccountAddressChangeAskedMail ──
+  /// AccountAddressChangeAskedMail · a button's label · at most ~48 characters
+  /// shown through EmailButton.label
+  /// beside: "Your address is changing", "If you did not ask for this, cancel it: the move is called off, and every browser signed in to your account is signed out."
+  /// also in AccountAddressChangeMail
+  button "This wasn't me — cancel the change" => "لم أكن أنا، ألغِ التغيير";
   /// AccountAddressChangeAskedMail · the preview line an inbox shows beside an email's subject
   /// placeholders: {askedBy} = askedBy (string), {newAddress} = newAddress (string)
   /// shown through EmailLayout.preview
   mailPreview "{askedBy} asked to move your account to {newAddress}." => "طلب {askedBy} نقل حسابك إلى {newAddress}.";
+  /// AccountAddressChangeAskedMail · an email's subject line
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  /// also in AccountAddressChangeMail
+  mailSubject "Your {AppName} address is changing" => "عنوانك في {AppName} يتغير";
   /// AccountAddressChangeAskedMail · text on the page
   /// shown through EmailText.text
   /// beside: "Your address is changing", "This wasn't me — cancel the change"
   text "If you did not ask for this, cancel it: the move is called off, and every browser signed in to your account is signed out." => "إن لم تطلب ذلك، فألغِه: يتوقف النقل، ويُسجَّل خروج كل متصفح مسجَّل الدخول إلى حسابك.";
   /// AccountAddressChangeAskedMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// shown through EmailNote.text
   /// beside: "Your address is changing", "If you did not ask for this, cancel it: the move is called off, and every browser signed in to your account is signed out.", "This wasn't me — cancel the change"
-  text "The link works once. Then tell {AccountsAppName} at once." => "يعمل الرابط مرة واحدة. ثم أبلغ {AccountsAppName} فورًا.";
+  text "The link works once. Then tell {AppName} at once." => "يعمل الرابط مرة واحدة. ثم أبلغ {AppName} فورًا.";
   /// AccountAddressChangeAskedMail · text on the page
-  /// placeholders: {askedBy} = askedBy (string), {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string), {newAddress} = newAddress (string)
+  /// shown through EmailHeading.text
+  /// beside: "If you did not ask for this, cancel it: the move is called off, and every browser signed in to your account is signed out.", "This wasn't me — cancel the change"
+  /// also in AccountAddressChangeMail
+  text "Your address is changing" => "عنوانك يتغير";
+  /// AccountAddressChangeAskedMail · text on the page
+  /// placeholders: {askedBy} = askedBy (string), {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string), {newAddress} = newAddress (string)
   /// shown through EmailText.text
   /// beside: "Your address is changing", "If you did not ask for this, cancel it: the move is called off, and every browser signed in to your account is signed out.", "This wasn't me — cancel the change"
-  text "{askedBy} at {AccountsAppName} asked to move the account for {account.Email} to {newAddress}. Until that address confirms it, you go on signing in with this one." => "طلب {askedBy} في {AccountsAppName} نقل الحساب {account.Email} إلى {newAddress}. وإلى أن يؤكد ذلك العنوان النقل، تواصل تسجيل الدخول بهذا العنوان.";
+  text "{askedBy} at {AppName} asked to move the account for {account.Email} to {newAddress}. Until that address confirms it, you go on signing in with this one." => "طلب {askedBy} في {AppName} نقل الحساب {account.Email} إلى {newAddress}. وإلى أن يؤكد ذلك العنوان النقل، تواصل تسجيل الدخول بهذا العنوان.";
 
   // ── AccountAddressChangeMail ──
-  /// AccountAddressChangeMail · a button's label · at most ~48 characters
-  /// shown through EmailButton.label
-  /// beside: "If this was not you, cancel it: the move is called off, and every browser signed in to your account is signed out.", "Then choose a new password: whoever asked knows it. The link works once."
-  /// also in AccountAddressChangeAskedMail
-  button "This wasn't me — cancel the change" => "لم أكن أنا، ألغِ التغيير";
   /// AccountAddressChangeMail · the preview line an inbox shows beside an email's subject
   /// placeholders: {newAddress} = newAddress (string)
   /// shown through EmailLayout.preview
   mailPreview "A request to sign in with {newAddress} instead." => "طلب لتسجيل الدخول باستخدام {newAddress} بدلًا من ذلك.";
-  /// AccountAddressChangeMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  /// also in AccountAddressChangeAskedMail
-  mailSubject "Your {AccountsAppName} address is changing" => "عنوانك في {AccountsAppName} يتغير";
   /// AccountAddressChangeMail · text on the page
   /// shown through EmailText.text
   /// beside: "This wasn't me — cancel the change", "Then choose a new password: whoever asked knows it. The link works once."
@@ -51,10 +56,6 @@ translations ar {
   /// shown through EmailNote.text
   /// beside: "If this was not you, cancel it: the move is called off, and every browser signed in to your account is signed out.", "This wasn't me — cancel the change"
   text "Then choose a new password: whoever asked knows it. The link works once." => "ثم اختر كلمة مرور جديدة: من طلب التغيير يعرفها. يعمل الرابط مرة واحدة.";
-  /// AccountAddressChangeMail · text on the page
-  /// shown through EmailHeading.text
-  /// also in AccountAddressChangeAskedMail
-  text "Your address is changing" => "عنوانك يتغير";
 
   // ── AccountAddressChangedMail ──
   /// AccountAddressChangedMail · the preview line an inbox shows beside an email's subject
@@ -62,18 +63,18 @@ translations ar {
   /// shown through EmailLayout.preview
   mailPreview "The account now signs in with {newAddress}." => "يسجّل الحساب الدخول الآن باستخدام {newAddress}.";
   /// AccountAddressChangedMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Your {AccountsAppName} address was changed" => "تم تغيير عنوانك في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Your {AppName} address was changed" => "تم تغيير عنوانك في {AppName}";
   /// AccountAddressChangedMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {oldAddress} = oldAddress (string), {newAddress} = newAddress (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {oldAddress} = oldAddress (string), {newAddress} = newAddress (string)
   /// shown through EmailText.text
   /// beside: "Your address was changed"
-  text "At your request, somebody at {AccountsAppName} moved the account for {oldAddress} to {newAddress}. It signs in with that address from now on, with the same password." => "بناءً على طلبك، نقل شخص في {AccountsAppName} الحساب من {oldAddress} إلى {newAddress}. سيسجّل الدخول بهذا العنوان من الآن فصاعدًا، بكلمة المرور نفسها.";
+  text "At your request, somebody at {AppName} moved the account for {oldAddress} to {newAddress}. It signs in with that address from now on, with the same password." => "بناءً على طلبك، نقل شخص في {AppName} الحساب من {oldAddress} إلى {newAddress}. سيسجّل الدخول بهذا العنوان من الآن فصاعدًا، بكلمة المرور نفسها.";
   /// AccountAddressChangedMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// shown through EmailNote.text
   /// beside: "Your address was changed"
-  text "If you did not ask for this, tell {AccountsAppName} at once." => "إن لم تطلب ذلك، فأبلغ {AccountsAppName} فورًا.";
+  text "If you did not ask for this, tell {AppName} at once." => "إن لم تطلب ذلك، فأبلغ {AppName} فورًا.";
   /// AccountAddressChangedMail · text on the page
   /// shown through EmailHeading.text
   text "Your address was changed" => "تم تغيير عنوانك";
@@ -83,8 +84,8 @@ translations ar {
   /// shown through EmailLayout.preview
   mailPreview "Sign in with this address from now on." => "سجّل الدخول بهذا العنوان من الآن فصاعدًا.";
   /// AccountAddressMovedHereMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Your {AccountsAppName} account now uses this address" => "يستخدم حسابك في {AccountsAppName} هذا العنوان الآن";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Your {AppName} account now uses this address" => "يستخدم حسابك في {AppName} هذا العنوان الآن";
   /// AccountAddressMovedHereMail · text on the page
   /// shown through EmailNote.text
   /// beside: "Welcome to your account at this address"
@@ -94,10 +95,10 @@ translations ar {
   /// beside: "Forgotten the password? Choose a new one from the sign-in page: the link comes here now."
   text "Welcome to your account at this address" => "مرحبًا بك في حسابك على هذا العنوان";
   /// AccountAddressMovedHereMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {oldAddress} = oldAddress (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {oldAddress} = oldAddress (string)
   /// shown through EmailText.text
   /// beside: "Welcome to your account at this address", "Forgotten the password? Choose a new one from the sign-in page: the link comes here now."
-  text "Your {AccountsAppName} account, which used {oldAddress}, now signs in with this address — with the same password. There is nothing you need to do." => "حسابك في {AccountsAppName}، الذي كان يستخدم {oldAddress}، يسجّل الدخول الآن بهذا العنوان — بكلمة المرور نفسها. لا يلزمك فعل شيء.";
+  text "Your {AppName} account, which used {oldAddress}, now signs in with this address — with the same password. There is nothing you need to do." => "حسابك في {AppName}، الذي كان يستخدم {oldAddress}، يسجّل الدخول الآن بهذا العنوان — بكلمة المرور نفسها. لا يلزمك فعل شيء.";
 
   // ── AccountDoorCodeMail ──
   /// AccountDoorCodeMail · the preview line an inbox shows beside an email's subject
@@ -106,19 +107,19 @@ translations ar {
   /// also in AccountStepUpMail
   mailPreview "Your code is {code}." => "رمزك هو {code}.";
   /// AccountDoorCodeMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// also in AccountStepUpMail
-  mailSubject "Your code for {AccountsAppName}" => "رمزك لـ {AccountsAppName}";
+  mailSubject "Your code for {AppName}" => "رمزك لـ {AppName}";
   /// AccountDoorCodeMail · text on the page
   /// shown through EmailHeading.text
   /// beside: "The code works for fifteen minutes. If you did not ask, ignore this mail — nothing changes."
   /// also in AccountVerifyMail
   text "Confirm your address" => "أكّد عنوانك";
   /// AccountDoorCodeMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {address} = address (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {address} = address (string)
   /// shown through EmailText.text
   /// beside: "Confirm your address", "The code works for fifteen minutes. If you did not ask, ignore this mail — nothing changes."
-  text "Somebody — we hope you — asked {AccountsAppName} to confirm {address}." => "طلب شخص ما، ونأمل أن تكون أنت، من {AccountsAppName} تأكيد {address}.";
+  text "Somebody — we hope you — asked {AppName} to confirm {address}." => "طلب شخص ما، ونأمل أن تكون أنت، من {AppName} تأكيد {address}.";
   /// AccountDoorCodeMail · text on the page
   /// shown through EmailNote.text
   /// beside: "Confirm your address"
@@ -127,8 +128,8 @@ translations ar {
   /// placeholders: {code} = code (string)
   /// shown through EmailText.text
   /// beside: "Confirm your address", "The code works for fifteen minutes. If you did not ask, ignore this mail — nothing changes."
-  /// also in AccountVerifyMail
   /// also in AccountVerifyAskedMail
+  /// also in AccountVerifyMail
   /// also in AccountStepUpMail
   text "Type this code where you were asked for it: {code}" => "اكتب هذا الرمز حيث طُلب منك: {code}";
 
@@ -142,8 +143,8 @@ translations ar {
   /// shown through EmailLayout.preview
   mailPreview "Sign in, or choose a new password." => "سجّل الدخول، أو اختر كلمة مرور جديدة.";
   /// AccountExistsMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "You already have an account with {AccountsAppName}" => "لديك حساب بالفعل في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "You already have an account with {AppName}" => "لديك حساب بالفعل في {AppName}";
   /// AccountExistsMail · text on the page
   /// placeholders: {resetLink} = resetLink (string)
   /// shown through EmailText.text
@@ -178,11 +179,11 @@ translations ar {
   /// shown through EmailLayout.preview
   mailPreview "\"{name}\" now signs you in." => "أصبح \"{name}\" يسجّل دخولك الآن.";
   /// AccountPasskeyMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "A passkey was added to your {AccountsAppName} account" => "أُضيف مفتاح مرور إلى حسابك في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "A passkey was added to your {AppName} account" => "أُضيف مفتاح مرور إلى حسابك في {AppName}";
   /// AccountPasskeyMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "A passkey was removed from your {AccountsAppName} account" => "أُزيل مفتاح مرور من حسابك في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "A passkey was removed from your {AppName} account" => "أُزيل مفتاح مرور من حسابك في {AppName}";
   /// AccountPasskeyMail · text on the page
   /// shown through EmailHeading.text
   text "A passkey was added" => "أُضيف مفتاح مرور";
@@ -196,18 +197,23 @@ translations ar {
   /// shown through EmailNote.text
   text "If this was not you, remove it from your account page at once and choose a new password." => "إن لم تكن أنت، فأزله من صفحة حسابك فورًا واختر كلمة مرور جديدة.";
   /// AccountPasskeyMail · text on the page
-  /// placeholders: {name} = name (string), {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {name} = name (string), {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
-  text "The passkey \"{name}\" no longer signs in to {AccountsAppName} as {account.Email}." => "لم يعد مفتاح المرور \"{name}\" يسجّل الدخول إلى {AccountsAppName} باسم {account.Email}.";
+  text "The passkey \"{name}\" no longer signs in to {AppName} as {account.Email}." => "لم يعد مفتاح المرور \"{name}\" يسجّل الدخول إلى {AppName} باسم {account.Email}.";
   /// AccountPasskeyMail · text on the page
-  /// placeholders: {name} = name (string), {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {name} = name (string), {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
-  text "The passkey \"{name}\" now signs in to {AccountsAppName} as {account.Email} — with no password and no code." => "أصبح مفتاح المرور \"{name}\" يسجّل الدخول إلى {AccountsAppName} باسم {account.Email}، بلا كلمة مرور ولا رمز.";
+  text "The passkey \"{name}\" now signs in to {AppName} as {account.Email} — with no password and no code." => "أصبح مفتاح المرور \"{name}\" يسجّل الدخول إلى {AppName} باسم {account.Email}، بلا كلمة مرور ولا رمز.";
 
   // ── AccountPasswordChangedMail ──
+  /// AccountPasswordChangedMail · the preview line an inbox shows beside an email's subject
+  /// shown through EmailLayout.preview
+  /// also in AccountPhoneMail
+  /// also in AccountProviderMail
+  mailPreview "If this was you, there is nothing to do." => "إن كنت أنت، فلا داعي لفعل أي شيء.";
   /// AccountPasswordChangedMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Your {AccountsAppName} password was changed" => "تم تغيير كلمة المرور في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Your {AppName} password was changed" => "تم تغيير كلمة المرور في {AppName}";
   /// AccountPasswordChangedMail · text on the page
   /// shown through EmailNote.text
   /// beside: "Your password was changed"
@@ -227,8 +233,8 @@ translations ar {
   /// shown through EmailLayout.preview
   mailPreview "You sign in with your passkeys now." => "تسجّل الدخول الآن بمفاتيح المرور.";
   /// AccountPasswordRemovedMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Password sign-in is off for {AccountsAppName}" => "تسجيل الدخول بكلمة المرور متوقف في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Password sign-in is off for {AppName}" => "تسجيل الدخول بكلمة المرور متوقف في {AppName}";
   /// AccountPasswordRemovedMail · text on the page
   /// shown through EmailNote.text
   /// beside: "Password sign-in is off"
@@ -238,27 +244,22 @@ translations ar {
   /// beside: "Lost every device with a passkey? "Forgot your password?" on the sign-in page mails you a link that sets a password again."
   text "Password sign-in is off" => "تسجيل الدخول بكلمة المرور متوقف";
   /// AccountPasswordRemovedMail · text on the page
-  /// placeholders: {account.Email} = account.Email (string), {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {account.Email} = account.Email (string), {AppName} = Accounts.AppName(…) (string)
   /// shown through EmailText.text
   /// beside: "Password sign-in is off", "Lost every device with a passkey? "Forgot your password?" on the sign-in page mails you a link that sets a password again."
-  text "{account.Email} no longer has a password for {AccountsAppName}: it signs in with its passkeys, and nothing that knows only a password can sign it in." => "لم تعد لـ {account.Email} كلمة مرور في {AccountsAppName}: يسجّل الدخول بمفاتيح مروره، ولا يستطيع أي شيء يعرف كلمة مرور فقط أن يسجّل دخوله.";
+  text "{account.Email} no longer has a password for {AppName}: it signs in with its passkeys, and nothing that knows only a password can sign it in." => "لم تعد لـ {account.Email} كلمة مرور في {AppName}: يسجّل الدخول بمفاتيح مروره، ولا يستطيع أي شيء يعرف كلمة مرور فقط أن يسجّل دخوله.";
 
   // ── AccountPhoneMail ──
   /// AccountPhoneMail · the preview line an inbox shows beside an email's subject
-  /// shown through EmailLayout.preview
-  /// also in AccountPasswordChangedMail
-  /// also in AccountProviderMail
-  mailPreview "If this was you, there is nothing to do." => "إن كنت أنت، فلا داعي لفعل أي شيء.";
-  /// AccountPhoneMail · the preview line an inbox shows beside an email's subject
-  /// placeholders: {MaskedPhone} = MaskedPhone(…) (string)
+  /// placeholders: {MaskedPhone} = Accounts.MaskedPhone(…) (string)
   /// shown through EmailLayout.preview
   mailPreview "{MaskedPhone} is now on your account." => "أصبح {MaskedPhone} مرتبطًا بحسابك.";
   /// AccountPhoneMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "A phone number was added to your {AccountsAppName} account" => "أُضيف رقم هاتف إلى حسابك في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "A phone number was added to your {AppName} account" => "أُضيف رقم هاتف إلى حسابك في {AppName}";
   /// AccountPhoneMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "A phone number was removed from your {AccountsAppName} account" => "أُزيل رقم هاتف من حسابك في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "A phone number was removed from your {AppName} account" => "أُزيل رقم هاتف من حسابك في {AppName}";
   /// AccountPhoneMail · text on the page
   /// shown through EmailHeading.text
   /// beside: "If this was not you, choose a new password at once: whoever did it knows your password."
@@ -272,12 +273,12 @@ translations ar {
   /// also in AccountProviderMail
   text "If this was not you, choose a new password at once: whoever did it knows your password." => "إن لم تكن أنت، فاختر كلمة مرور جديدة فورًا: من فعل ذلك يعرف كلمة مرورك.";
   /// AccountPhoneMail · text on the page
-  /// placeholders: {MaskedPhone} = MaskedPhone(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {MaskedPhone} = Accounts.MaskedPhone(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
   /// beside: "If this was not you, choose a new password at once: whoever did it knows your password."
   text "The number ending {MaskedPhone} is no longer on the account {account.Email}." => "لم يعد الرقم المنتهي بـ {MaskedPhone} مرتبطًا بالحساب {account.Email}.";
   /// AccountPhoneMail · text on the page
-  /// placeholders: {MaskedPhone} = MaskedPhone(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {MaskedPhone} = Accounts.MaskedPhone(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
   /// beside: "If this was not you, choose a new password at once: whoever did it knows your password."
   text "The number ending {MaskedPhone} is now on the account {account.Email}." => "أصبح الرقم المنتهي بـ {MaskedPhone} مرتبطًا بالحساب {account.Email}.";
@@ -288,22 +289,22 @@ translations ar {
   /// shown through EmailLayout.preview
   mailPreview "Continue with {provider} signs you in from now on." => "يتيح لك «المتابعة باستخدام {provider}» تسجيل الدخول من الآن فصاعدًا.";
   /// AccountProviderMail · an email's subject line
-  /// placeholders: {provider} = provider (string), {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "{provider} no longer signs in to {AccountsAppName}" => "لم يعد {provider} يتيح تسجيل الدخول إلى {AccountsAppName}";
+  /// placeholders: {provider} = provider (string), {AppName} = Accounts.AppName(…) (string)
+  mailSubject "{provider} no longer signs in to {AppName}" => "لم يعد {provider} يتيح تسجيل الدخول إلى {AppName}";
   /// AccountProviderMail · an email's subject line
-  /// placeholders: {provider} = provider (string), {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "{provider} now signs in to {AccountsAppName}" => "أصبح {provider} يتيح تسجيل الدخول إلى {AccountsAppName}";
+  /// placeholders: {provider} = provider (string), {AppName} = Accounts.AppName(…) (string)
+  mailSubject "{provider} now signs in to {AppName}" => "أصبح {provider} يتيح تسجيل الدخول إلى {AppName}";
   /// AccountProviderMail · text on the page
   /// shown through EmailNote.text
   text "If this was not you, unlink it from your account page and choose a new password at once." => "إن لم تكن أنت، فألغِ ربطه من صفحة حسابك واختر كلمة مرور جديدة فورًا.";
   /// AccountProviderMail · text on the page
-  /// placeholders: {provider} = provider (string), {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {provider} = provider (string), {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
-  text "Your {provider} account no longer signs in to {AccountsAppName} as {account.Email}." => "لم يعد حسابك في {provider} يتيح تسجيل الدخول إلى {AccountsAppName} باسم {account.Email}.";
+  text "Your {provider} account no longer signs in to {AppName} as {account.Email}." => "لم يعد حسابك في {provider} يتيح تسجيل الدخول إلى {AppName} باسم {account.Email}.";
   /// AccountProviderMail · text on the page
-  /// placeholders: {provider} = provider (string), {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {provider} = provider (string), {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
-  text "Your {provider} account now signs in to {AccountsAppName} as {account.Email}." => "أصبح حسابك في {provider} يتيح تسجيل الدخول إلى {AccountsAppName} باسم {account.Email}.";
+  text "Your {provider} account now signs in to {AppName} as {account.Email}." => "أصبح حسابك في {provider} يتيح تسجيل الدخول إلى {AppName} باسم {account.Email}.";
   /// AccountProviderMail · text on the page
   /// placeholders: {provider} = provider (string)
   /// shown through EmailHeading.text
@@ -319,8 +320,8 @@ translations ar {
   /// shown through EmailLayout.preview
   mailPreview "{left} of your recovery codes are left." => { zero: "رموز الاسترداد المتبقية لديك: {left}.", one: "تبقّى لديك {left} رمز استرداد.", two: "تبقّى لديك {left} رمز استرداد.", few: "تبقّت لديك {left} رموز استرداد.", many: "تبقّى لديك {left} رمزَ استرداد.", other: "تبقّى لديك {left} رمز استرداد." };
   /// AccountRecoveryCodeUsedMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "A recovery code was used for {AccountsAppName}" => "تم استخدام رمز استرداد في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "A recovery code was used for {AppName}" => "تم استخدام رمز استرداد في {AppName}";
   /// AccountRecoveryCodeUsedMail · text on the page
   /// shown through EmailHeading.text
   /// beside: "If this was not you, choose a new password and ask for new recovery codes from your account page at once."
@@ -344,8 +345,8 @@ translations ar {
   /// shown through EmailLayout.preview
   mailPreview "The link works once, for an hour." => "يعمل الرابط مرة واحدة، لمدة ساعة.";
   /// AccountResetMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Choose a new password for {AccountsAppName}" => "اختر كلمة مرور جديدة لـ {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Choose a new password for {AppName}" => "اختر كلمة مرور جديدة لـ {AppName}";
   /// AccountResetMail · text on the page
   /// shown through EmailHeading.text
   /// beside: "The link works once, for an hour. If you did not ask, ignore this mail: your password has not changed."
@@ -372,12 +373,16 @@ translations ar {
   /// AccountSecondFactorMail · the preview line an inbox shows beside an email's subject
   /// shown through EmailLayout.preview
   mailPreview "Signing in now asks for a code from your app." => "يطلب تسجيل الدخول الآن رمزًا من تطبيقك.";
+  /// AccountSecondFactorMail · the preview line an inbox shows beside an email's subject
+  /// shown through EmailLayout.preview
+  /// also in AccountTextedStepMail
+  mailPreview "Signing in now asks only for your password." => "يطلب تسجيل الدخول الآن كلمة المرور فقط.";
   /// AccountSecondFactorMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Two-step sign-in is off for {AccountsAppName}" => "تم إيقاف تسجيل الدخول بخطوتين في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Two-step sign-in is off for {AppName}" => "تم إيقاف تسجيل الدخول بخطوتين في {AppName}";
   /// AccountSecondFactorMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Two-step sign-in is on for {AccountsAppName}" => "تم تفعيل تسجيل الدخول بخطوتين في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Two-step sign-in is on for {AppName}" => "تم تفعيل تسجيل الدخول بخطوتين في {AppName}";
   /// AccountSecondFactorMail · text on the page
   /// shown through EmailNote.text
   text "If this was not you, choose a new password at once and turn two-step sign-in back on: whoever did it knows your password and had a code." => "إن لم تكن أنت، فاختر كلمة مرور جديدة فورًا وأعد تفعيل تسجيل الدخول بخطوتين: من فعل ذلك يعرف كلمة مرورك وكان لديه رمز.";
@@ -385,9 +390,14 @@ translations ar {
   /// shown through EmailNote.text
   text "Keep your recovery codes somewhere safe — each one signs you in once if you lose your phone." => "احتفظ برموز الاسترداد في مكان آمن، فكل رمز منها يتيح لك تسجيل الدخول مرة واحدة إن فقدت هاتفك.";
   /// AccountSecondFactorMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
-  text "Signing in to {AccountsAppName} as {account.Email} now asks for a code from your authenticator app after the password." => "يطلب تسجيل الدخول إلى {AccountsAppName} باسم {account.Email} الآن، بعد كلمة المرور، رمزًا من تطبيق المصادقة.";
+  text "Signing in to {AppName} as {account.Email} now asks for a code from your authenticator app after the password." => "يطلب تسجيل الدخول إلى {AppName} باسم {account.Email} الآن، بعد كلمة المرور، رمزًا من تطبيق المصادقة.";
+  /// AccountSecondFactorMail · text on the page
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
+  /// shown through EmailText.text
+  /// also in AccountTextedStepMail
+  text "Signing in to {AppName} as {account.Email} now asks only for the password." => "يطلب تسجيل الدخول إلى {AppName} باسم {account.Email} الآن كلمة المرور فقط.";
   /// AccountSecondFactorMail · text on the page
   /// shown through EmailHeading.text
   text "Two-step sign-in is off" => "تسجيل الدخول بخطوتين متوقف";
@@ -400,8 +410,8 @@ translations ar {
   /// shown through EmailLayout.preview
   mailPreview "Set it up again the next time you sign in." => "أعد إعداده في المرة القادمة التي تسجّل فيها الدخول.";
   /// AccountSecondFactorResetMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Your two-step sign-in for {AccountsAppName} was reset" => "تمت إعادة تعيين تسجيل الدخول بخطوتين في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Your two-step sign-in for {AppName} was reset" => "تمت إعادة تعيين تسجيل الدخول بخطوتين في {AppName}";
   /// AccountSecondFactorResetMail · text on the page
   /// shown through EmailNote.text
   /// beside: "Your two-step sign-in was reset", "Sign in with your password and set two-step sign-in up again from your account page — or, where it is required of you, the sign-in itself will ask."
@@ -411,10 +421,10 @@ translations ar {
   /// beside: "Your two-step sign-in was reset", "If you did not ask for this, tell the person who runs the app at once, and choose a new password."
   text "Sign in with your password and set two-step sign-in up again from your account page — or, where it is required of you, the sign-in itself will ask." => "سجّل الدخول بكلمة المرور وأعد إعداد تسجيل الدخول بخطوتين من صفحة حسابك، أو سيطلب منك تسجيل الدخول ذلك إن كان مطلوبًا منك.";
   /// AccountSecondFactorResetMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
   /// beside: "Your two-step sign-in was reset", "Sign in with your password and set two-step sign-in up again from your account page — or, where it is required of you, the sign-in itself will ask.", "If you did not ask for this, tell the person who runs the app at once, and choose a new password."
-  text "Somebody who looks after {AccountsAppName}'s people reset two-step sign-in for {account.Email} — usually because a phone was lost. Your authenticator app and your recovery codes no longer sign you in, and you were signed out everywhere." => "أعاد أحد المسؤولين عن مستخدمي {AccountsAppName} تعيين تسجيل الدخول بخطوتين لـ {account.Email}، وعادةً ما يحدث ذلك بسبب فقدان الهاتف. لم يعد بإمكانك تسجيل الدخول بتطبيق المصادقة أو برموز الاسترداد، وتم تسجيل خروجك من كل الأجهزة.";
+  text "Somebody who looks after {AppName}'s people reset two-step sign-in for {account.Email} — usually because a phone was lost. Your authenticator app and your recovery codes no longer sign you in, and you were signed out everywhere." => "أعاد أحد المسؤولين عن مستخدمي {AppName} تعيين تسجيل الدخول بخطوتين لـ {account.Email}، وعادةً ما يحدث ذلك بسبب فقدان الهاتف. لم يعد بإمكانك تسجيل الدخول بتطبيق المصادقة أو برموز الاسترداد، وتم تسجيل خروجك من كل الأجهزة.";
   /// AccountSecondFactorResetMail · text on the page
   /// shown through EmailHeading.text
   /// beside: "Sign in with your password and set two-step sign-in up again from your account page — or, where it is required of you, the sign-in itself will ask.", "If you did not ask for this, tell the person who runs the app at once, and choose a new password."
@@ -439,6 +449,10 @@ translations ar {
   /// AccountSettings · a button's label · at most ~23 characters
   /// shown through Button.label
   button "Change password…" => "تغيير كلمة المرور…";
+  /// AccountSettings · a button's label · at most ~13 characters
+  /// shown through Button.label
+  /// also in AddressCodeStep
+  button "Confirm" => "تأكيد";
   /// AccountSettings · a button's label · at most ~31 characters
   /// shown through Button.label
   button "Confirm with a passkey" => "التأكيد بمفتاح مرور";
@@ -446,7 +460,7 @@ translations ar {
   /// shown through Button.label
   button "I have saved them" => "لقد حفظتها";
   /// AccountSettings · a button's label · at most ~20 characters
-  /// placeholders: {LabelOf} = LabelOf(…) (string)
+  /// placeholders: {LabelOf} = Providers.LabelOf(…) (string)
   /// shown through Button.label
   button "Link {LabelOf}" => "ربط {LabelOf}";
   /// AccountSettings · a button's label · at most ~31 characters
@@ -477,6 +491,10 @@ translations ar {
   /// AccountSettings · a button's label · at most ~34 characters
   /// shown through Button.label
   button "Set up two-step sign-in…" => "إعداد تسجيل الدخول بخطوتين…";
+  /// AccountSettings · a button's label · at most ~20 characters
+  /// shown through Button.label
+  /// also in SignInForm
+  button "Text me a code" => "أرسل لي رمزًا";
   /// AccountSettings · a button's label · at most ~42 characters
   /// shown through Button.label
   button "Text me a code when I sign in…" => "أرسل لي رمزًا عند تسجيل الدخول…";
@@ -523,6 +541,13 @@ translations ar {
   /// beside: "Address", "Password", "Two-step sign-in"
   description "Your phone, your laptop or a security key signs you in — no password, no code." => "هاتفك أو حاسوبك أو مفتاح أمان يسجّل دخولك: بلا كلمة مرور ولا رمز.";
   /// AccountSettings · a hint under a field
+  /// placeholders: {facts.MinPasswordLength} = facts.MinPasswordLength (int) — {facts.MinPasswordLength} is a count: give one text per plural form
+  /// shown through Field.hint
+  /// also in ConfirmPasswordStep
+  /// also in ResetPasswordForm
+  /// also in SignUpForm
+  hint "At least {facts.MinPasswordLength} characters." => { zero: "على الأقل {facts.MinPasswordLength} حرفًا.", one: "على الأقل {facts.MinPasswordLength} حرفًا.", two: "على الأقل {facts.MinPasswordLength} حرفًا.", few: "على الأقل {facts.MinPasswordLength} حرفًا.", many: "على الأقل {facts.MinPasswordLength} حرفًا.", other: "على الأقل {facts.MinPasswordLength} حرفًا." };
+  /// AccountSettings · a hint under a field
   /// shown through Field.hint
   hint "So you can tell your passkeys apart. Your device asks you to confirm next." => "لتميّز مفاتيح مرورك بعضها عن بعض. سيطلب منك جهازك التأكيد بعد ذلك.";
   /// AccountSettings · a hint under a field
@@ -538,6 +563,11 @@ translations ar {
   /// AccountSettings · a hint under a field
   /// shown through Field.hint
   hint "With its country code. We text it a code to confirm it is yours." => "مع رمز البلد. سنرسل إليه رمزًا في رسالة نصية للتأكد من أنه رقمك.";
+  /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~26 characters
+  /// shown through Field.label
+  /// beside: "Code from your app"
+  /// also in SignInForm
+  label "Code from the text" => "الرمز من الرسالة النصية";
   /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~26 characters
   /// shown through Field.label
   /// beside: "Current password"
@@ -567,6 +597,11 @@ translations ar {
   /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~17 characters
   /// shown through Field.label
   label "New address" => "العنوان الجديد";
+  /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~18 characters
+  /// shown through Field.label
+  /// also in ConfirmPasswordStep
+  /// also in ResetPasswordForm
+  label "New password" => "كلمة المرور الجديدة";
   /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~19 characters
   /// shown through Badge.label
   label "Not confirmed" => "غير مؤكَّد";
@@ -577,6 +612,10 @@ translations ar {
   /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~8 characters
   /// shown through Badge.label
   label "On" => "مفعّل";
+  /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~18 characters
+  /// shown through Field.label
+  /// also in SignInForm
+  label "Phone number" => "رقم الهاتف";
   /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~12 characters
   /// shown through Badge.label
   label "Synced" => "متزامن";
@@ -610,6 +649,10 @@ translations ar {
   text "Lost every device with a passkey? \"Forgot your password?\" on the sign-in page mails you a link that sets one again." => "فقدت كل جهاز عليه مفتاح مرور؟ رابط \"نسيت كلمة المرور؟\" في صفحة تسجيل الدخول يرسل إليك رابطًا يعيّن واحدة من جديد.";
   /// AccountSettings · text on the page
   text "No number" => "لا يوجد رقم";
+  /// AccountSettings · text on the page
+  /// placeholders: {ex.Message} = ex.Message (string)
+  /// shown through problem
+  text "No passkey was added. {ex.Message}" => "لم يُضَف أي مفتاح مرور. {ex.Message}";
   /// AccountSettings · text on the page
   text "No passkeys yet." => "لا توجد مفاتيح مرور بعد.";
   /// AccountSettings · text on the page
@@ -675,10 +718,10 @@ translations ar {
   /// beside: "Confirm it is you", "The code works for fifteen minutes. If you did not ask, ignore this mail — nothing changes — and consider changing your password."
   text "Somebody signed in as {account.Email} asked to confirm it is them." => "طلب شخص مسجّل الدخول باسم {account.Email} تأكيد هويته.";
   /// AccountStepUpMail · text on the page
-  /// placeholders: {account.Email} = account.Email (string), {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {account.Email} = account.Email (string), {AppName} = Accounts.AppName(…) (string)
   /// shown through EmailText.text
   /// beside: "Confirm it is you", "The code works for fifteen minutes. If you did not ask, ignore this mail — nothing changes — and consider changing your password."
-  text "Somebody signed in as {account.Email} is asking {AccountsAppName} about the personal data it holds. To make sure it is you, type the code below where you were asked for it." => "يسأل شخص مسجّل الدخول باسم {account.Email} {AccountsAppName} عن البيانات الشخصية التي يحتفظ بها. للتأكد من أنك أنت، اكتب الرمز أدناه حيث طُلب منك.";
+  text "Somebody signed in as {account.Email} is asking {AppName} about the personal data it holds. To make sure it is you, type the code below where you were asked for it." => "يسأل شخص مسجّل الدخول باسم {account.Email} {AppName} عن البيانات الشخصية التي يحتفظ بها. للتأكد من أنك أنت، اكتب الرمز أدناه حيث طُلب منك.";
   /// AccountStepUpMail · text on the page
   /// shown through EmailNote.text
   /// beside: "Confirm it is you"
@@ -688,16 +731,12 @@ translations ar {
   /// AccountTextedStepMail · the preview line an inbox shows beside an email's subject
   /// shown through EmailLayout.preview
   mailPreview "Signing in now asks for a code texted to your phone." => "يطلب تسجيل الدخول الآن رمزًا يُرسل إلى هاتفك في رسالة نصية.";
-  /// AccountTextedStepMail · the preview line an inbox shows beside an email's subject
-  /// shown through EmailLayout.preview
-  /// also in AccountSecondFactorMail
-  mailPreview "Signing in now asks only for your password." => "يطلب تسجيل الدخول الآن كلمة المرور فقط.";
   /// AccountTextedStepMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Sign-in codes by text are off for {AccountsAppName}" => "تم إيقاف رموز تسجيل الدخول عبر الرسائل النصية في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Sign-in codes by text are off for {AppName}" => "تم إيقاف رموز تسجيل الدخول عبر الرسائل النصية في {AppName}";
   /// AccountTextedStepMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Sign-in codes by text are on for {AccountsAppName}" => "تم تفعيل رموز تسجيل الدخول عبر الرسائل النصية في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Sign-in codes by text are on for {AppName}" => "تم تفعيل رموز تسجيل الدخول عبر الرسائل النصية في {AppName}";
   /// AccountTextedStepMail · text on the page
   /// shown through EmailNote.text
   text "For stronger protection, use an authenticator app instead — a phone number can be moved to somebody else's SIM." => "لحماية أقوى، استخدم تطبيق مصادقة بدلًا من ذلك، فرقم الهاتف يمكن نقله إلى شريحة SIM لشخص آخر.";
@@ -711,94 +750,85 @@ translations ar {
   /// shown through EmailHeading.text
   text "Sign-in codes by text are on" => "رموز تسجيل الدخول عبر الرسائل النصية مفعّلة";
   /// AccountTextedStepMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {account.Email} = account.Email (string)
   /// shown through EmailText.text
-  text "Signing in to {AccountsAppName} as {account.Email} now asks for a code texted to your phone after the password." => "يطلب تسجيل الدخول إلى {AccountsAppName} باسم {account.Email} الآن، بعد كلمة المرور، رمزًا يُرسل إلى هاتفك في رسالة نصية.";
-  /// AccountTextedStepMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {account.Email} = account.Email (string)
-  /// shown through EmailText.text
-  /// also in AccountSecondFactorMail
-  text "Signing in to {AccountsAppName} as {account.Email} now asks only for the password." => "يطلب تسجيل الدخول إلى {AccountsAppName} باسم {account.Email} الآن كلمة المرور فقط.";
+  text "Signing in to {AppName} as {account.Email} now asks for a code texted to your phone after the password." => "يطلب تسجيل الدخول إلى {AppName} باسم {account.Email} الآن، بعد كلمة المرور، رمزًا يُرسل إلى هاتفك في رسالة نصية.";
 
   // ── AccountVerifyAskedMail ──
+  /// AccountVerifyAskedMail · a button's label · at most ~31 characters
+  /// shown through EmailButton.label
+  /// beside: "Confirm your new address", "The code works for fifteen minutes, the link for three days. If this is not your account, ignore this mail — nothing changes."
+  /// also in AccountVerifyMail
+  button "Confirm my new address" => "تأكيد عنواني الجديد";
+  /// AccountVerifyAskedMail · the preview line an inbox shows beside an email's subject
+  /// placeholders: {code} = code (string)
+  /// shown through EmailLayout.preview
+  /// also in AccountVerifyMail
+  mailPreview "Your code is {code} — or one click and it is confirmed." => "رمزك هو {code}، أو انقر مرة واحدة ليتم التأكيد.";
+  /// AccountVerifyAskedMail · an email's subject line
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  /// also in AccountVerifyMail
+  mailSubject "Confirm your new address for {AppName}" => "أكّد عنوانك الجديد في {AppName}";
+  /// AccountVerifyAskedMail · text on the page
+  /// shown through EmailHeading.text
+  /// beside: "Confirm my new address", "The code works for fifteen minutes, the link for three days. If this is not your account, ignore this mail — nothing changes."
+  /// also in AccountVerifyMail
+  text "Confirm your new address" => "أكّد عنوانك الجديد";
   /// AccountVerifyAskedMail · text on the page
   /// shown through EmailNote.text
   /// beside: "Confirm your new address", "Confirm my new address"
   text "The code works for fifteen minutes, the link for three days. If this is not your account, ignore this mail — nothing changes." => "يعمل الرمز خمس عشرة دقيقة، والرابط ثلاثة أيام. إن لم يكن هذا حسابك، فتجاهل هذه الرسالة — لن يتغير شيء.";
   /// AccountVerifyAskedMail · text on the page
-  /// placeholders: {askedBy} = askedBy (string), {AccountsAppName} = AccountsAppName(…) (string), {address} = address (string)
+  /// placeholders: {askedBy} = askedBy (string), {AppName} = Accounts.AppName(…) (string), {address} = address (string)
   /// shown through EmailText.text
   /// beside: "Confirm your new address", "Confirm my new address", "The code works for fifteen minutes, the link for three days. If this is not your account, ignore this mail — nothing changes."
-  text "{askedBy} at {AccountsAppName} asked to move your account to {address}. Confirm it is yours, and your account moves to it." => "طلب {askedBy} في {AccountsAppName} نقل حسابك إلى {address}. أكّد أن العنوان لك، فيُنقل حسابك إليه.";
+  text "{askedBy} at {AppName} asked to move your account to {address}. Confirm it is yours, and your account moves to it." => "طلب {askedBy} في {AppName} نقل حسابك إلى {address}. أكّد أن العنوان لك، فيُنقل حسابك إليه.";
 
   // ── AccountVerifyMail ──
   /// AccountVerifyMail · a button's label · at most ~26 characters
   /// shown through EmailButton.label
   /// beside: "The code works for fifteen minutes, the link for three days. If you did not ask, ignore this mail — nothing changes."
   button "Confirm my address" => "تأكيد عنواني";
-  /// AccountVerifyMail · a button's label · at most ~31 characters
-  /// shown through EmailButton.label
-  /// beside: "The code works for fifteen minutes, the link for three days. If you did not ask, ignore this mail — nothing changes."
-  /// also in AccountVerifyAskedMail
-  button "Confirm my new address" => "تأكيد عنواني الجديد";
-  /// AccountVerifyMail · the preview line an inbox shows beside an email's subject
-  /// placeholders: {code} = code (string)
-  /// shown through EmailLayout.preview
-  /// also in AccountVerifyAskedMail
-  mailPreview "Your code is {code} — or one click and it is confirmed." => "رمزك هو {code}، أو انقر مرة واحدة ليتم التأكيد.";
   /// AccountVerifyMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  mailSubject "Confirm your address for {AccountsAppName}" => "أكّد عنوانك في {AccountsAppName}";
-  /// AccountVerifyMail · an email's subject line
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
-  /// also in AccountVerifyAskedMail
-  mailSubject "Confirm your new address for {AccountsAppName}" => "أكّد عنوانك الجديد في {AccountsAppName}";
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
+  mailSubject "Confirm your address for {AppName}" => "أكّد عنوانك في {AppName}";
   /// AccountVerifyMail · text on the page
-  /// placeholders: {address} = address (string), {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {address} = address (string), {AppName} = Accounts.AppName(…) (string)
   /// shown through EmailText.text
   /// beside: "The code works for fifteen minutes, the link for three days. If you did not ask, ignore this mail — nothing changes."
-  text "Confirm that {address} is yours, so {AccountsAppName} can reach you." => "أكّد أن {address} عنوانك، ليتمكن {AccountsAppName} من التواصل معك.";
-  /// AccountVerifyMail · text on the page
-  /// shown through EmailHeading.text
-  /// beside: "The code works for fifteen minutes, the link for three days. If you did not ask, ignore this mail — nothing changes."
-  /// also in AccountVerifyAskedMail
-  text "Confirm your new address" => "أكّد عنوانك الجديد";
+  text "Confirm that {address} is yours, so {AppName} can reach you." => "أكّد أن {address} عنوانك، ليتمكن {AppName} من التواصل معك.";
   /// AccountVerifyMail · text on the page
   /// shown through EmailNote.text
   text "The code works for fifteen minutes, the link for three days. If you did not ask, ignore this mail — nothing changes." => "الرمز صالح لمدة خمس عشرة دقيقة، والرابط لمدة ثلاثة أيام. إن لم تطلب ذلك، فتجاهل هذه الرسالة، ولن يتغير شيء.";
   /// AccountVerifyMail · text on the page
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string), {address} = address (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string), {address} = address (string)
   /// shown through EmailText.text
   /// beside: "The code works for fifteen minutes, the link for three days. If you did not ask, ignore this mail — nothing changes."
-  text "You asked to sign in to {AccountsAppName} with {address} from now on. Confirm it is yours, and your account moves to it." => "طلبت تسجيل الدخول إلى {AccountsAppName} باستخدام {address} من الآن فصاعدًا. أكّد أنه عنوانك، وسينتقل حسابك إليه.";
+  text "You asked to sign in to {AppName} with {address} from now on. Confirm it is yours, and your account moves to it." => "طلبت تسجيل الدخول إلى {AppName} باستخدام {address} من الآن فصاعدًا. أكّد أنه عنوانك، وسينتقل حسابك إليه.";
 
-  // ── AccountsAppName ──
-  /// AccountsAppName · an image's description for screen readers
-  /// shown through AccountsAppName()
-  alt "your account" => "حسابك";
+  // ── AccountsQrCode ──
+  /// AccountsQrCode · a label (a field, a list item, a menu entry) · at most ~48 characters
+  /// shown through QrCode.label
+  /// also in SecondFactorEnrolment
+  label "QR code for your authenticator app" => "رمز QR لتطبيق المصادقة";
 
   // ── AddPasskey ──
   /// AddPasskey · an error message
   /// shown through ValidationException
   error "Adding that passkey took too long — start again." => "استغرقت إضافة مفتاح المرور وقتًا طويلًا. ابدأ من جديد.";
   /// AddPasskey · an error message
-  /// placeholders: {PasskeysAllowed} = PasskeysAllowed(…) (int) — {PasskeysAllowed} is a count: give one text per plural form
+  /// placeholders: {MostPerAccount} = PasskeyCredential.MostPerAccount(…) (int) — {MostPerAccount} is a count: give one text per plural form
   /// shown through ValidationException
-  error "An account may have {PasskeysAllowed} passkeys — remove one you no longer use first." => { zero: "لا يُسمح للحساب بأي مفتاح مرور.", one: "يُسمح للحساب بمفتاح مرور واحد. أزل الذي لم تعد تستخدمه أولًا.", two: "يُسمح للحساب بمفتاحَي مرور. أزل واحدًا لم تعد تستخدمه أولًا.", few: "يُسمح للحساب بـ {PasskeysAllowed} مفاتيح مرور. أزل واحدًا لم تعد تستخدمه أولًا.", many: "يُسمح للحساب بـ {PasskeysAllowed} مفتاح مرور. أزل واحدًا لم تعد تستخدمه أولًا.", other: "يُسمح للحساب بـ {PasskeysAllowed} مفتاح مرور. أزل واحدًا لم تعد تستخدمه أولًا." };
+  error "An account may have {MostPerAccount} passkeys — remove one you no longer use first." => { zero: "لا يُسمح للحساب بأي مفتاح مرور.", one: "يُسمح للحساب بمفتاح مرور واحد. أزل الذي لم تعد تستخدمه أولًا.", two: "يُسمح للحساب بمفتاحَي مرور. أزل واحدًا لم تعد تستخدمه أولًا.", few: "يُسمح للحساب بـ {MostPerAccount} مفاتيح مرور. أزل واحدًا لم تعد تستخدمه أولًا.", many: "يُسمح للحساب بـ {MostPerAccount} مفتاح مرور. أزل واحدًا لم تعد تستخدمه أولًا.", other: "يُسمح للحساب بـ {MostPerAccount} مفتاح مرور. أزل واحدًا لم تعد تستخدمه أولًا." };
   /// AddPasskey · an error message
   /// shown through ValidationException
   error "That passkey is already on an account here." => "مفتاح المرور هذا موجود في حساب هنا بالفعل.";
   /// AddPasskey · an error message
   /// shown through ValidationException
-  /// also in Enrolling
+  /// also in Osysharp.UserAccounts.User.Enrolling
   error "That sign-in has expired — start again from the sign-in page." => "انتهت صلاحية تسجيل الدخول هذا، ابدأ من جديد من صفحة تسجيل الدخول.";
 
   // ── AddressCodeStep ──
-  /// AddressCodeStep · a button's label · at most ~13 characters
-  /// shown through Button.label
-  /// beside: "Confirm your email address", "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step.", "Code from the mail"
-  /// also in AccountSettings
-  button "Confirm" => "تأكيد";
   /// AddressCodeStep · a button's label · at most ~21 characters
   /// shown through Button.label
   button "Send a new code" => "إرسال رمز جديد";
@@ -833,14 +863,6 @@ translations ar {
   /// shown through ValidationException
   error "Ask about at most 200 addresses at once." => "اسأل عن 200 عنوان على الأكثر في المرة الواحدة.";
 
-  // ── Asserted ──
-  /// Asserted · an error message
-  /// shown through ValidationException
-  error "That passkey does not sign in to an account here." => "مفتاح المرور هذا لا يسجّل الدخول إلى أي حساب هنا.";
-  /// Asserted · an error message
-  /// shown through ValidationException
-  error "That passkey sign-in has expired — start again." => "انتهت صلاحية تسجيل الدخول بمفتاح المرور هذا. ابدأ من جديد.";
-
   // ── CancelAddressChange ──
   /// CancelAddressChange · an error message
   /// shown through ValidationException
@@ -849,9 +871,9 @@ translations ar {
   /// shown through ValidationException
   error "That link is not one we sent, or it is no longer good." => "هذا الرابط ليس مما أرسلناه، أو لم يعد صالحًا.";
   /// CancelAddressChange · an error message
-  /// placeholders: {check.Email} = check.Email (string), {check.Email2} = check.Email (string), {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {check.Email} = check.Email (string), {check.Email2} = check.Email (string), {AppName} = Accounts.AppName(…) (string)
   /// shown through ValidationException
-  error "The account already moved to {check.Email}, so this link cannot undo it. Choose a new password from the sign-in page — the link comes to {check.Email2} now — and tell {AccountsAppName} at once." => "انتقل الحساب بالفعل إلى {check.Email}، لذا لا يمكن لهذا الرابط التراجع عن ذلك. اختر كلمة مرور جديدة من صفحة تسجيل الدخول (يصل الرابط الآن إلى {check.Email2}) وأبلغ {AccountsAppName} فورًا.";
+  error "The account already moved to {check.Email}, so this link cannot undo it. Choose a new password from the sign-in page — the link comes to {check.Email2} now — and tell {AppName} at once." => "انتقل الحساب بالفعل إلى {check.Email}، لذا لا يمكن لهذا الرابط التراجع عن ذلك. اختر كلمة مرور جديدة من صفحة تسجيل الدخول (يصل الرابط الآن إلى {check.Email2}) وأبلغ {AppName} فورًا.";
 
   // ── CancelAddressChangePage (/cancel-address-change/{token}) ──
   /// CancelAddressChangePage · /cancel-address-change/{token} · a title
@@ -863,6 +885,11 @@ translations ar {
   /// shown through TextLink.label
   /// beside: "Every browser signed in to your account was signed out. Whoever asked knows your password, so choose a new one now."
   link "Choose a new password" => "اختر كلمة مرور جديدة";
+  /// CancelAddressChangeResult · a link · at most ~13 characters
+  /// shown through TextLink.label
+  /// also in ResetPasswordForm
+  /// also in VerifyEmailResult
+  link "Sign in" => "تسجيل الدخول";
   /// CancelAddressChangeResult · message
   /// placeholders: {kept} = kept (string)
   /// shown through Alert.message
@@ -879,135 +906,6 @@ translations ar {
   /// shown through AccountsFrame.heading
   heading "Cancel the address change" => "إلغاء تغيير العنوان";
 
-  // ── ChangeAddressFor ──
-  /// ChangeAddressFor · an error message
-  /// shown through ValidationException
-  /// also in AskAddressFor
-  error "Another account already uses that address." => "هذا العنوان مستخدم بالفعل في حساب آخر.";
-  /// ChangeAddressFor · an error message
-  /// shown through ValidationException
-  /// also in AskAddressFor
-  error "Say why the address is changed — how you know it is their account." => "اذكر سبب تغيير العنوان — وكيف تعرف أنه حسابهم.";
-  /// ChangeAddressFor · an error message
-  /// shown through ValidationException
-  /// also in AskAddressFor
-  /// also in GiveManagedAccountAnAddress
-  /// also in SignUpAtDoor
-  error "That does not look like an email address." => "لا يبدو هذا عنوان بريد إلكتروني.";
-  /// ChangeAddressFor · an error message
-  /// shown through ValidationException
-  /// also in AskAddressFor
-  error "That is already the account's address." => "هذا هو عنوان الحساب بالفعل.";
-
-  // ── ChangeTitle ──
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Add a number" => "إضافة رقم";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Add a passkey" => "إضافة مفتاح مرور";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Change address" => "تغيير العنوان";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Change number" => "تغيير الرقم";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Change password" => "تغيير كلمة المرور";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "New recovery codes" => "رموز استرداد جديدة";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Remove the number" => "إزالة الرقم";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Remove the passkey" => "إزالة مفتاح المرور";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Rename the passkey" => "إعادة تسمية مفتاح المرور";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Set up two-step sign-in" => "إعداد تسجيل الدخول بخطوتين";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Texted sign-in codes" => "رموز تسجيل الدخول النصية";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Turn off password sign-in" => "إيقاف تسجيل الدخول بكلمة المرور";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Turn off texted codes" => "إيقاف الرموز النصية";
-  /// ChangeTitle · a title
-  /// shown through ChangeTitle()
-  title "Turn off two-step sign-in" => "إيقاف تسجيل الدخول بخطوتين";
-  /// ChangeTitle · a title
-  /// placeholders: {provider} = provider (string)
-  /// shown through ChangeTitle()
-  title "Unlink {provider}" => "فصل {provider}";
-
-  // ── Claim ──
-  /// Claim · an error message
-  /// shown through ValidationException
-  error "That is not the password this account was made with. Type it again — or, if you did not make this account or do not know its password, choose a new one." => "هذه ليست كلمة المرور التي أُنشئ بها هذا الحساب. اكتبها مجددًا، أو اختر كلمة مرور جديدة إن لم تكن أنت من أنشأ هذا الحساب أو كنت لا تعرف كلمة مروره.";
-  /// Claim · an error message
-  /// shown through ValidationException
-  /// also in Prove
-  error "That link is for an address this account no longer uses." => "هذا الرابط لعنوان لم يعد هذا الحساب يستخدمه.";
-
-  // ── ConfirmAddressChange ──
-  /// ConfirmAddressChange · an error message
-  /// shown through ValidationException
-  error "Another account has taken that address since you asked. Choose another." => "استخدم حساب آخر هذا العنوان منذ أن طلبته. اختر عنوانًا آخر.";
-  /// ConfirmAddressChange · an error message
-  /// shown through ValidationException
-  error "That link proves an address; it does not move the account." => "يُثبت هذا الرابط عنوانًا؛ ولا ينقل الحساب.";
-
-  // ── ConfirmLine ──
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "New codes replace the ones you have. Confirm it is you." => "الرموز الجديدة تحل محل الرموز التي لديك. أكّد أنك أنت.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "Signing in will ask for a code texted to your phone. Confirm it is you." => "سيطلب تسجيل الدخول رمزًا يُرسل إلى هاتفك في رسالة نصية. أكّد أنك أنت.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "To add a passkey, confirm it is you — then your device makes it." => "لإضافة مفتاح مرور، أكّد أنك أنت، ثم ينشئه جهازك.";
-  /// ConfirmLine · text on the page
-  /// placeholders: {Trim} = newPhone.Trim(…) (string)
-  /// shown through ConfirmLine()
-  text "To add {Trim}, confirm it is you — then we text it a code." => "لإضافة {Trim}، أكّد أنك أنت، ثم نرسل إليه رمزًا في رسالة نصية.";
-  /// ConfirmLine · text on the page
-  /// placeholders: {Trim} = newEmail.Trim(…) (string)
-  /// shown through ConfirmLine()
-  text "To move your account to {Trim}, confirm it is you." => "لنقل حسابك إلى {Trim}، أكّد أنك أنت.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "To remove this passkey, confirm it is you." => "لإزالة مفتاح المرور هذا، أكّد أنك أنت.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "To remove your number, confirm it is you." => "لإزالة رقمك، أكّد أنك أنت.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "To save your new password, confirm it is you." => "لحفظ كلمة المرور الجديدة، أكّد أنك أنت.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "To set up two-step sign-in, confirm it is you." => "لإعداد تسجيل الدخول بخطوتين، أكّد أنك أنت.";
-  /// ConfirmLine · text on the page
-  /// placeholders: {provider} = provider (string)
-  /// shown through ConfirmLine()
-  text "To stop {provider} signing you in, confirm it is you." => "لكي لا يسجّل {provider} دخولك بعد الآن، أكّد أنك أنت.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "To turn off two-step sign-in, confirm it is you." => "لإيقاف تسجيل الدخول بخطوتين، أكّد أنك أنت.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "To turn texted codes off, confirm it is you — then we text you a code." => "لإيقاف الرموز النصية، أكّد أنك أنت، ثم نرسل إليك رمزًا في رسالة نصية.";
-  /// ConfirmLine · text on the page
-  /// shown through ConfirmLine()
-  text "Your password is removed, and you sign in with your passkeys. Confirm with one of them — it proves it works." => "ستُزال كلمة مرورك، وستسجّل الدخول بمفاتيح مرورك. أكّد بأحدها: فهذا يثبت أنه يعمل.";
-
   // ── ConfirmPasswordStep ──
   /// ConfirmPasswordStep · a button's label · at most ~27 characters
   /// shown through Button.label
@@ -1017,6 +915,16 @@ translations ar {
   /// shown through Button.label
   /// beside: "Your password", "Confirm and sign in"
   button "I did not make this account, or forgot its password" => "لم أُنشئ هذا الحساب، أو نسيت كلمة مروره";
+  /// ConfirmPasswordStep · a button's label · at most ~23 characters
+  /// shown through Button.label
+  /// beside: "New password", "The same again"
+  /// also in ResetPasswordForm
+  button "Save and sign in" => "حفظ وتسجيل الدخول";
+  /// ConfirmPasswordStep · a label (a field, a list item, a menu entry) · at most ~20 characters
+  /// shown through Field.label
+  /// beside: "New password", "Save and sign in"
+  /// also in ResetPasswordForm
+  label "The same again" => "أعد كتابتها";
   /// ConfirmPasswordStep · a label (a field, a list item, a menu entry) · at most ~19 characters
   /// shown through Field.label
   /// beside: "Confirm and sign in", "I did not make this account, or forgot its password"
@@ -1026,6 +934,10 @@ translations ar {
   /// beside: "New password", "The same again", "Save and sign in"
   text "Choose a password for {address}. The account becomes yours: any password, two-step sign-in, phone or other sign-in set up on it before is removed." => "اختر كلمة مرور لـ {address}. سيصبح الحساب لك: ستُزال أي كلمة مرور أو تسجيل دخول بخطوتين أو هاتف أو وسيلة تسجيل دخول أخرى أُعدّت عليه من قبل.";
   /// ConfirmPasswordStep · text on the page
+  /// shown through problem
+  /// also in ResetPasswordForm
+  text "The two passwords are not the same." => "كلمتا المرور غير متطابقتين.";
+  /// ConfirmPasswordStep · text on the page
   /// placeholders: {address} = address (string)
   /// beside: "Your password", "Confirm and sign in", "I did not make this account, or forgot its password"
   text "{address} receives mail, and the account for it was made before that was confirmed. If you made it, type the password you chose." => "يستقبل {address} البريد، وقد أُنشئ الحساب الخاص به قبل تأكيد ذلك. إن كنت أنت من أنشأه، فاكتب كلمة المرور التي اخترتها.";
@@ -1034,6 +946,7 @@ translations ar {
   /// ConfirmStep · a button's label · at most ~12 characters
   /// shown through Button.label
   /// also in SettingNumber
+  /// also in SettingText
   /// also in AccountSettings
   button "Cancel" => "إلغاء";
 
@@ -1061,6 +974,12 @@ translations ar {
   /// placeholders: {email} = email (string)
   /// shown through Alert.message
   message "If there is an account for {email}, a link to choose a new password is on its way. It works once, for an hour." => "إن كان هناك حساب لـ {email}، فرابط اختيار كلمة مرور جديدة في طريقه إليك. يعمل مرة واحدة، لمدة ساعة.";
+  /// ForgotPasswordForm · placeholder text inside an empty field · at most ~21 characters
+  /// shown through Field.placeholder
+  /// beside: "Email me a link"
+  /// also in SignInForm
+  /// also in SignUpForm
+  placeholder "you@example.com" => "you@example.com";
 
   // ── ForgotPasswordPage (/forgot-password) ──
   /// ForgotPasswordPage · /forgot-password · a title
@@ -1075,19 +994,6 @@ translations ar {
   /// shown through AccountsFrame.sub
   text "We will mail you a link to choose a new one." => "سنرسل إليك رابطًا عبر البريد لاختيار كلمة مرور جديدة.";
 
-  // ── GiveManagedAccountAnAddress ──
-  /// GiveManagedAccountAnAddress · an error message
-  /// shown through ValidationException
-  error "Only the person who looks after this account can give it an address." => "لا يستطيع إعطاء هذا الحساب عنوانًا إلا الشخص الذي يتولى رعايته.";
-  /// GiveManagedAccountAnAddress · an error message
-  /// shown through ValidationException
-  error "That account already has an address of its own." => "لهذا الحساب عنوان خاص به بالفعل.";
-
-  // ── KeptNumber ──
-  /// KeptNumber · an error message
-  /// shown through ValidationException
-  error "Write the number with a + and its country code — +46 70 123 45 67, not 070 123 45 67." => "اكتب الرقم مع علامة + ورمز البلد، مثل +46 70 123 45 67، وليس 070 123 45 67.";
-
   // ── LinkProvider ──
   /// LinkProvider · an error message
   /// placeholders: {provider} = provider (string)
@@ -1101,26 +1007,162 @@ translations ar {
   /// shown through ValidationException
   error "That {provider} account already signs in to another account here." => "حساب {provider} هذا يُستخدم بالفعل لتسجيل الدخول إلى حساب آخر هنا.";
 
-  // ── MakeManagedAccount ──
-  /// MakeManagedAccount · an error message
-  /// shown through ValidationException
-  error "Give a name of at most 200 characters." => "أدخل اسمًا لا يزيد على 200 حرف.";
-  /// MakeManagedAccount · an error message
-  /// shown through ValidationException
-  error "Give the account a name — the person's name as you know it." => "أعطِ الحساب اسمًا، اسم الشخص كما تعرفه.";
-
   // ── ManagedAccountMaking ──
   /// ManagedAccountMaking · an error message
   /// shown through ValidationException
-  /// also in SignUpWithProvider
-  /// also in SignUpAtDoor
-  /// also in MailDoorCode
+  /// also in Osysharp.UserAccounts.OneTimeCode.MailDoorCode
+  /// also in Osysharp.UserAccounts.Providers.SignUp
+  /// also in Osysharp.UserAccounts.User.SignUpAtDoor
   error "The app's AccountKinds.New made an account for another address — it must use the one it was given." => "أنشأ AccountKinds.New في التطبيق حسابًا لعنوان آخر، ويجب أن يستخدم العنوان الذي أُعطي له.";
 
   // ── NewRecoveryCodes ──
   /// NewRecoveryCodes · an error message
   /// shown through ValidationException
   error "Turn two-step sign-in on first." => "فعّل تسجيل الدخول بخطوتين أولًا.";
+
+  // ── Osysharp.UserAccounts.AccountWords.ChangeTitle ──
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Add a number" => "إضافة رقم";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Add a passkey" => "إضافة مفتاح مرور";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Change address" => "تغيير العنوان";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Change number" => "تغيير الرقم";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Change password" => "تغيير كلمة المرور";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "New recovery codes" => "رموز استرداد جديدة";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Remove the number" => "إزالة الرقم";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Remove the passkey" => "إزالة مفتاح المرور";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Rename the passkey" => "إعادة تسمية مفتاح المرور";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Set up two-step sign-in" => "إعداد تسجيل الدخول بخطوتين";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Texted sign-in codes" => "رموز تسجيل الدخول النصية";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Turn off password sign-in" => "إيقاف تسجيل الدخول بكلمة المرور";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Turn off texted codes" => "إيقاف الرموز النصية";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// shown through ChangeTitle()
+  title "Turn off two-step sign-in" => "إيقاف تسجيل الدخول بخطوتين";
+  /// Osysharp.UserAccounts.AccountWords.ChangeTitle · a title
+  /// placeholders: {provider} = provider (string)
+  /// shown through ChangeTitle()
+  title "Unlink {provider}" => "فصل {provider}";
+
+  // ── Osysharp.UserAccounts.AccountWords.ConfirmLine ──
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "New codes replace the ones you have. Confirm it is you." => "الرموز الجديدة تحل محل الرموز التي لديك. أكّد أنك أنت.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "Signing in will ask for a code texted to your phone. Confirm it is you." => "سيطلب تسجيل الدخول رمزًا يُرسل إلى هاتفك في رسالة نصية. أكّد أنك أنت.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "To add a passkey, confirm it is you — then your device makes it." => "لإضافة مفتاح مرور، أكّد أنك أنت، ثم ينشئه جهازك.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// placeholders: {Trim} = newPhone.Trim(…) (string)
+  /// shown through ConfirmLine()
+  text "To add {Trim}, confirm it is you — then we text it a code." => "لإضافة {Trim}، أكّد أنك أنت، ثم نرسل إليه رمزًا في رسالة نصية.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// placeholders: {Trim} = newEmail.Trim(…) (string)
+  /// shown through ConfirmLine()
+  text "To move your account to {Trim}, confirm it is you." => "لنقل حسابك إلى {Trim}، أكّد أنك أنت.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "To remove this passkey, confirm it is you." => "لإزالة مفتاح المرور هذا، أكّد أنك أنت.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "To remove your number, confirm it is you." => "لإزالة رقمك، أكّد أنك أنت.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "To save your new password, confirm it is you." => "لحفظ كلمة المرور الجديدة، أكّد أنك أنت.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "To set up two-step sign-in, confirm it is you." => "لإعداد تسجيل الدخول بخطوتين، أكّد أنك أنت.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// placeholders: {provider} = provider (string)
+  /// shown through ConfirmLine()
+  text "To stop {provider} signing you in, confirm it is you." => "لكي لا يسجّل {provider} دخولك بعد الآن، أكّد أنك أنت.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "To turn off two-step sign-in, confirm it is you." => "لإيقاف تسجيل الدخول بخطوتين، أكّد أنك أنت.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "To turn texted codes off, confirm it is you — then we text you a code." => "لإيقاف الرموز النصية، أكّد أنك أنت، ثم نرسل إليك رمزًا في رسالة نصية.";
+  /// Osysharp.UserAccounts.AccountWords.ConfirmLine · text on the page
+  /// shown through ConfirmLine()
+  text "Your password is removed, and you sign in with your passkeys. Confirm with one of them — it proves it works." => "ستُزال كلمة مرورك، وستسجّل الدخول بمفاتيح مرورك. أكّد بأحدها: فهذا يثبت أنه يعمل.";
+
+  // ── Osysharp.UserAccounts.AccountWords.PasskeyLine ──
+  /// Osysharp.UserAccounts.AccountWords.PasskeyLine · text on the page
+  /// placeholders: {added} = added (string)
+  /// shown through PasskeyLine()
+  text "Added {added}" => "أُضيف في {added}";
+  /// Osysharp.UserAccounts.AccountWords.PasskeyLine · text on the page
+  /// placeholders: {added} = added (string), {used} = used (string)
+  /// shown through PasskeyLine()
+  text "Added {added} · last used {used}" => "أُضيف في {added} · آخر استخدام {used}";
+
+  // ── Osysharp.UserAccounts.AccountWords.PasskeyPromptClosed ──
+  /// Osysharp.UserAccounts.AccountWords.PasskeyPromptClosed · message
+  /// shown through PasskeyPromptClosed()
+  message "Nothing was added — the passkey prompt was closed." => "لم يُضَف شيء — أُغلقت نافذة مفتاح المرور.";
+
+  // ── Osysharp.UserAccounts.AccountWords.PhoneForCallsLine ──
+  /// Osysharp.UserAccounts.AccountWords.PhoneForCallsLine · text on the page
+  /// placeholders: {Trim} = newPhone.Trim(…) (string)
+  /// shown through PhoneForCallsLine()
+  text "To keep {Trim} for calls, confirm it is you. Nothing is texted to it." => "لحفظ {Trim} للمكالمات، أكّد أنك أنت. لا تُرسَل إليه رسائل نصية.";
+
+  // ── Osysharp.UserAccounts.Accounts.AppName ──
+  /// Osysharp.UserAccounts.Accounts.AppName · an image's description for screen readers
+  /// shown through AppName()
+  alt "your account" => "حسابك";
+
+  // ── Osysharp.UserAccounts.Accounts.Verified ──
+  /// Osysharp.UserAccounts.Accounts.Verified · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.PresenceProof.Issue
+  error "That is not your current password." => "هذه ليست كلمة مرورك الحالية.";
+
+  // ── Osysharp.UserAccounts.AddressChangeRequest.ChangeAddressFor ──
+  /// Osysharp.UserAccounts.AddressChangeRequest.ChangeAddressFor · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.AddressChangeRequest.AskAddressFor
+  error "Another account already uses that address." => "هذا العنوان مستخدم بالفعل في حساب آخر.";
+  /// Osysharp.UserAccounts.AddressChangeRequest.ChangeAddressFor · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.AddressChangeRequest.AskAddressFor
+  error "Say why the address is changed — how you know it is their account." => "اذكر سبب تغيير العنوان — وكيف تعرف أنه حسابهم.";
+  /// Osysharp.UserAccounts.AddressChangeRequest.ChangeAddressFor · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.AddressChangeRequest.AskAddressFor
+  /// also in Osysharp.UserAccounts.ManagedAccountAddress.Give
+  /// also in Osysharp.UserAccounts.OneTimeCode.MailDoorCode
+  error "That does not look like an email address." => "لا يبدو هذا عنوان بريد إلكتروني.";
+  /// Osysharp.UserAccounts.AddressChangeRequest.ChangeAddressFor · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.AddressChangeRequest.AskAddressFor
+  error "That is already the account's address." => "هذا هو عنوان الحساب بالفعل.";
 
   // ── Osysharp.UserAccounts.AddressChangeState ──
   /// Osysharp.UserAccounts.AddressChangeState · a label (a field, a list item, a menu entry) · at most ~11 characters
@@ -1140,14 +1182,47 @@ translations ar {
   /// Osysharp.UserAccounts.CodeChannel · a label (a field, a list item, a menu entry) · at most ~11 characters
   /// shown through Osysharp.UserAccounts.CodeChannel.Email
   /// beside: "Sms"
+  /// also in ForgotPasswordForm
   /// also in SignInForm
   /// also in SignUpForm
-  /// also in ForgotPasswordForm
   label "Email" => "البريد الإلكتروني";
   /// Osysharp.UserAccounts.CodeChannel · a label (a field, a list item, a menu entry) · at most ~9 characters
   /// shown through Osysharp.UserAccounts.CodeChannel.Sms
   /// beside: "Email"
   label "Sms" => "رسالة نصية";
+
+  // ── Osysharp.UserAccounts.EmailCheck.CancelMyAddressChange ──
+  /// Osysharp.UserAccounts.EmailCheck.CancelMyAddressChange · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.PasskeyCeremony.StartPresence
+  /// also in Osysharp.UserAccounts.PasskeyCredential.Rename
+  /// also in Osysharp.UserAccounts.PresenceProof.Issue
+  error "Sign in first." => "سجّل الدخول أولًا.";
+
+  // ── Osysharp.UserAccounts.EmailCheck.Claim ──
+  /// Osysharp.UserAccounts.EmailCheck.Claim · an error message
+  /// shown through ValidationException
+  error "That is not the password this account was made with. Type it again — or, if you did not make this account or do not know its password, choose a new one." => "هذه ليست كلمة المرور التي أُنشئ بها هذا الحساب. اكتبها مجددًا، أو اختر كلمة مرور جديدة إن لم تكن أنت من أنشأ هذا الحساب أو كنت لا تعرف كلمة مروره.";
+  /// Osysharp.UserAccounts.EmailCheck.Claim · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.EmailCheck.Prove
+  error "That link is for an address this account no longer uses." => "هذا الرابط لعنوان لم يعد هذا الحساب يستخدمه.";
+
+  // ── Osysharp.UserAccounts.ManagedAccountAddress.Give ──
+  /// Osysharp.UserAccounts.ManagedAccountAddress.Give · an error message
+  /// shown through ValidationException
+  error "Only the person who looks after this account can give it an address." => "لا يستطيع إعطاء هذا الحساب عنوانًا إلا الشخص الذي يتولى رعايته.";
+  /// Osysharp.UserAccounts.ManagedAccountAddress.Give · an error message
+  /// shown through ValidationException
+  error "That account already has an address of its own." => "لهذا الحساب عنوان خاص به بالفعل.";
+
+  // ── Osysharp.UserAccounts.ManagedAccountRequest.Make ──
+  /// Osysharp.UserAccounts.ManagedAccountRequest.Make · an error message
+  /// shown through ValidationException
+  error "Give a name of at most 200 characters." => "أدخل اسمًا لا يزيد على 200 حرف.";
+  /// Osysharp.UserAccounts.ManagedAccountRequest.Make · an error message
+  /// shown through ValidationException
+  error "Give the account a name — the person's name as you know it." => "أعطِ الحساب اسمًا، اسم الشخص كما تعرفه.";
 
   // ── Osysharp.UserAccounts.ManagedAccountState ──
   /// Osysharp.UserAccounts.ManagedAccountState · a label (a field, a list item, a menu entry) · at most ~10 characters
@@ -1159,6 +1234,28 @@ translations ar {
   /// beside: "Made"
   label "Making the account" => "جارٍ إنشاء الحساب";
 
+  // ── Osysharp.UserAccounts.PasskeyCeremony.StartPresence ──
+  /// Osysharp.UserAccounts.PasskeyCeremony.StartPresence · an error message
+  /// shown through ValidationException
+  error "This account has no passkey — approve with your password and current code." => "لا يوجد مفتاح مرور لهذا الحساب. وافق باستخدام كلمة المرور والرمز الحالي.";
+
+  // ── Osysharp.UserAccounts.PasskeyCredential.Asserted ──
+  /// Osysharp.UserAccounts.PasskeyCredential.Asserted · an error message
+  /// shown through ValidationException
+  error "That passkey does not sign in to an account here." => "مفتاح المرور هذا لا يسجّل الدخول إلى أي حساب هنا.";
+  /// Osysharp.UserAccounts.PasskeyCredential.Asserted · an error message
+  /// shown through ValidationException
+  error "That passkey sign-in has expired — start again." => "انتهت صلاحية تسجيل الدخول بمفتاح المرور هذا. ابدأ من جديد.";
+
+  // ── Osysharp.UserAccounts.PasskeyCredential.Rename ──
+  /// Osysharp.UserAccounts.PasskeyCredential.Rename · an error message
+  /// shown through ValidationException
+  error "Give it a name." => "أعطه اسمًا.";
+  /// Osysharp.UserAccounts.PasskeyCredential.Rename · an error message
+  /// shown through ValidationException
+  /// also in RemovePasskey
+  error "That passkey is not on your account." => "مفتاح المرور هذا ليس في حسابك.";
+
   // ── Osysharp.UserAccounts.PhoneUse ──
   /// Osysharp.UserAccounts.PhoneUse · a label (a field, a list item, a menu entry) · at most ~69 characters
   /// shown through Osysharp.UserAccounts.PhoneUse.Calls
@@ -1168,6 +1265,29 @@ translations ar {
   /// shown through Osysharp.UserAccounts.PhoneUse.Texts
   /// beside: "Calls — any number, a landline too. Never texted."
   label "Texts — a mobile. We text it a code to confirm it." => "الرسائل النصية — رقم جوال. نرسل إليه رمزًا لتأكيده.";
+
+  // ── Osysharp.UserAccounts.PresenceProof.Issue ──
+  /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
+  /// shown through ValidationException
+  error "Add a passkey or two-step sign-in to approve this." => "أضف مفتاح مرور أو تسجيل الدخول بخطوتين للموافقة على هذا.";
+  /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
+  /// shown through ValidationException
+  error "That code is not right — type the newest code your app shows." => "هذا الرمز غير صحيح. اكتب أحدث رمز يعرضه تطبيقك.";
+  /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
+  /// shown through ValidationException
+  /// also in Osysharp.UserAccounts.User.ProvenOwner
+  error "That passkey is not one of this account's." => "مفتاح المرور هذا ليس من مفاتيح هذا الحساب.";
+  /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
+  /// shown through ValidationException
+  error "This account has no authenticator app — approve with your passkey." => "لا يوجد تطبيق مصادقة لهذا الحساب. وافق باستخدام مفتاح المرور.";
+  /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
+  /// shown through ValidationException
+  error "Type the current code from your authenticator app as well." => "اكتب أيضًا الرمز الحالي من تطبيق المصادقة.";
+
+  // ── Osysharp.UserAccounts.PresenceProof.RefuseAnUnfitAct ──
+  /// Osysharp.UserAccounts.PresenceProof.RefuseAnUnfitAct · an error message
+  /// shown through ValidationException
+  error "That is not something presence is proven for." => "لا يمكن إثبات الحضور لهذا الإجراء.";
 
   // ── Osysharp.UserAccounts.RoleToldState ──
   /// Osysharp.UserAccounts.RoleToldState · a label (a field, a list item, a menu entry) · at most ~13 characters
@@ -1201,65 +1321,63 @@ translations ar {
   /// beside: "Sending the code", "Checking the code", "Proven", "Not proven"
   label "Waiting for the code" => "بانتظار الرمز";
 
-  // ── PasskeyLine ──
-  /// PasskeyLine · text on the page
-  /// placeholders: {added} = added (string)
-  /// shown through PasskeyLine()
-  text "Added {added}" => "أُضيف في {added}";
-  /// PasskeyLine · text on the page
-  /// placeholders: {added} = added (string), {used} = used (string)
-  /// shown through PasskeyLine()
-  text "Added {added} · last used {used}" => "أُضيف في {added} · آخر استخدام {used}";
+  // ── Osysharp.UserAccounts.User.ConfirmAddressChange ──
+  /// Osysharp.UserAccounts.User.ConfirmAddressChange · an error message
+  /// shown through ValidationException
+  error "Another account has taken that address since you asked. Choose another." => "استخدم حساب آخر هذا العنوان منذ أن طلبته. اختر عنوانًا آخر.";
+  /// Osysharp.UserAccounts.User.ConfirmAddressChange · an error message
+  /// shown through ValidationException
+  error "That link proves an address; it does not move the account." => "يُثبت هذا الرابط عنوانًا؛ ولا ينقل الحساب.";
 
-  // ── PasskeyNotAddedLine ──
-  /// PasskeyNotAddedLine · message
-  /// placeholders: {why} = why (string)
-  /// shown through PasskeyNotAddedLine()
-  message "No passkey was added. {why}" => "لم يُضَف أي مفتاح مرور. {why}";
+  // ── Osysharp.UserAccounts.User.KeptNumber ──
+  /// Osysharp.UserAccounts.User.KeptNumber · an error message
+  /// shown through ValidationException
+  error "Write the number with a + and its country code — +46 70 123 45 67, not 070 123 45 67." => "اكتب الرقم مع علامة + ورمز البلد، مثل +46 70 123 45 67، وليس 070 123 45 67.";
 
-  // ── PasskeyPromptClosed ──
-  /// PasskeyPromptClosed · message
-  /// shown through PasskeyPromptClosed()
-  message "Nothing was added — the passkey prompt was closed." => "لم يُضَف شيء — أُغلقت نافذة مفتاح المرور.";
+  // ── Osysharp.UserAccounts.User.RefuseOffTheRule ──
+  /// Osysharp.UserAccounts.User.RefuseOffTheRule · an error message
+  /// shown through ValidationException
+  error "Signing in is not possible here right now. Contact your administrator." => "لا يمكن تسجيل الدخول هنا الآن. تواصل مع المسؤول.";
+  /// Osysharp.UserAccounts.User.RefuseOffTheRule · an error message
+  /// placeholders: {rule.Domain} = rule.Domain (string), {ProviderTypeName} = ProviderTypeName(…) (string)
+  /// shown through ValidationException
+  error "{rule.Domain} accounts sign in with {ProviderTypeName}." => "حسابات {rule.Domain} تسجّل الدخول عبر {ProviderTypeName}.";
 
-  // ── PhoneForCallsLine ──
-  /// PhoneForCallsLine · text on the page
-  /// placeholders: {Trim} = newPhone.Trim(…) (string)
-  /// shown through PhoneForCallsLine()
-  text "To keep {Trim} for calls, confirm it is you. Nothing is texted to it." => "لحفظ {Trim} للمكالمات، أكّد أنك أنت. لا تُرسَل إليه رسائل نصية.";
+  // ── Osysharp.UserAccounts.User.RefuseWhenLockedOut ──
+  /// Osysharp.UserAccounts.User.RefuseWhenLockedOut · an error message
+  /// shown through ValidationException
+  error "Too many wrong codes — wait fifteen minutes, then try again." => "رموز خاطئة كثيرة جدًا. انتظر خمس عشرة دقيقة، ثم حاول مجددًا.";
+
+  // ── Osysharp.UserAccounts.User.RefuseWhileTheNumberIsTheStep ──
+  /// Osysharp.UserAccounts.User.RefuseWhileTheNumberIsTheStep · an error message
+  /// shown through ValidationException
+  error "Turn off text-message sign-in codes first — this number is your second step." => "أوقف رموز تسجيل الدخول عبر الرسائل النصية أولًا، فهذا الرقم هو خطوتك الثانية.";
+
+  // ── Osysharp.UserAccounts.User.RefuseWithoutTheSecondStep ──
+  /// Osysharp.UserAccounts.User.RefuseWithoutTheSecondStep · an error message
+  /// shown through ValidationException
+  error "Two-step sign-in is required here — sign in again." => "تسجيل الدخول بخطوتين مطلوب هنا. سجّل الدخول مرة أخرى.";
+
+  // ── Osysharp.UserAccounts.User.RequireCode ──
+  /// Osysharp.UserAccounts.User.RequireCode · an error message
+  /// shown through ValidationException
+  error "That code is not right — type the newest code your app shows, or a recovery code." => "هذا الرمز غير صحيح. اكتب أحدث رمز يعرضه تطبيقك، أو رمز استرداد.";
+
+  // ── Osysharp.UserAccounts.User.TextCode ──
+  /// Osysharp.UserAccounts.User.TextCode · an error message
+  /// shown through Exception
+  error "A code is texted only to a number confirmed for texts — this one is not, so nothing was sent." => "لا تُرسَل الرموز إلا إلى رقم مؤكَّد للرسائل النصية — وهذا الرقم ليس كذلك، لذا لم يُرسَل شيء.";
 
   // ── ProvePhone ──
   /// ProvePhone · an error message
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// shown through ValidationException
-  /// also in KeptNumber
-  error "{AccountsAppName} does not keep phone numbers." => "لا يحتفظ {AccountsAppName} بأرقام الهواتف.";
+  /// also in Osysharp.UserAccounts.User.KeptNumber
+  error "{AppName} does not keep phone numbers." => "لا يحتفظ {AppName} بأرقام الهواتف.";
   /// ProvePhone · an error message
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// shown through ValidationException
-  error "{AccountsAppName} does not send texts to your account — add the number for calls instead." => "لا يرسل {AccountsAppName} رسائل نصية إلى حسابك — أضف الرقم للمكالمات بدلًا من ذلك.";
-
-  // ── ProvePresence ──
-  /// ProvePresence · an error message
-  /// shown through ValidationException
-  error "Add a passkey or two-step sign-in to approve this." => "أضف مفتاح مرور أو تسجيل الدخول بخطوتين للموافقة على هذا.";
-  /// ProvePresence · an error message
-  /// shown through ValidationException
-  error "That code is not right — type the newest code your app shows." => "هذا الرمز غير صحيح. اكتب أحدث رمز يعرضه تطبيقك.";
-  /// ProvePresence · an error message
-  /// shown through ValidationException
-  /// also in Verified
-  error "That is not your current password." => "هذه ليست كلمة مرورك الحالية.";
-  /// ProvePresence · an error message
-  /// shown through ValidationException
-  /// also in ProvenOwner
-  error "That passkey is not one of this account's." => "مفتاح المرور هذا ليس من مفاتيح هذا الحساب.";
-  /// ProvePresence · an error message
-  /// shown through ValidationException
-  error "This account has no authenticator app — approve with your passkey." => "لا يوجد تطبيق مصادقة لهذا الحساب. وافق باستخدام مفتاح المرور.";
-  /// ProvePresence · an error message
-  /// shown through ValidationException
-  error "Type the current code from your authenticator app as well." => "اكتب أيضًا الرمز الحالي من تطبيق المصادقة.";
+  error "{AppName} does not send texts to your account — add the number for calls instead." => "لا يرسل {AppName} رسائل نصية إلى حسابك — أضف الرقم للمكالمات بدلًا من ذلك.";
 
   // ── ProviderSignIn ──
   /// ProviderSignIn · a button's label · at most ~27 characters
@@ -1279,6 +1397,11 @@ translations ar {
   /// shown through Alert.message
   /// beside: "Back to sign in"
   message "There is no account for {step.Account} here, and {facts.AppName} is not open for sign-up. Ask the person who runs it for an account." => "لا يوجد حساب لـ {step.Account} هنا، والتسجيل غير متاح في {facts.AppName}. اطلب حسابًا من المسؤول عنه.";
+  /// ProviderSignIn · message
+  /// placeholders: {facts.AppName} = facts.AppName (string)
+  /// shown through Alert.message
+  /// also in SignInForm
+  message "{facts.AppName} asks for two-step sign-in on your account. Set it up now — it takes a minute." => "يطلب {facts.AppName} تفعيل تسجيل الدخول بخطوتين على حسابك. أعدّه الآن، فالأمر يستغرق دقيقة.";
   /// ProviderSignIn · message
   /// placeholders: {who.Provider} = who.Provider (string)
   /// shown through Alert.message
@@ -1312,40 +1435,7 @@ translations ar {
   /// beside: "If you lose your phone, each of these signs you in once. Save them somewhere safe — a password manager, or on paper. This is the only time they are shown."
   text "Your recovery codes" => "رموز الاسترداد الخاصة بك";
 
-  // ── RefuseAnUnfitAct ──
-  /// RefuseAnUnfitAct · an error message
-  /// shown through ValidationException
-  error "That is not something presence is proven for." => "لا يمكن إثبات الحضور لهذا الإجراء.";
-
-  // ── RefuseOffTheRule ──
-  /// RefuseOffTheRule · an error message
-  /// shown through ValidationException
-  error "Signing in is not possible here right now. Contact your administrator." => "لا يمكن تسجيل الدخول هنا الآن. تواصل مع المسؤول.";
-  /// RefuseOffTheRule · an error message
-  /// placeholders: {rule.Domain} = rule.Domain (string), {ProviderTypeName} = ProviderTypeName(…) (string)
-  /// shown through ValidationException
-  error "{rule.Domain} accounts sign in with {ProviderTypeName}." => "حسابات {rule.Domain} تسجّل الدخول عبر {ProviderTypeName}.";
-
-  // ── RefuseWhenLockedOut ──
-  /// RefuseWhenLockedOut · an error message
-  /// shown through ValidationException
-  error "Too many wrong codes — wait fifteen minutes, then try again." => "رموز خاطئة كثيرة جدًا. انتظر خمس عشرة دقيقة، ثم حاول مجددًا.";
-
-  // ── RefuseWhileTheNumberIsTheStep ──
-  /// RefuseWhileTheNumberIsTheStep · an error message
-  /// shown through ValidationException
-  error "Turn off text-message sign-in codes first — this number is your second step." => "أوقف رموز تسجيل الدخول عبر الرسائل النصية أولًا، فهذا الرقم هو خطوتك الثانية.";
-
-  // ── RefuseWithoutTheSecondStep ──
-  /// RefuseWithoutTheSecondStep · an error message
-  /// shown through ValidationException
-  error "Two-step sign-in is required here — sign in again." => "تسجيل الدخول بخطوتين مطلوب هنا. سجّل الدخول مرة أخرى.";
-
   // ── RemovePasskey ──
-  /// RemovePasskey · an error message
-  /// shown through ValidationException
-  /// also in RenamePasskey
-  error "That passkey is not on your account." => "مفتاح المرور هذا ليس في حسابك.";
   /// RemovePasskey · an error message
   /// shown through ValidationException
   error "That passkey is the only way into your account. Add another passkey — or set a password with \"Forgot your password?\" — before removing it." => "مفتاح المرور هذا هو الطريقة الوحيدة لدخول حسابك. أضف مفتاح مرور آخر، أو عيّن كلمة مرور عبر \"نسيت كلمة المرور؟\"، قبل إزالته.";
@@ -1355,56 +1445,20 @@ translations ar {
   /// shown through ValidationException
   error "Confirm with one of your passkeys — that is what you will sign in with once the password is gone." => "أكّد بأحد مفاتيح مرورك: فبها ستسجّل الدخول بعد زوال كلمة المرور.";
 
-  // ── RenamePasskey ──
-  /// RenamePasskey · an error message
-  /// shown through ValidationException
-  error "Give it a name." => "أعطه اسمًا.";
-
-  // ── RequireCode ──
-  /// RequireCode · an error message
-  /// shown through ValidationException
-  error "That code is not right — type the newest code your app shows, or a recovery code." => "هذا الرمز غير صحيح. اكتب أحدث رمز يعرضه تطبيقك، أو رمز استرداد.";
-
   // ── ResetPassword ──
   /// ResetPassword · an error message
   /// shown through ValidationException
   error "That link has expired or was already used — ask for a new one." => "انتهت صلاحية هذا الرابط أو سبق استخدامه. اطلب رابطًا جديدًا.";
 
   // ── ResetPasswordForm ──
-  /// ResetPasswordForm · a button's label · at most ~23 characters
-  /// shown through Button.label
-  /// beside: "New password", "The same again", "Ask for a new link"
-  /// also in ConfirmPasswordStep
-  button "Save and sign in" => "حفظ وتسجيل الدخول";
-  /// ResetPasswordForm · a label (a field, a list item, a menu entry) · at most ~18 characters
-  /// shown through Field.label
-  /// beside: "The same again", "Save and sign in", "Ask for a new link"
-  /// also in ConfirmPasswordStep
-  /// also in AccountSettings
-  label "New password" => "كلمة المرور الجديدة";
-  /// ResetPasswordForm · a label (a field, a list item, a menu entry) · at most ~20 characters
-  /// shown through Field.label
-  /// beside: "New password", "Save and sign in", "Ask for a new link"
-  /// also in ConfirmPasswordStep
-  label "The same again" => "أعد كتابتها";
   /// ResetPasswordForm · a link · at most ~26 characters
   /// shown through TextLink.label
   /// beside: "New password", "The same again", "Save and sign in"
   link "Ask for a new link" => "اطلب رابطًا جديدًا";
-  /// ResetPasswordForm · a link · at most ~13 characters
-  /// shown through TextLink.label
-  /// beside: "Your password is changed. Sign in with it now — two-step sign-in comes next."
-  /// also in VerifyEmailResult
-  /// also in CancelAddressChangeResult
-  link "Sign in" => "تسجيل الدخول";
   /// ResetPasswordForm · message
   /// shown through Alert.message
   /// beside: "Sign in"
   message "Your password is changed. Sign in with it now — two-step sign-in comes next." => "تم تغيير كلمة المرور. سجّل الدخول بها الآن، ثم يأتي تسجيل الدخول بخطوتين.";
-  /// ResetPasswordForm · text on the page
-  /// shown through problem
-  /// also in ConfirmPasswordStep
-  text "The two passwords are not the same." => "كلمتا المرور غير متطابقتين.";
 
   // ── ResetPasswordPage (/reset-password/{token}) ──
   /// ResetPasswordPage · /reset-password/{token} · a title
@@ -1417,9 +1471,31 @@ translations ar {
   heading "Choose a new password" => "اختر كلمة مرور جديدة";
 
   // ── SecondFactorCodeStep ──
+  /// SecondFactorCodeStep · a button's label · at most ~14 characters
+  /// shown through Button.label
+  /// also in SignInForm
+  button "Continue" => "متابعة";
+  /// SecondFactorCodeStep · a hint under a field
+  /// shown through Field.hint
+  /// beside: "Open your authenticator app and type the six-digit code it shows for this account."
+  /// also in SignInForm
+  hint "Lost your phone? Type one of your recovery codes instead." => "فقدت هاتفك؟ اكتب أحد رموز الاسترداد بدلًا من ذلك.";
+  /// SecondFactorCodeStep · a label (a field, a list item, a menu entry) · at most ~10 characters
+  /// shown through Field.label
+  /// beside: "Open your authenticator app and type the six-digit code it shows for this account."
+  /// also in SignInForm
+  label "Code" => "الرمز";
   /// SecondFactorCodeStep · a link · at most ~17 characters
   /// shown through TextLink.label
   link "Start again" => "البدء من جديد";
+  /// SecondFactorCodeStep · text on the page
+  /// beside: "Code"
+  /// also in SignInForm
+  text "Open your authenticator app and type the six-digit code it shows for this account." => "افتح تطبيق المصادقة واكتب الرمز المكوّن من ستة أرقام الذي يعرضه لهذا الحساب.";
+  /// SecondFactorCodeStep · text on the page
+  /// shown through problem
+  /// also in SignInForm
+  text "That code is not right — type the newest one your app shows." => "هذا الرمز غير صحيح. اكتب أحدث رمز يعرضه تطبيقك.";
 
   // ── SecondFactorEnrolment ──
   /// SecondFactorEnrolment · a button's label · at most ~40 characters
@@ -1434,10 +1510,6 @@ translations ar {
   /// shown through Field.label
   /// beside: "1. Scan this with an authenticator app — Google Authenticator, Microsoft Authenticator, 1Password, or any other.", "Or type this key into the app:", "2. Type the six-digit code the app now shows.", "Turn on two-step sign-in"
   label "Code from the app" => "الرمز من التطبيق";
-  /// SecondFactorEnrolment · a label (a field, a list item, a menu entry) · at most ~48 characters
-  /// shown through QrCode.label
-  /// also in AccountsQrCode
-  label "QR code for your authenticator app" => "رمز QR لتطبيق المصادقة";
   /// SecondFactorEnrolment · message
   /// shown through Alert.message
   /// beside: "I have saved them — continue"
@@ -1460,21 +1532,16 @@ translations ar {
   /// shown through ValidationException
   error "Two-step sign-in with an authenticator app is on — that is already a stronger second step." => "تسجيل الدخول بخطوتين عبر تطبيق المصادقة مفعّل، وهو بالفعل خطوة ثانية أقوى.";
   /// SetSmsSecondStep · an error message
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// shown through ValidationException
-  error "{AccountsAppName} does not offer text-message sign-in codes." => "لا يوفّر {AccountsAppName} رموز تسجيل الدخول عبر الرسائل النصية.";
+  error "{AppName} does not offer text-message sign-in codes." => "لا يوفّر {AppName} رموز تسجيل الدخول عبر الرسائل النصية.";
 
   // ── SignInForm ──
   /// SignInForm · a button's label · at most ~21 characters
   /// shown through Button.label
   button "Back to sign in" => "العودة لتسجيل الدخول";
-  /// SignInForm · a button's label · at most ~14 characters
-  /// shown through Button.label
-  /// beside: "Start again"
-  /// also in SecondFactorCodeStep
-  button "Continue" => "متابعة";
   /// SignInForm · a button's label · at most ~33 characters
-  /// placeholders: {LabelOf} = LabelOf(…) (string)
+  /// placeholders: {LabelOf} = Providers.LabelOf(…) (string)
   /// shown through Button.label
   button "Continue with {LabelOf}" => "المتابعة باستخدام {LabelOf}";
   /// SignInForm · a button's label · at most ~34 characters
@@ -1495,73 +1562,30 @@ translations ar {
   /// shown through Button.label
   /// beside: "Continue"
   button "Start again" => "البدء من جديد";
-  /// SignInForm · a button's label · at most ~20 characters
-  /// shown through Button.label
-  /// also in AccountSettings
-  button "Text me a code" => "أرسل لي رمزًا";
-  /// SignInForm · a hint under a field
-  /// shown through Field.hint
-  /// beside: "Open your authenticator app and type the six-digit code it shows for this account."
-  /// also in SecondFactorCodeStep
-  hint "Lost your phone? Type one of your recovery codes instead." => "فقدت هاتفك؟ اكتب أحد رموز الاسترداد بدلًا من ذلك.";
   /// SignInForm · a hint under a field
   /// shown through Field.hint
   /// beside: "Sign in with a password instead"
   hint "The number on your account, with its country code." => "الرقم المرتبط بحسابك، مع رمز البلد.";
-  /// SignInForm · a label (a field, a list item, a menu entry) · at most ~10 characters
-  /// shown through Field.label
-  /// also in SecondFactorCodeStep
-  label "Code" => "الرمز";
-  /// SignInForm · a label (a field, a list item, a menu entry) · at most ~26 characters
-  /// shown through Field.label
-  /// beside: "If that number may sign in here, a six-digit code is on its way. It works for fifteen minutes."
-  /// also in AccountSettings
-  label "Code from the text" => "الرمز من الرسالة النصية";
   /// SignInForm · a label (a field, a list item, a menu entry) · at most ~14 characters
   /// shown through Field.label
   /// beside: "Email", "Sign in", "Forgot your password?"
   /// also in SignUpForm
   label "Password" => "كلمة المرور";
-  /// SignInForm · a label (a field, a list item, a menu entry) · at most ~18 characters
-  /// shown through Field.label
-  /// beside: "Sign in with a password instead"
-  /// also in AccountSettings
-  label "Phone number" => "رقم الهاتف";
   /// SignInForm · a link · at most ~24 characters
   /// shown through TextLink.label
   link "Create an account" => "إنشاء حساب";
   /// SignInForm · a link · at most ~30 characters
   /// shown through TextLink.label
   link "Forgot your password?" => "نسيت كلمة المرور؟";
-  /// SignInForm · message
-  /// placeholders: {facts.AppName} = facts.AppName (string)
-  /// shown through Alert.message
-  /// beside: "Back to sign in"
-  /// also in ProviderSignIn
-  message "{facts.AppName} asks for two-step sign-in on your account. Set it up now — it takes a minute." => "يطلب {facts.AppName} تفعيل تسجيل الدخول بخطوتين على حسابك. أعدّه الآن، فالأمر يستغرق دقيقة.";
-  /// SignInForm · placeholder text inside an empty field · at most ~21 characters
-  /// shown through Field.placeholder
-  /// beside: "Password", "Sign in", "Forgot your password?"
-  /// also in SignUpForm
-  /// also in ForgotPasswordForm
-  placeholder "you@example.com" => "you@example.com";
   /// SignInForm · text on the page
   /// beside: "Code from the text"
   text "If that number may sign in here, a six-digit code is on its way. It works for fifteen minutes." => "إن كان هذا الرقم مسموحًا له بتسجيل الدخول هنا، فرمز من ستة أرقام في طريقه إليك. صالح لمدة خمس عشرة دقيقة.";
-  /// SignInForm · text on the page
-  /// beside: "Code"
-  /// also in SecondFactorCodeStep
-  text "Open your authenticator app and type the six-digit code it shows for this account." => "افتح تطبيق المصادقة واكتب الرمز المكوّن من ستة أرقام الذي يعرضه لهذا الحساب.";
   /// SignInForm · text on the page
   /// beside: "Set up a passkey instead"
   text "Or use a passkey — your phone, laptop or a security key signs you in, with no code to type." => "أو استخدم مفتاح مرور: هاتفك أو حاسوبك أو مفتاح أمان يسجّل دخولك، بلا رمز تكتبه.";
   /// SignInForm · text on the page
   /// shown through problem
   text "That address and password do not match an account." => "هذا العنوان وكلمة المرور لا يطابقان أي حساب.";
-  /// SignInForm · text on the page
-  /// shown through problem
-  /// also in SecondFactorCodeStep
-  text "That code is not right — type the newest one your app shows." => "هذا الرمز غير صحيح. اكتب أحدث رمز يعرضه تطبيقك.";
   /// SignInForm · text on the page
   /// placeholders: {texted} = texted (string)
   /// beside: "Code"
@@ -1586,9 +1610,9 @@ translations ar {
 
   // ── SignInWithPhone ──
   /// SignInWithPhone · an error message
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// shown through ValidationException
-  error "{AccountsAppName} does not sign people in by text message." => "لا يتيح {AccountsAppName} تسجيل الدخول عبر الرسائل النصية.";
+  error "{AppName} does not sign people in by text message." => "لا يتيح {AppName} تسجيل الدخول عبر الرسائل النصية.";
 
   // ── SignInWithProvider ──
   /// SignInWithProvider · an error message
@@ -1601,23 +1625,15 @@ translations ar {
 
   // ── SignUp ──
   /// SignUp · an error message
-  /// placeholders: {AccountsAppName} = AccountsAppName(…) (string)
+  /// placeholders: {AppName} = Accounts.AppName(…) (string)
   /// shown through ValidationException
-  error "{AccountsAppName} is not open for sign-up — ask the person who runs it for an account." => "التسجيل غير متاح في {AccountsAppName}. اطلب حسابًا من المسؤول عنه.";
+  error "{AppName} is not open for sign-up — ask the person who runs it for an account." => "التسجيل غير متاح في {AppName}. اطلب حسابًا من المسؤول عنه.";
 
   // ── SignUpForm ──
   /// SignUpForm · a button's label · at most ~20 characters
   /// shown through Button.label
   /// beside: "Your name", "Email", "Password", "I already have an account"
   button "Create account" => "إنشاء حساب";
-  /// SignUpForm · a hint under a field
-  /// placeholders: {facts.MinPasswordLength} = facts.MinPasswordLength (int) — {facts.MinPasswordLength} is a count: give one text per plural form
-  /// shown through Field.hint
-  /// beside: "Your name", "Email", "Create account", "I already have an account"
-  /// also in ResetPasswordForm
-  /// also in ConfirmPasswordStep
-  /// also in AccountSettings
-  hint "At least {facts.MinPasswordLength} characters." => { zero: "على الأقل {facts.MinPasswordLength} حرفًا.", one: "على الأقل {facts.MinPasswordLength} حرفًا.", two: "على الأقل {facts.MinPasswordLength} حرفًا.", few: "على الأقل {facts.MinPasswordLength} حرفًا.", many: "على الأقل {facts.MinPasswordLength} حرفًا.", other: "على الأقل {facts.MinPasswordLength} حرفًا." };
   /// SignUpForm · a label (a field, a list item, a menu entry) · at most ~15 characters
   /// shown through Field.label
   /// beside: "Email", "Password", "Create account", "I already have an account"
@@ -1652,22 +1668,6 @@ translations ar {
   /// SignUpScreen · a heading
   /// shown through AccountsFrame.heading
   heading "Create an account" => "إنشاء حساب";
-
-  // ── StartPresence ──
-  /// StartPresence · an error message
-  /// shown through ValidationException
-  /// also in ProvePresence
-  /// also in RenamePasskey
-  /// also in CancelMyAddressChange
-  error "Sign in first." => "سجّل الدخول أولًا.";
-  /// StartPresence · an error message
-  /// shown through ValidationException
-  error "This account has no passkey — approve with your password and current code." => "لا يوجد مفتاح مرور لهذا الحساب. وافق باستخدام كلمة المرور والرمز الحالي.";
-
-  // ── TextCode ──
-  /// TextCode · an error message
-  /// shown through Exception
-  error "A code is texted only to a number confirmed for texts — this one is not, so nothing was sent." => "لا تُرسَل الرموز إلا إلى رقم مؤكَّد للرسائل النصية — وهذا الرقم ليس كذلك، لذا لم يُرسَل شيء.";
 
   // ── UnlinkProvider ──
   /// UnlinkProvider · an error message

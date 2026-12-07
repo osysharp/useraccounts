@@ -1,0 +1,19 @@
+namespace Osysharp.UserAccounts;
+
+using Osysharp.EmailTemplates;
+
+[Email]
+internal component AccountPasskeyMail(User account, string name, bool added) {
+  subject => added ? $"A passkey was added to your {Accounts.AppName()} account" : $"A passkey was removed from your {Accounts.AppName()} account";
+  render {
+    EmailLayout(Accounts.AppName(), preview: added ? $"\"{name}\" now signs you in." : $"\"{name}\" no longer signs you in.") {
+      EmailHeading(added ? "A passkey was added" : "A passkey was removed");
+      EmailText(added
+        ? $"The passkey \"{name}\" now signs in to {Accounts.AppName()} as {account.Email} — with no password and no code."
+        : $"The passkey \"{name}\" no longer signs in to {Accounts.AppName()} as {account.Email}.");
+      EmailNote(added
+        ? "If this was not you, remove it from your account page at once and choose a new password."
+        : "If this was not you, check the passkeys left on your account page and choose a new password.");
+    }
+  }
+}
