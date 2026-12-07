@@ -8,7 +8,7 @@ and the app writes **its roles and one setting**:
 ```osy
 // app.osy
 use Osysharp.Identity@0;
-use Osysharp.Mail@0;
+use Osysharp.Mail@1;
 use Osysharp.UserAccounts@3;
 use Osysharp.EmailTemplates@0;
 use Osysharp.Ui;

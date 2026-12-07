@@ -33,7 +33,7 @@ public SecondFactorOn EnableSecondFactor(string email, string password, string k
   account.TotpLastStep = step;
   account.SecondFactorOnAt = DateTime.UtcNow;
   var codes = account.IssueRecoveryCodes();
-  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.SecondFactorOn(account));
+  OutgoingMail.SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.SecondFactorOn(account));
   // The code just checked against the new key is this sign-in's second step.
   via.SecondStep = "app";
   return new SecondFactorOn { Ticket = account.AdmitBy(via), RecoveryCodes = codes };

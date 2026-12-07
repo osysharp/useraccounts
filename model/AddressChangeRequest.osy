@@ -103,7 +103,7 @@ public entity AddressChangeRequest {
                                 askedBy: this.AskedBy);
     var cancelToken = Security.RandomId(32);
     check.CancelTokenHash = Accounts.TokenHash(cancelToken);
-    SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.AddressChangeAskedFor(account, this.NewAddress, this.AskedBy,
+    OutgoingMail.SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.AddressChangeAskedFor(account, this.NewAddress, this.AskedBy,
                  Accounts.Link($"/cancel-address-change/{cancelToken}")));
   }
 }
@@ -141,8 +141,8 @@ public workflow AssistedAddressChange {
       // opened: the desk's change spends it.
       EmailCheck.SpendPendingChangesForTheDesk(account);
       var mails = App.Setting<AccountsSetup>().Mails;
-      SendRendered(old, mails.AddressChangedFor(account, old, this.Item.NewAddress));
-      SendRendered(this.Item.NewAddress, mails.AddressMovedHere(account, old));
+      OutgoingMail.SendRendered(old, mails.AddressChangedFor(account, old, this.Item.NewAddress));
+      OutgoingMail.SendRendered(this.Item.NewAddress, mails.AddressMovedHere(account, old));
       goto Moved;
     }
   }

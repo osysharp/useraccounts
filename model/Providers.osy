@@ -58,7 +58,7 @@ public SignInStep SignInWithProvider(string pendingToken) {
       UnitOfWork.Commit();
       throw new ValidationException($"There is an account for {address}, but it has not confirmed its address yet. We have sent a link to confirm it — then sign in with {provider} again, or sign in with your password.");
     }
-    SendRendered(account.Email, setup.Mails.ProviderLinked(account, provider));
+    OutgoingMail.SendRendered(account.Email, setup.Mails.ProviderLinked(account, provider));
     return account.ContinueSignInBy(SignInChallenge.ProviderWayOf(pendingToken));
   }
   // Some other kind of account (not a `User`) has the address: it does not sign in here, and a new `User` cannot take it.

@@ -15,6 +15,6 @@ public string DisableSecondFactor(string email, string password, string code) {
   account.TotpLastStep = -1;
   account.SecondFactorOnAt = null;
   foreach (var spare in RecoveryCode.Where(r => r.Account == account && r.UsedAt == null).ToList()) { spare.UsedAt = now; }
-  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.SecondFactorOff(account));
+  OutgoingMail.SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.SecondFactorOff(account));
   return "";
 }

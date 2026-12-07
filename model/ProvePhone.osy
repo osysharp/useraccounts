@@ -1,5 +1,7 @@
 namespace Osysharp.UserAccounts;
 
+using Osysharp.Mail;
+
 // A phone number on an account, FOR one of two things (to reach a person any number will do; to send them a text it
 // must be a mobile):
 //   • CALLS — any number, a landline too. Recorded once the person confirms it is them; no code, and NOTHING IS EVER
@@ -46,7 +48,7 @@ public string ProvePhone(string email, string password, string phone, string cod
       var old = account.Phone;
       account.Phone = null;
       account.PhoneVerifiedAt = null;
-      SendRendered(account.Email, setup.Mails.PhoneChanged(account, old, false));
+      OutgoingMail.SendRendered(account.Email, setup.Mails.PhoneChanged(account, old, false));
     }
     return "";
   }
@@ -57,7 +59,7 @@ public string ProvePhone(string email, string password, string phone, string cod
     // Nothing is texted: a number for calls is recorded as it stands, and from now on nothing texts it (`User.NumberToText`).
     account.Phone = number;
     account.PhoneVerifiedAt = null;
-    SendRendered(account.Email, setup.Mails.PhoneChanged(account, number, true));
+    OutgoingMail.SendRendered(account.Email, setup.Mails.PhoneChanged(account, number, true));
     return "";
   }
   // SECURITY-INVARIANT(accounts-a-phone-is-added-only-where-the-app-offers-one): a number FOR TEXTS is added on the account

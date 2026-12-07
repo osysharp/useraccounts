@@ -53,7 +53,7 @@ partial entity User {
     foreach (var m in ManagedAccountAddress.Where(m => m.Account == this).ToList()) { m.Address = "erased"; }
     foreach (var g in RoleGrant.Where(g => g.Member == this).ToList()) { g.Delete(); }
     foreach (var g in RoleGivenAtSignup.Where(g => g.Member == this).ToList()) { g.Delete(); }
-    EraseMailTo(address);
+    OutgoingMail.EraseTo(address);
     this.ForgetAddress();
     this.DisplayName = "";
     this.IsActive = false;

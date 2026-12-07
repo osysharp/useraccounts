@@ -51,7 +51,7 @@ public PasskeyAdding AddPasskey(string email, string password = "", string code 
   new PasskeyCredential { Account = account, CredentialId = made.CredentialId, PublicKey = made.PublicKey,
                           SignCount = made.SignCount, BackedUp = made.BackedUp, Name = label.Length > 80 ? label.Substring(0, 80) : label,
                           CreatedAt = now };
-  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasskeyAdded(account, label));
+  OutgoingMail.SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasskeyAdded(account, label));
   if (enrolment != "") {
     // The passkey just made is this sign-in's second step.
     via.SecondStep = "passkey";

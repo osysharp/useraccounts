@@ -26,6 +26,6 @@ public string LinkProvider(string email, string password, string pendingToken, s
     throw new ValidationException($"A {provider} account already signs in to this one — unlink it first.");
   }
   Security.LinkOAuthFromPending(account.Id, pendingToken);
-  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.ProviderLinked(account, provider));
+  OutgoingMail.SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.ProviderLinked(account, provider));
   return "";
 }

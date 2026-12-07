@@ -13,6 +13,6 @@ public string UnlinkProvider(string email, string password, string provider, str
   if (!Security.UnlinkOAuth(account.Id, provider)) {
     throw new ValidationException($"{provider} does not sign in to this account.");
   }
-  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.ProviderUnlinked(account, provider));
+  OutgoingMail.SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.ProviderUnlinked(account, provider));
   return "";
 }

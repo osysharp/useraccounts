@@ -106,7 +106,7 @@ public string RequestPasswordReset(string email) {
   }
   var token = Security.RandomId(32);
   new PasswordReset { Account = account, TokenHash = Accounts.TokenHash(token), ExpiresAt = now + PasswordReset.Lifetime() };
-  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasswordReset(account, Accounts.Link($"/reset-password/{token}")),
+  OutgoingMail.SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasswordReset(account, Accounts.Link($"/reset-password/{token}")),
                "reset-" + Accounts.TokenHash(token));
   return "";
 }
@@ -145,7 +145,7 @@ public string ResetPassword(string token, string password) {
   // again — told by mail, since it re-opens a door the owner had closed. No ticket: the person signs in as usual.
   if (account.PasswordSignInOff) {
     account.PasswordSignInOff = false;
-    SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasswordChanged(account));
+    OutgoingMail.SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasswordChanged(account));
     return "";
   }
   if (account.TotpSecret != null || account.TextedSecondStep()) { return ""; }
@@ -176,7 +176,7 @@ public string ChangePassword(string email, string currentPassword, string newPas
   PresenceProof.EndFor(account.Id);
   account.PasswordHash = Security.HashPassword(newPassword);
   account.PasswordChangedAt = now;
-  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasswordChanged(account));
+  OutgoingMail.SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasswordChanged(account));
   // An account that must use two-step sign-in and gave no code is refused here (`User.Mint`), and nothing is changed.
   return account.Mint(via);
 }
@@ -215,7 +215,7 @@ public string ChangeEmail(string email, string currentPassword, string newEmail,
   // sign-in on, had a code), so "change your password" alone is no answer to "this was not me".
   var cancelToken = Security.RandomId(32);
   check.CancelTokenHash = Accounts.TokenHash(cancelToken);
-  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.AddressChangeRequested(account, address,
+  OutgoingMail.SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.AddressChangeRequested(account, address,
                Accounts.Link($"/cancel-address-change/{cancelToken}")));
   return "";
 }

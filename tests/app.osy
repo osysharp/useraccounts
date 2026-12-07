@@ -4,7 +4,7 @@ app AccountsKitTests {
   model "model/**/*.osy";
   tests "**/*.test.osy";
   use Osysharp.Identity@0;
-  use Osysharp.Mail@0;
+  use Osysharp.Mail@1;
   // One-time codes by text: a recording sender (tests/model/app.osy) — no test ever sends a real message.
   use Osysharp.Sms@1;
   use Osysharp.UserAccounts@3;

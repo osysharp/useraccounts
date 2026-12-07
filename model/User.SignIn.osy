@@ -216,7 +216,7 @@ partial entity User {
     if (sent.Any(t => t > aMinuteAgo)) { return; }
     if (sent.Count(t => t > anHourAgo) >= Accounts.MailsAnHour()) { return; }
     if (sent.Count >= Accounts.MailsADay()) { return; }
-    SendRendered(address, mail);
+    OutgoingMail.SendRendered(address, mail);
   }
 
   /// Clear every way into `account` that was set up before its address was proven — by whoever held the password then:

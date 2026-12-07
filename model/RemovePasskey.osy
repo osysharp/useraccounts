@@ -22,6 +22,6 @@ public string RemovePasskey(string email, string credentialId, string password =
   }
   var label = key.Name;
   key.Delete();
-  SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasskeyRemoved(account, label));
+  OutgoingMail.SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.PasskeyRemoved(account, label));
   return "";
 }

@@ -25,7 +25,7 @@ partial entity User {
     this.SmsSecondStep = false;
     foreach (var spare in RecoveryCode.Where(r => r.Account == this && r.UsedAt == null).ToList()) { spare.UsedAt = now; }
     foreach (var challenge in SignInChallenge.Where(c => c.Account == this && c.UsedAt == null).ToList()) { challenge.Spend(); }
-    SendRendered(this.Email, App.Setting<AccountsSetup>().Mails.SecondFactorReset(this));
+    OutgoingMail.SendRendered(this.Email, App.Setting<AccountsSetup>().Mails.SecondFactorReset(this));
   }
 
   // ── helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -222,7 +222,7 @@ partial entity User {
     if (spare == null) { return false; }
     var left = RecoveryCode.Count(r => r.Account == this && r.UsedAt == null) - 1;
     spare.UsedAt = DateTime.UtcNow;
-    SendRendered(this.Email, App.Setting<AccountsSetup>().Mails.RecoveryCodeUsed(this, left));
+    OutgoingMail.SendRendered(this.Email, App.Setting<AccountsSetup>().Mails.RecoveryCodeUsed(this, left));
     return true;
   }
 

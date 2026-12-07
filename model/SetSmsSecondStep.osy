@@ -1,5 +1,7 @@
 namespace Osysharp.UserAccounts;
 
+using Osysharp.Mail;
+
 /// Turn a texted code on or off as the account's second step — when the app offers it (`SmsSecondStep`). On: the address,
 /// the password and a proven number. Off: the same and a code texted to that number — a password alone must never remove
 /// a second step — so with no `code` one is texted and this answers "sent". Answers "", or throws the sentence to show.
@@ -21,7 +23,7 @@ public string SetSmsSecondStep(string email, string password, bool on, string co
       // (SECURITY-INVARIANT accounts-a-factor-is-added-only-past-a-factor).
       User.ProvenPastAFactor(email, password, "", "", "");
       account.SmsSecondStep = true;
-      SendRendered(account.Email, setup.Mails.TextedStepChanged(account, true));
+      OutgoingMail.SendRendered(account.Email, setup.Mails.TextedStepChanged(account, true));
     }
     return "";
   }
@@ -36,6 +38,6 @@ public string SetSmsSecondStep(string email, string password, bool on, string co
     throw new ValidationException(OneTimeCode.WrongCode());
   }
   account.SmsSecondStep = false;
-  SendRendered(account.Email, setup.Mails.TextedStepChanged(account, false));
+  OutgoingMail.SendRendered(account.Email, setup.Mails.TextedStepChanged(account, false));
   return "";
 }

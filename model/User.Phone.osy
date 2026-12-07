@@ -32,7 +32,7 @@ partial entity User {
     }
     this.Phone = number;
     this.PhoneVerifiedAt = DateTime.UtcNow;
-    SendRendered(this.Email, App.Setting<AccountsSetup>().Mails.PhoneChanged(this, number, true));
+    OutgoingMail.SendRendered(this.Email, App.Setting<AccountsSetup>().Mails.PhoneChanged(this, number, true));
   }
 
   /// Throws the sentence to show when `account`'s number is its texted second step: that number is a factor, and moves only

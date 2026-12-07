@@ -105,7 +105,7 @@ public entity OneTimeCode {
     if (lapses.Count(e => e > anHourAgo) >= Accounts.MailsAnHour()) { return answer; }
     if (lapses.Count >= Accounts.MailsADay()) { return answer; }
     var code = account.IssueCode(CodeChannel.Email, CodePurpose.DoorCode, address);
-    SendRendered(address, setup.Mails.DoorCode(address, code), "door-" + Security.RandomId(16));
+    OutgoingMail.SendRendered(address, setup.Mails.DoorCode(address, code), "door-" + Security.RandomId(16));
     return answer;
   }
 }

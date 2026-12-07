@@ -46,7 +46,7 @@ partial entity User {
     if (mail) {
       var mails = App.Setting<AccountsSetup>().Mails;
       var link = Accounts.Link($"/verify-email/{token}");
-      SendRendered(address, askedBy != "" ? mails.VerificationAskedFor(this, address, link, code, askedBy)
+      OutgoingMail.SendRendered(address, askedBy != "" ? mails.VerificationAskedFor(this, address, link, code, askedBy)
                                           : mails.Verification(this, address, link, isChange, code),
                    "verify-" + Accounts.TokenHash(token));
     }

@@ -110,7 +110,7 @@ public workflow StepUpProof {
       var account = this.Item.Account;
       this.Item.Destination = account.Email;
       var code = account.IssueCode(CodeChannel.Email, this.Item.Purpose, account.Email);
-      SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.StepUpCode(account, code, this.Item.Purpose),
+      OutgoingMail.SendRendered(account.Email, App.Setting<AccountsSetup>().Mails.StepUpCode(account, code, this.Item.Purpose),
                    "step-up-" + this.Item.Id.ToString());
       goto Waiting;
     }
