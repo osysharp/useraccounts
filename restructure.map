@@ -64,7 +64,6 @@ Osysharp.UserAccounts.MailDoorCode -> Osysharp.UserAccounts.OneTimeCode.MailDoor
 Osysharp.UserAccounts.MailsADay -> Osysharp.UserAccounts.Accounts.MailsADay
 Osysharp.UserAccounts.MailsAnHour -> Osysharp.UserAccounts.Accounts.MailsAnHour
 Osysharp.UserAccounts.MakeManagedAccount -> Osysharp.UserAccounts.ManagedAccountRequest.Make
-Osysharp.UserAccounts.ManagedAccountsOf -> Osysharp.UserAccounts.User.ManagedAccountsOf
 Osysharp.UserAccounts.ManagedAddress -> Osysharp.UserAccounts.ManagedAccountRequest.PlaceholderAddress
 Osysharp.UserAccounts.MarkOf -> Osysharp.UserAccounts.Providers.MarkOf
 Osysharp.UserAccounts.MaskedEmail -> Osysharp.UserAccounts.Accounts.MaskedEmail
@@ -87,7 +86,6 @@ Osysharp.UserAccounts.NewEnrolment -> Osysharp.UserAccounts.User.NewEnrolment
 Osysharp.UserAccounts.NewSecondFactorSetup -> Osysharp.UserAccounts.Accounts.NewSecondFactorSetup
 Osysharp.UserAccounts.NoTrailingDot -> Osysharp.UserAccounts.User.NoTrailingDot
 Osysharp.UserAccounts.NotThroughAProvider -> Osysharp.UserAccounts.User.NotThroughAProvider
-Osysharp.UserAccounts.NumberThisAccountMayProve -> Osysharp.UserAccounts.User.NumberThisAccountMayProve
 Osysharp.UserAccounts.NumberToText -> Osysharp.UserAccounts.User.NumberToText
 Osysharp.UserAccounts.OfferedSignInProviders -> Osysharp.UserAccounts.Providers.Offered
 Osysharp.UserAccounts.PasskeyHandle -> Osysharp.UserAccounts.User.PasskeyHandle
