@@ -13,12 +13,12 @@ public entity RecoveryCode {
   [Required, MaxLength(64)] string CodeHash;
   DateTime? UsedAt;
   security {
-    allow read when IsAuthenticated || IsAuthenticator where Account == user;
-    allow read when IsAuthenticator;
-    allow create, update when IsAuthenticator;
+    allow read when IsAuthenticated || RoleGrant.IsAuthenticator where Account == user;
+    allow read when RoleGrant.IsAuthenticator;
+    allow create, update when RoleGrant.IsAuthenticator;
     // A second factor's reset spends the codes left — it reads which are unspent, never what they were.
     allow read when ResetsSecondFactor;
     allow update UsedAt when ResetsSecondFactor;
-    deny read CodeHash when !IsAuthenticator;
+    deny read CodeHash when !RoleGrant.IsAuthenticator;
   }
 }

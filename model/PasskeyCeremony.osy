@@ -22,13 +22,13 @@ public entity PasskeyCeremony {
   [Required] DateTime ExpiresAt;
   DateTime? UsedAt;
   security {
-    allow read, create, update, delete when IsAuthenticator;
+    allow read, create, update, delete when RoleGrant.IsAuthenticator;
     // A presence runs as the signed-in account: it starts and spends its own presence ceremonies, and sees no other.
     allow read when IsAuthenticated where Account == user && ActHash != null;
     allow create when IsAuthenticated where Account == user && ActHash != null && !ForAdd && UsedAt == null;
     allow update UsedAt when IsAuthenticated where Account == user && ActHash != null;
-    deny create when !IsAuthenticator except via StartPresence;
-    deny update UsedAt when !IsAuthenticator except via PresenceProof.Issue;
+    deny create when !RoleGrant.IsAuthenticator except via StartPresence;
+    deny update UsedAt when !RoleGrant.IsAuthenticator except via PresenceProof.Issue;
   }
 
   /// Start proving that the signed-in person is here, with one of their passkeys, for `act` (an approval, a seat given — what

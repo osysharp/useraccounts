@@ -210,10 +210,10 @@ What the app knows about its people goes on a type derived from `User`. Tell sig
 entity Employee : User {
   [MaxLength(60)] string Team = "";
   security {                                     // its own grants — inside the kit's rules, which still hold
-    allow read when IsAuthenticated || IsAuthenticator;
-    allow create when IsAuthenticator;
-    allow update when IsAuthenticated || IsAuthenticator where Id == user.Id;
-    allow update when IsAuthenticator;
+    allow read when IsAuthenticated || RoleGrant.IsAuthenticator;
+    allow create when RoleGrant.IsAuthenticator;
+    allow update when IsAuthenticated || RoleGrant.IsAuthenticator where Id == user.Id;
+    allow update when RoleGrant.IsAuthenticator;
   }
 }
 public class StaffKinds : AccountKinds {

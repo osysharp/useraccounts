@@ -30,7 +30,7 @@ public entity AddressChangeRequest {
   /// Who asked, as the old address's notice names them (`AskAddressFor`'s `askedBy`) — "" for the desk's own change.
   [MaxLength(255)] string AskedBy = "";
   security {
-    allow read when IsAuthenticator || ChangesAccountsFor || AsksAddressChangesFor;
+    allow read when RoleGrant.IsAuthenticator || ChangesAccountsFor || AsksAddressChangesFor;
     allow create when ChangesAccountsFor || AsksAddressChangesFor;
     deny create except via ChangeAddressFor, AskAddressFor;
   }
@@ -40,8 +40,8 @@ public entity AddressChangeRequest {
   /// not one, is the account's own, or another account already uses, and for a change with no reason.
   [Server, Authorize(ChangesAccountsFor)]
   public static void ChangeAddressFor(User account, string newAddress, string reason) {
-    var address = NormalisedEmail(newAddress);
-    if (!LooksLikeEmail(address)) { throw new ValidationException("That does not look like an email address."); }
+    var address = AccountAddress.Normalised(newAddress);
+    if (!AccountAddress.LooksValid(address)) { throw new ValidationException("That does not look like an email address."); }
     if (address == account.Email) { throw new ValidationException("That is already the account's address."); }
     if (Principal.Any(p => p.Email == address)) { throw new ValidationException("Another account already uses that address."); }
     if (reason.Trim() == "") { throw new ValidationException("Say why the address is changed — how you know it is their account."); }
@@ -66,8 +66,8 @@ public entity AddressChangeRequest {
   /// an_asked_change_of_a_proven_account_waits_for_the_new_address_and_tells_the_old).
   [Server, Authorize(AsksAddressChangesFor)]
   public static void AskAddressFor(User account, string newAddress, string reason, string askedBy) {
-    var address = NormalisedEmail(newAddress);
-    if (!LooksLikeEmail(address)) { throw new ValidationException("That does not look like an email address."); }
+    var address = AccountAddress.Normalised(newAddress);
+    if (!AccountAddress.LooksValid(address)) { throw new ValidationException("That does not look like an email address."); }
     if (address == account.Email) { throw new ValidationException("That is already the account's address."); }
     if (Principal.Any(p => p.Email == address)) { throw new ValidationException("Another account already uses that address."); }
     if (reason.Trim() == "") { throw new ValidationException("Say why the address is changed — how you know it is their account."); }

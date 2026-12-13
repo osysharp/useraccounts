@@ -26,13 +26,13 @@ public entity SignInChallenge {
   /// the platform's pending-token lifetime. Guarded by tests/provider-only.test.osy (the_challenge_token_is_unreadable).
   [MaxLength(4000)] string? PendingToken;
   security {
-    allow read, create, update when IsAuthenticator;
+    allow read, create, update when RoleGrant.IsAuthenticator;
     // A second factor's reset spends every open challenge.
     allow read when ResetsSecondFactor;
     allow update UsedAt when ResetsSecondFactor;
     allow update PendingToken when ResetsSecondFactor;
-    deny read TokenHash when !IsAuthenticator;
-    deny read PendingToken when !IsAuthenticator;
+    deny read TokenHash when !RoleGrant.IsAuthenticator;
+    deny read PendingToken when !RoleGrant.IsAuthenticator;
   }
 
   /// The texted half of a sign-in: the code sent to the account's phone for this challenge.
@@ -98,7 +98,7 @@ public entity SignInChallenge {
     if (kept == "") { return User.NotThroughAProvider(); }
     var token = Crypto.Decrypt(kept);
     var linked = Security.PendingOAuthLinkedUser(token);
-    var verified = NormalisedEmail(Security.VerifyPendingOAuthEmail(token));
+    var verified = AccountAddress.Normalised(Security.VerifyPendingOAuthEmail(token));
     var mine = (linked != null && linked.Value == this.Account.Id) || (verified != "" && verified == this.Account.Email);
     if (!mine) { return User.NotThroughAProvider(); }
     return ProviderWayOf(token);

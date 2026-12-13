@@ -24,7 +24,7 @@ public entity OneTimeCode {
   [Required] DateTime ExpiresAt;
   int Misses = 0;
   DateTime? UsedAt;
-  security { allow read, create, update when IsAuthenticator; }
+  security { allow read, create, update when RoleGrant.IsAuthenticator; }
 
   /// How long a one-time code works.
   internal static TimeSpan Lifetime() { return TimeSpan.FromMinutes(15); }
@@ -75,10 +75,10 @@ public entity OneTimeCode {
   /// tests/door-code.test.osy.
   public static SignInStep MailDoorCode(string email, string name = "") {
     var setup = App.Setting<AccountsSetup>();
-    var address = NormalisedEmail(email);
-    if (!LooksLikeEmail(address)) { throw new ValidationException("That does not look like an email address."); }
+    var address = AccountAddress.Normalised(email);
+    if (!AccountAddress.LooksValid(address)) { throw new ValidationException("That does not look like an email address."); }
     var answer = new SignInStep { MustVerify = true, Account = address };
-    if (IsUnreachableAddress(address)) { return answer; }
+    if (AccountAddress.IsUnreachable(address)) { return answer; }
     var account = User.FirstOrDefault(u => u.Email == address);
     if (account == null) {
       // Some other kind of account (not a `User`) has the address: it does not come in here, and a new `User` cannot take it.

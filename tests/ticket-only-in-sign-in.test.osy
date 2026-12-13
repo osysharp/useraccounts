@@ -24,7 +24,7 @@ void a_signed_in_account_cannot_continue_another_accounts_sign_in() {
   // Mallory reads Ada's account (any signed-in account may), and asks for the step that ends in Ada's ticket.
   runas (Mallory) {
     var ada = User.Single(u => u.Email == "ada@desk.test");
-    Assert.Contains("IsAuthenticator", Assert.Throws<NotAuthorized>(() => ada.ContinueSignIn()).Message);
+    Assert.Contains("RoleGrant.IsAuthenticator", Assert.Throws<NotAuthorized>(() => ada.ContinueSignIn()).Message);
   }
   // The control: the sign-in flow itself still continues Ada's sign-in to her ticket.
   SignInStep step = new SignInStep();
@@ -36,7 +36,7 @@ void a_signed_in_account_cannot_continue_another_accounts_sign_in() {
 void a_signed_in_account_cannot_admit_another_account() {
   runas (Mallory) {
     var ada = User.Single(u => u.Email == "ada@desk.test");
-    Assert.Contains("IsAuthenticator", Assert.Throws<NotAuthorized>(() => ada.Admit()).Message);
+    Assert.Contains("RoleGrant.IsAuthenticator", Assert.Throws<NotAuthorized>(() => ada.Admit()).Message);
   }
   // The control: the sign-in flow's own call still answers the ticket.
   string ticket = "";

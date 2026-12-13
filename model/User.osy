@@ -38,10 +38,10 @@ public entity User : Principal {
 
   // ⚠ This block is the floor every type derived from `User` stands on — one rule per kind of caller, derived exactly.
   security {
-    allow read when IsAuthenticated || IsAuthenticator;
-    allow create when IsAuthenticator || MakesAccounts;
-    allow update when IsAuthenticated || IsAuthenticator where Id == user.Id;
-    allow update when IsAuthenticator;
+    allow read when IsAuthenticated || RoleGrant.IsAuthenticator;
+    allow create when RoleGrant.IsAuthenticator || MakesAccounts;
+    allow update when IsAuthenticated || RoleGrant.IsAuthenticator where Id == user.Id;
+    allow update when RoleGrant.IsAuthenticator;
     // An administrator's reset of a lost second factor (`User.ClearSecondFactor`, run by a kit's recorded change) clears the
     // second-step columns, and no other.
     allow update TotpSecret, TotpLastStep, SecondFactorOnAt, SmsSecondStep when ResetsSecondFactor;
@@ -54,21 +54,21 @@ public entity User : Principal {
     // writes it — not the account itself, not an app's staff, not an app's subtype of `User` (the package floor
     // carries both denies to every subtype). The `when` is not optional: an unconditional deny drops the column from
     // the sign-in's own read and nobody could sign in. Guarded by tests/security.test.osy.
-    deny read PasswordHash when !IsAuthenticator;
-    deny update PasswordHash when !IsAuthenticator;
-    deny update PasswordChangedAt when !IsAuthenticator;
-    deny update PasswordSignInOff when !IsAuthenticator;
+    deny read PasswordHash when !RoleGrant.IsAuthenticator;
+    deny update PasswordHash when !RoleGrant.IsAuthenticator;
+    deny update PasswordChangedAt when !RoleGrant.IsAuthenticator;
+    deny update PasswordSignInOff when !RoleGrant.IsAuthenticator;
     // SECURITY-INVARIANT(accounts-second-factor-secret-is-the-sign-in-flows-alone): nobody but the sign-in flow reads
     // the authenticator secret — the account itself included, once it is on — or writes any of the three fields that
     // say whether a second factor guards the account. Else a borrowed session could read the secret (and mint every
     // future code), or clear it, or set one of its own. Stored sealed besides, so a backup or an operator's query is
     // not a factor either. Guarded by tests/second-factor.test.osy.
-    deny read TotpSecret when !IsAuthenticator;
-    deny update TotpSecret when !IsAuthenticator && !ResetsSecondFactor;
+    deny read TotpSecret when !RoleGrant.IsAuthenticator;
+    deny update TotpSecret when !RoleGrant.IsAuthenticator && !ResetsSecondFactor;
     // A presence spends the step its code was (`PresenceProof.Issue`), so the code proves nothing again; an administrator's
     // reset of a lost second factor (`User.ClearSecondFactor`, judged for the manager) sets it back with the rest, and an
     // erasure (`User.ForgetSecondFactorStep`, called by `User.Erase` alone) forgets it with the key.
-    deny update TotpLastStep when !IsAuthenticator && !ResetsSecondFactor
+    deny update TotpLastStep when !RoleGrant.IsAuthenticator && !ResetsSecondFactor
       except via PresenceProof.Issue, ClearSecondFactor, ForgetSecondFactorStep;
     // A presence asks the signed-in account's own password and authenticator code: these two read its own row, past the
     // masks, and answer only whether it fits (SECURITY-INVARIANT presence-proof-is-single-use-and-bound-to-its-act).
@@ -77,16 +77,16 @@ public entity User : Principal {
     // reads the stored `EmailVerifiedAt` past Osysharp.Identity's activity mask and answers a bool
     // (SECURITY-INVARIANT accounts-an-asked-change-decides-on-the-stored-proof, AssistedChange.osy).
     allow read via AddressIsProven;
-    deny update SecondFactorOnAt when !IsAuthenticator && !ResetsSecondFactor;
+    deny update SecondFactorOnAt when !RoleGrant.IsAuthenticator && !ResetsSecondFactor;
     // SECURITY-INVARIANT(accounts-phone-is-proven-by-a-code): a phone number is written by the sign-in flow alone — a number
     // for texts after a code texted to it came back, so no account can claim a number it does not hold, and with it the
     // sign-ins and the second step that number carries; a number for calls carries neither and is never texted
     // (accounts-only-a-confirmed-number-for-texts-is-texted). And another account's number is nobody's to read.
     // Guarded by tests/sms.test.osy (an_account_cannot_write_its_own_number_and_nobody_reads_anothers).
-    deny update Phone when !IsAuthenticator;
-    deny update PhoneVerifiedAt when !IsAuthenticator;
-    deny update SmsSecondStep when !IsAuthenticator && !ResetsSecondFactor;
-    deny read Phone when !IsAuthenticator where Id != user.Id;
+    deny update Phone when !RoleGrant.IsAuthenticator;
+    deny update PhoneVerifiedAt when !RoleGrant.IsAuthenticator;
+    deny update SmsSecondStep when !RoleGrant.IsAuthenticator && !ResetsSecondFactor;
+    deny read Phone when !RoleGrant.IsAuthenticator where Id != user.Id;
     // SECURITY-INVARIANT(accounts-an-address-moves-only-when-the-new-one-confirms): the address that signs in — and that a
     // reset link goes to — changes only once the NEW address has confirmed it (`ConfirmAddressChange`, SignIn.osy),
     // through the desk's recorded change (`MoveAccountForTheDesk`, called by AssistedChange.osy's run alone — which, for a
@@ -128,7 +128,7 @@ public entity User : Principal {
 
   /// The desk's recorded change moves the account to its new address — one of the three ways an account's address changes
   /// (`User`'s `deny update Email except via …`). Called by the change's own run and by nothing else: in a request, where
-  /// the caller is asked, Osysharp.Identity's `deny update Email when !IsAuthenticator` refuses the desk's own context.
+  /// the caller is asked, Osysharp.Identity's `deny update Email when !RoleGrant.IsAuthenticator` refuses the desk's own context.
   [Server, Authorize(ChangesAccountsFor)]
   public static void MoveAccountForTheDesk(AddressChangeRequest change) {
     var account = change.Account;
@@ -154,7 +154,7 @@ public entity User : Principal {
   internal static User ProvenOwner(string email, string password, string code, string passkeyToken, string passkeyResponse) {
     if (passkeyResponse != "") {
       var key = PasskeyCredential.Asserted(passkeyToken, passkeyResponse);
-      if (key.Account.Email != NormalisedEmail(email)) { throw new ValidationException("That passkey is not one of this account's."); }
+      if (key.Account.Email != AccountAddress.Normalised(email)) { throw new ValidationException("That passkey is not one of this account's."); }
       return key.Account;
     }
     var account = Accounts.Verified(email, password);

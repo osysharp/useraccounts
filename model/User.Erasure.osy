@@ -12,12 +12,12 @@ partial entity User {
 
   /// An erased account's address goes — one of the three ways an account's address changes (`User`'s
   /// `deny update Email except via …`). Called by `User.Erase` alone.
-  [Server, Authorize(IsAuthenticator)]
+  [Server, Authorize(RoleGrant.IsAuthenticator)]
   public void ForgetAddress() { this.Email = ErasedAddress(this); }
 
   /// An erased account's last used authenticator step goes with its key — one of the ways the step changes (`User`'s
   /// `deny update TotpLastStep … except via …`). Called by `User.Erase` alone.
-  [Server, Authorize(IsAuthenticator)]
+  [Server, Authorize(RoleGrant.IsAuthenticator)]
   public void ForgetSecondFactorStep() { this.TotpLastStep = -1; }
 
   /// Erase `account`: every way in, every way to reach it, and every record of how it signed in. Written as the run that

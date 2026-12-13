@@ -10,7 +10,7 @@ public entity RoleGivenAtSignup {
   RoleToldState State;
 
   security {
-    allow create when IsAuthenticator;
+    allow create when RoleGrant.IsAuthenticator;
     // The sign-in flow's own role is never "given" to anybody — the same rule People's access changes keep.
     deny create where Role == role.Authenticator;
   }

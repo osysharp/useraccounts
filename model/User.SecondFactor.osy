@@ -124,13 +124,13 @@ partial entity User {
   /// signed-in caller) that could read another account. Refused at the call, before its first statement. Guarded by
   /// tests/ticket-only-in-sign-in.test.osy. (`internal` waits for the kit's next major release, because it removes a public function.)
   /// It admits as a sign-in through no provider, so a rule that binds the account refuses it (`User.AdmitBy`).
-  [Authorize(IsAuthenticator)]
+  [Authorize(RoleGrant.IsAuthenticator)]
   public string Admit() { return this.AdmitBy(NotThroughAProvider()); }
 
   /// `User.Admit`, for a sign-in that came in `via` — the one place every kit ticket for a sign-in is issued. Refuses, before
   /// anything is stamped, an account a "Sign-in only through the provider" rule binds when `via` is not that provider with
   /// that organisation (SECURITY-INVARIANT provider-only-on-every-door).
-  [Authorize(IsAuthenticator)]
+  [Authorize(RoleGrant.IsAuthenticator)]
   internal string AdmitBy(SignInWay via) {
     var ticket = this.Mint(via);
     var at = DateTime.UtcNow;
@@ -146,7 +146,7 @@ partial entity User {
   /// 12 hours (`User.SignInHoursOf`) ends that long from now. The platform's mint holds the app's own two-step rule and hours again
   /// beneath it, and under that rule mints for no other code. Guarded by tests/sign-in-strength.test.osy and
   /// Platform.Tests SignInStrengthMintSiteGuardTests.every_kit_ticket_is_minted_in_one_place.
-  [Authorize(IsAuthenticator)]
+  [Authorize(RoleGrant.IsAuthenticator)]
   internal string Mint(SignInWay via) {
     this.RefuseOffTheRule(via);
     this.RefuseWithoutTheSecondStep(via);

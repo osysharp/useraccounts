@@ -11,7 +11,7 @@ public entity ManagedAccountAddress {
   [CreatedAt] DateTime GivenAt;
   ManagedAccountState State;                          // no default — ManagedAccountLinking owns it
   security {
-    allow read when IsAuthenticator || MakesManagedAccounts;
+    allow read when RoleGrant.IsAuthenticator || MakesManagedAccounts;
     allow create when MakesManagedAccounts;
     deny create except via Give;
   }
@@ -30,12 +30,12 @@ public entity ManagedAccountAddress {
   public static void Give(User account, string address) {
     var record = ManagedAccountRequest.FirstOrDefault(r => r.Account == account);
     if (record == null || !account.IsManaged()) { throw new ValidationException("That account already has an address of its own."); }
-    var me = CurrentPrincipal();
+    var me = Principal.Current();
     if (record.Guardian != null && (me == null || record.Guardian.Id != me.Id)) {
       throw new ValidationException("Only the person who looks after this account can give it an address.");
     }
-    var normalised = NormalisedEmail(address);
-    if (!LooksLikeEmail(normalised)) { throw new ValidationException("That does not look like an email address."); }
+    var normalised = AccountAddress.Normalised(address);
+    if (!AccountAddress.LooksValid(normalised)) { throw new ValidationException("That does not look like an email address."); }
     new ManagedAccountAddress { Account = account, Address = normalised };
   }
 }

@@ -118,7 +118,7 @@ public static class Accounts {
   [AllowAnonymous]
   public static SecondFactorSetup NewSecondFactorSetup(string email) {
     var key = Totp.NewSecret();
-    return new SecondFactorSetup { Key = key, Qr = Qr.Encode(Totp.Uri(key, AppName(), NormalisedEmail(email))) };
+    return new SecondFactorSetup { Key = key, Qr = Qr.Encode(Totp.Uri(key, AppName(), AccountAddress.Normalised(email))) };
   }
 
   /// The signed-in account's two-step sign-in, for its account page. Runs as the account itself: it reads only its own row
@@ -167,7 +167,7 @@ public static class Accounts {
   /// It says something about an ADDRESS, never about an account: a sign-up mails any address it is given (a code, or
   /// "you already have an account"), so whether mail to an address bounces is no clue to who has an account here.
   internal static string AddressMailProblem(string email) {
-    var undelivered = OutgoingMail.UndeliveredTo(NormalisedEmail(email), DateTime.UtcNow - User.VerificationLifetime());
+    var undelivered = OutgoingMail.UndeliveredTo(AccountAddress.Normalised(email), DateTime.UtcNow - User.VerificationLifetime());
     return undelivered == null ? "" : undelivered.UndeliveredSentence();
   }
 
@@ -177,7 +177,7 @@ public static class Accounts {
   /// PUBLIC for an app's own door: an `[AuthMethod]` that takes an address and a password it must check before it acts
   /// (an application form, say) asks this rather than spending a sign-in.
   public static User Verified(string email, string password) {
-    var account = User.FirstOrDefault(u => u.Email == NormalisedEmail(email));
+    var account = User.FirstOrDefault(u => u.Email == AccountAddress.Normalised(email));
     if (account == null || !account.IsActive || account.PasswordHash == null) {
       Security.VerifyPassword(password);
       throw new ValidationException("That is not your current password.");

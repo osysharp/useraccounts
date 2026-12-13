@@ -45,7 +45,7 @@ public SignInStep SignInWithProvider(string pendingToken) {
   if (verified == "") {
     throw new ValidationException("That sign-in could not be verified, or the provider has not confirmed your address — start again from the sign-in page.");
   }
-  var address = NormalisedEmail(verified);
+  var address = AccountAddress.Normalised(verified);
   var provider = Security.PendingOAuthProvider(pendingToken);
   var setup = App.Setting<AccountsSetup>();
   var account = User.FirstOrDefault(u => u.Email == address);

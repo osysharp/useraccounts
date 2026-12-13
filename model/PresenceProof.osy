@@ -31,7 +31,7 @@ public entity PresenceProof {
     allow update TakenAt when IsAuthenticated where Account == user;
     allow delete when IsAuthenticated where Account == user;
     // A sign-out everywhere, a new password and a reset second step end the account's live proofs (`EndFor`).
-    allow read, delete when IsAuthenticator || ResetsSecondFactor;
+    allow read, delete when RoleGrant.IsAuthenticator || ResetsSecondFactor;
     allow read via Spend, DropSpent, FactorSince;
     deny create except via Issue;
     deny update except via Spend;
@@ -39,7 +39,7 @@ public entity PresenceProof {
   }
 
   /// Who ends an account's live proofs: the sign-in flow, and the run that resets a second step.
-  public policy EndsPresence => IsAuthenticator || ResetsSecondFactor;
+  public policy EndsPresence => RoleGrant.IsAuthenticator || ResetsSecondFactor;
 
   /// Prove that the signed-in person is here, for `act`: a passkey answer (`passkeyToken` + `passkeyResponse`, a ceremony
   /// `PasskeyCeremony.StartPresence` began for this account and this act), or the account's password and the current code of its

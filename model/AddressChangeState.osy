@@ -13,7 +13,7 @@ namespace Osysharp.UserAccounts;
 // ⚑ WHO MAY MAKE ONE IS THE APP'S TO SAY — `ChangesAccountsFor`, nobody until the app answers it
 //   (`policy ChangesAccountsFor => IsDesk;`) — and a change is made only by `AddressChangeRequest.ChangeAddressFor`, which checks the address
 //   and the reason first (`deny create except via ChangeAddressFor`). The address itself is written by
-//   the change's run, never by the desk's own context (Osysharp.Identity's `deny update Email when !IsAuthenticator`).
+//   the change's run, never by the desk's own context (Osysharp.Identity's `deny update Email when !RoleGrant.IsAuthenticator`).
 // ⚑ A CHANGE THE NEW ADDRESS MUST PROVE (`AddressChangeRequest.AskAddressFor`) is the other kind: somebody who looks after the people moves an
 //   account WITHOUT vouching for the new address — an operator console, where nobody stands at a desk. Its run trusts the
 //   new address no more than the person's own change would: an account whose address was never proven gets the new one in

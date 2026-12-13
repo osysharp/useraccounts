@@ -30,13 +30,13 @@ partial entity User {
   /// `runas (AuthBootstrap)`. Called by a signed-in account it would sign that account in as anybody it could read; the
   /// guard refuses at the call, before the first statement (a request's run never commits, so a refused write later on
   /// would come after the ticket was already answered). Guarded by tests/ticket-only-in-sign-in.test.osy.
-  [Authorize(IsAuthenticator)]
+  [Authorize(RoleGrant.IsAuthenticator)]
   public SignInStep ContinueSignIn() { return this.ContinueSignInBy(NotThroughAProvider()); }
 
   /// `User.ContinueSignIn` for a first step that came in `via` — a provider sign-in passes the way its seal carries, and the
   /// challenge or enrolment it makes keeps it, so the ticket at the end is judged by the way this sign-in came
   /// (SECURITY-INVARIANT provider-only-on-every-door).
-  [Authorize(IsAuthenticator)]
+  [Authorize(RoleGrant.IsAuthenticator)]
   internal SignInStep ContinueSignInBy(SignInWay via) {
     // Refused before any step is made for it — no code texted, no challenge, no enrolment — and again at the ticket (`User.AdmitBy`).
     this.RefuseOffTheRule(via);
@@ -106,8 +106,8 @@ partial entity User {
   /// answer never says which addresses already have an account (SECURITY-INVARIANT accounts-sign-up-does-not-say-who-has-an-account).
   public static SignInStep SignUpAtDoor(string email, string password, string name) {
     var setup = App.Setting<AccountsSetup>();
-    var address = NormalisedEmail(email);
-    if (!LooksLikeEmail(address)) { throw new ValidationException("That does not look like an email address."); }
+    var address = AccountAddress.Normalised(email);
+    if (!AccountAddress.LooksValid(address)) { throw new ValidationException("That does not look like an email address."); }
     var problem = Accounts.PasswordProblem(password, address);
     if (problem != "") { throw new ValidationException(problem); }
     if (Principal.Any(p => p.Email == address)) {
@@ -157,7 +157,7 @@ partial entity User {
   /// one clears whatever was set on the account before its address was proven. Guarded by tests/door-code.test.osy
   /// (the_right_code_proves_the_address_and_clears_a_password_set_before_it, a_wrong_code_is_refused_and_proves_nothing).
   public static User ProveDoorCode(string email, string code) {
-    var address = NormalisedEmail(email);
+    var address = AccountAddress.Normalised(email);
     var match = OneTimeCode.Matching(Accounts.LiveCodes(CodePurpose.DoorCode, address), code);
     if (match == null || !match.Account.IsActive || match.Account.Email != address) {
       UnitOfWork.Commit();   // the miss is kept: the throw below would discard it

@@ -65,7 +65,7 @@ app.Auth = new PasswordAuth { LoginField = Email, PasswordField = PasswordHash, 
 /// Guarded by tests/signin.test.osy (every refusal answers an empty step).
 [AuthMethod]
 public SignInStep SignIn(string email, string password) {
-  var account = User.FirstOrDefault(u => u.Email == NormalisedEmail(email));
+  var account = User.FirstOrDefault(u => u.Email == AccountAddress.Normalised(email));
   if (account == null || !account.IsActive || account.PasswordHash == null) {
     Security.VerifyPassword(password);
     return new SignInStep();
@@ -87,7 +87,7 @@ public SignInStep SignIn(string email, string password) {
 /// times an hour and twenty times a day to an account (and so to its address); past that, answered "" all the same.
 [AuthMethod]
 public string RequestPasswordReset(string email) {
-  var account = User.FirstOrDefault(u => u.Email == NormalisedEmail(email));
+  var account = User.FirstOrDefault(u => u.Email == AccountAddress.Normalised(email));
   // A managed account (Managed.osy) has no address to mail: it is given one, proven, before anybody can reset it.
   if (account == null || !account.IsActive || account.IsManaged()) { return ""; }
   var now = DateTime.UtcNow;
@@ -202,8 +202,8 @@ public string ChangeEmail(string email, string currentPassword, string newEmail,
   // A bound account proves itself here with a password or a passkey — not through its provider — so it can't move its
   // address off the domain the rule binds (review S4): the same refusal `ChangePassword` gives.
   account.RefuseOffTheRule(User.NotThroughAProvider());
-  var address = NormalisedEmail(newEmail);
-  if (!LooksLikeEmail(address)) { throw new ValidationException("That does not look like an email address."); }
+  var address = AccountAddress.Normalised(newEmail);
+  if (!AccountAddress.LooksValid(address)) { throw new ValidationException("That does not look like an email address."); }
   if (!account.MayMailACheck(address)) { return ""; }
   if (address == account.Email) {
     if (account.EmailVerifiedAt == null) { account.SendCheck(address, false); }
@@ -266,10 +266,10 @@ public string CancelAddressChange(string token) {
 /// at most five times an hour and twenty a day (`User.MayMailACheck`).
 [AuthMethod]
 public string RequestVerification(string email) {
-  var account = User.FirstOrDefault(u => u.Email == NormalisedEmail(email));
+  var account = User.FirstOrDefault(u => u.Email == AccountAddress.Normalised(email));
   if (account == null || !account.IsActive || account.EmailVerifiedAt != null || account.IsManaged()) { return ""; }
   // A system account's address is one no message reaches — there is nobody to prove it.
-  if (IsUnreachableAddress(account.Email)) { return ""; }
+  if (AccountAddress.IsUnreachable(account.Email)) { return ""; }
   if (!account.MayMailACheck(account.Email)) { return ""; }
   account.SendCheck(account.Email, false);
   return "";
@@ -318,7 +318,7 @@ public SignInStep VerifyEmail(string token, string password = "", string newPass
 /// `MustConfirmPassword`, as for the link. Throws the sentence to show for a wrong or spent code.
 [AuthMethod]
 public SignInStep VerifyEmailCode(string email, string code, string password = "", string newPassword = "") {
-  var address = NormalisedEmail(email);
+  var address = AccountAddress.Normalised(email);
   var match = OneTimeCode.Matching(Accounts.LiveCodes(CodePurpose.ProveAddress, address), code);
   // A code whose link is spent — the move it was for was called off, or proven another way — is a miss like any other.
   if (match == null || match.Check == null || match.Check.UsedAt != null || !match.Account.IsActive) {

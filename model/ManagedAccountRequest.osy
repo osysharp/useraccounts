@@ -22,7 +22,7 @@ public entity ManagedAccountRequest {
   [CreatedAt] DateTime MadeAt;
   ManagedAccountState State;                          // no default — ManagedAccountMaking owns it
   security {
-    allow read when IsAuthenticator || MakesManagedAccounts;
+    allow read when RoleGrant.IsAuthenticator || MakesManagedAccounts;
     allow create when MakesManagedAccounts;
     deny create except via Make;
   }
@@ -39,7 +39,7 @@ public entity ManagedAccountRequest {
     var trimmed = name.Trim();
     if (trimmed == "") { throw new ValidationException("Give the account a name — the person's name as you know it."); }
     if (trimmed.Length > 200) { throw new ValidationException("Give a name of at most 200 characters."); }
-    return new ManagedAccountRequest { Name = trimmed, Guardian = lookAfterIt ? CurrentPrincipal() : null };
+    return new ManagedAccountRequest { Name = trimmed, Guardian = lookAfterIt ? Principal.Current() : null };
   }
 }
 

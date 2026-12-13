@@ -16,7 +16,7 @@ partial entity User {
   /// received the link or the code, or in the recorded run of the desk's `AddressChangeRequest.ChangeAddressFor` or of `AddressChangeRequest.AskAddressFor` (which
   /// replaces only an address never proven, and proves nothing: AssistedChange.osy). Guarded by
   /// tests/email.test.osy (an_address_changes_only_through_its_confirmation).
-  [Server, Authorize(IsAuthenticator)]
+  [Server, Authorize(RoleGrant.IsAuthenticator)]
   public static void ConfirmAddressChange(EmailCheck check) {
     var account = check.Account;
     if (!check.IsChange) { throw new ValidationException("That link proves an address; it does not move the account."); }

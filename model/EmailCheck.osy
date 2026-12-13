@@ -24,19 +24,19 @@ public entity EmailCheck {
   /// When the change was called off — by the old address's link, or from the account page — rather than confirmed.
   DateTime? CancelledAt;
   security {
-    allow read, create, update when IsAuthenticator;
+    allow read, create, update when RoleGrant.IsAuthenticator;
     // The account sees its own — which address a confirmation is on its way to (`Accounts.MyAddress`) — and never the hashes.
     allow read when IsAuthenticated where Account == user;
-    deny read TokenHash, CancelTokenHash when !IsAuthenticator;
+    deny read TokenHash, CancelTokenHash when !RoleGrant.IsAuthenticator;
     // …and calls off its own pending move from the account page — through `CancelMyAddressChange`, which spends it, and
     // nothing else: what a confirmation proves and where it moves the account are the sign-in flow's alone.
     allow update when IsAuthenticated where Account == user;
-    deny update Account, Email, IsChange, TokenHash, ExpiresAt, CancelTokenHash when !IsAuthenticator;
+    deny update Account, Email, IsChange, TokenHash, ExpiresAt, CancelTokenHash when !RoleGrant.IsAuthenticator;
     // The desk's move spends them too (`SpendPendingChangesForTheDesk`, from `AssistedAddressChange`'s run) — that run is
     // neither the authenticator nor the account, so without it here the person's OLD link would stay live.
     // SECURITY-INVARIANT(accounts-a-desk-move-spends-the-persons-pending-change).
-    deny update UsedAt when !IsAuthenticator except via CancelMyAddressChange, SpendPendingChangesForTheDesk;
-    deny update CancelledAt when !IsAuthenticator except via CancelMyAddressChange;
+    deny update UsedAt when !RoleGrant.IsAuthenticator except via CancelMyAddressChange, SpendPendingChangesForTheDesk;
+    deny update CancelledAt when !RoleGrant.IsAuthenticator except via CancelMyAddressChange;
   }
 
   /// The desk's recorded change spends every change of address the person had started themselves and not yet confirmed —
