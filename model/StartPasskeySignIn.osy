@@ -5,6 +5,7 @@ namespace Osysharp.UserAccounts;
 /// this browser holds for the app, so nobody types an address, and nothing about any account is in them.
 [AuthMethod]
 public PasskeyStart StartPasskeySignIn() {
+  PasskeyCeremony.RefuseWhenOff();
   var token = Security.RandomId(32);
   var now = DateTime.UtcNow;
   // The table holds only live ceremonies and recent ones: a few of the long-expired go each time one starts.

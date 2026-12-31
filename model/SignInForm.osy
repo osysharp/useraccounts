@@ -9,9 +9,10 @@ using Osysharp.Ui;
 [Composable]
 public component SignInForm(string then = "", string email = "", string password = "") {
   AccountsFacts facts = new AccountsFacts();
-  // Whether this browser can use passkeys at all — the passkey buttons show only where they can work.
+  var words = App.Setting<AccountsWords>();
+  // Whether the app offers passkeys and this browser can use them — the passkey buttons show only where they can work.
   bool passkeys = false;
-  on mount { facts = Accounts.PageFacts(); passkeys = Passkey.Supported(); }
+  on mount { facts = Accounts.PageFacts(); passkeys = facts.Passkeys && Passkey.Supported(); }
   string address = email;
   string secret = password;
   string problem = "";
@@ -108,14 +109,14 @@ public component SignInForm(string then = "", string email = "", string password
         SecondFactorEnrolment(address, "", then != "" ? then : facts.HomePath, enrolment: enrolment);
         if (passkeys) {
           Text("Or use a passkey — your phone, laptop or a security key signs you in, with no code to type.", color: Colors.TextMuted);
-          Button("Set up a passkey instead", onPress: EnrolAPasskey, size: Size.Lg);
+          Button(words.SetUpPasskeyButton != "" ? words.SetUpPasskeyButton : "Set up a passkey instead", onPress: EnrolAPasskey, size: Size.Lg);
         }
         if (problem != "") { Alert(problem, tone: Tone.Danger); }
-        Button("Back to sign in", onPress: StartAgain, tone: Tone.Ghost);
+        Button(words.BackToSignInButton != "" ? words.BackToSignInButton : "Back to sign in", onPress: StartAgain, tone: Tone.Ghost);
       } else if (proving) {
         // The password the sign-in just verified goes with the code — so its owner is not asked for it again.
         AddressCodeStep(address, then != "" ? then : facts.HomePath, password: secret);
-        Button("Back to sign in", onPress: StartAgain, tone: Tone.Ghost);
+        Button(words.BackToSignInButton != "" ? words.BackToSignInButton : "Back to sign in", onPress: StartAgain, tone: Tone.Ghost);
       } else if (challenge != "") {
         if (challengeBy == "sms") {
           Text($"We have texted a six-digit code to your phone ({texted}). Type it here — it works for fifteen minutes.", color: Colors.TextMuted);
@@ -126,8 +127,8 @@ public component SignInForm(string then = "", string email = "", string password
                 hint: "Lost your phone? Type one of your recovery codes instead.");
         }
         if (problem != "") { Alert(problem, tone: Tone.Danger); }
-        Button("Continue", onPress: SubmitCode, tone: Tone.Primary, size: Size.Lg);
-        Button("Start again", onPress: StartAgain, tone: Tone.Ghost);
+        Button(words.CodeButton != "" ? words.CodeButton : "Continue", onPress: SubmitCode, tone: Tone.Primary, size: Size.Lg);
+        Button(words.StartAgainButton != "" ? words.StartAgainButton : "Start again", onPress: StartAgain, tone: Tone.Ghost);
       } else if (byText) {
         Field("Phone number", value: phone, type: "tel", placeholder: "+46 70 123 45 67", onEnter: SendText,
               hint: "The number on your account, with its country code.");
@@ -136,27 +137,28 @@ public component SignInForm(string then = "", string email = "", string password
           Field("Code from the text", value: code, placeholder: "123 456", onEnter: SubmitTextedCode);
         }
         if (problem != "") { Alert(problem, tone: Tone.Danger); }
-        if (codeSent) { Button("Sign in", onPress: SubmitTextedCode, tone: Tone.Primary, size: Size.Lg); }
-        else { Button("Text me a code", onPress: SendText, tone: Tone.Primary, size: Size.Lg); }
-        Button("Sign in with a password instead", onPress: StartAgain, tone: Tone.Ghost);
+        if (codeSent) { Button(words.SignInButton != "" ? words.SignInButton : "Sign in", onPress: SubmitTextedCode, tone: Tone.Primary, size: Size.Lg); }
+        else { Button(words.SendTextButton != "" ? words.SendTextButton : "Text me a code", onPress: SendText, tone: Tone.Primary, size: Size.Lg); }
+        Button(words.UsePasswordButton != "" ? words.UsePasswordButton : "Sign in with a password instead", onPress: StartAgain, tone: Tone.Ghost);
       } else {
         Field("Email", value: address, type: "email", placeholder: "you@example.com", onEnter: Submit);
         Field("Password", value: secret, type: "password", onEnter: Submit);
         if (problem != "") { Alert(problem, tone: Tone.Danger); }
-        Button("Sign in", onPress: Submit, tone: Tone.Primary, size: Size.Lg);
-        if (passkeys) { Button("Sign in with a passkey", onPress: SignInWithAPasskey, size: Size.Lg); }
+        Button(words.SignInButton != "" ? words.SignInButton : "Sign in", onPress: Submit, tone: Tone.Primary, size: Size.Lg);
+        if (passkeys) { Button(words.PasskeyButton != "" ? words.PasskeyButton : "Sign in with a passkey", onPress: SignInWithAPasskey, size: Size.Lg); }
         if (facts.Providers.Count > 0) {
           Stack(gap: 2) {
             Text("or", color: Colors.TextMuted, fontSize: FontSize.Label, textAlign: TextAlign.Center);
             foreach (var p in facts.Providers) {
-              Button($"Continue with {Providers.LabelOf(facts.Marks, p)}", onPress: () => ContinueWith(p), size: Size.Lg) { Icon(Providers.MarkOf(facts.Marks, p), size: 18); }
+              Button(words.ProviderButton != "" ? words.ProviderButton.Replace("{provider}", Providers.LabelOf(facts.Marks, p)) : $"Continue with {Providers.LabelOf(facts.Marks, p)}",
+                     onPress: () => ContinueWith(p), size: Size.Lg) { Icon(Providers.MarkOf(facts.Marks, p), size: 18); }
             }
           }
         }
-        if (facts.SmsSignIn) { Button("Sign in with a text message", onPress: UseText, tone: Tone.Ghost); }
+        if (facts.SmsSignIn) { Button(words.TextMessageButton != "" ? words.TextMessageButton : "Sign in with a text message", onPress: UseText, tone: Tone.Ghost); }
         Row(gap: 4, wrap: Wrapping.Wrap) {
-          if (facts.SignupOpen) { TextLink("Create an account", to: "/sign-up"); }
-          TextLink("Forgot your password?", to: "/forgot-password", tone: Tone.Default);
+          if (facts.SignupOpen) { TextLink(words.SignUpLink != "" ? words.SignUpLink : "Create an account", to: "/sign-up"); }
+          TextLink(words.ForgotPasswordLink != "" ? words.ForgotPasswordLink : "Forgot your password?", to: "/forgot-password", tone: Tone.Default);
         }
       }
     }

@@ -298,3 +298,91 @@ void an_account_that_must_use_two_step_sign_in_may_set_up_a_passkey_instead() {
   // From now on the passkey signs the admin in — both steps at once.
   Assert.NotEqual("", SignInWithKey(key, HandleOf("root@desk.test"), 1).Ticket);
 }
+
+// ── passkeys turned off (`AccountsSetup.Passkeys = false`) ──────────────────────────────────────────────────────
+
+[Test(PasskeyDesk)]
+void with_passkeys_off_a_passkey_from_before_does_not_sign_in_and_the_password_does() {
+  var key = WebAuthn.NewTestKey();
+  AddKey("ada@desk.test", "correct-horse-1", key, "Phone", "");
+  var handle = HandleOf("ada@desk.test");
+  // Begun while passkeys were on: a sign-in, a confirmation and an add, each answered after they were turned off.
+  var signIn = ConfirmWith(key, handle, 1);
+  var confirm = ConfirmWith(key, handle, 2);
+  PasskeyAdding adding = new PasskeyAdding();
+  runas (AuthBootstrap) { adding = AddPasskey("eve@desk.test", "battery-staple-2"); }
+
+  DeskPasskeys.Stub(() => false);
+  runas (AuthBootstrap) {
+    Assert.Contains("Passkeys are turned off", Assert.Throws<ValidationException>(() => StartPasskeySignIn()).Message);
+    Assert.Contains("Passkeys are turned off", Assert.Throws<ValidationException>(() => SignInWithPasskey(signIn.Token, signIn.Options)).Message);
+    // …nor does it confirm a change, or take the password away.
+    Assert.Contains("Passkeys are turned off",
+      Assert.Throws<ValidationException>(() => ChangeEmail("ada@desk.test", "", "ada@elsewhere.test", "", confirm.Token, confirm.Options)).Message);
+    Assert.Contains("Passkeys are turned off", Assert.Throws<ValidationException>(() => RemovePassword("ada@desk.test", confirm.Token, confirm.Options)).Message);
+    // …and none is added, in either half.
+    Assert.Contains("Passkeys are turned off", Assert.Throws<ValidationException>(() => AddPasskey("eve@desk.test", "battery-staple-2")).Message);
+    Assert.Contains("Passkeys are turned off", Assert.Throws<ValidationException>(() => AddPasskey("eve@desk.test", "", "", "", "", "", adding.Token,
+                                   WebAuthn.TestCreate(WebAuthn.NewTestKey(), adding.Options, PasskeyCeremony.Origin()), "Phone")).Message);
+  }
+  Assert.Equal(0, PasskeysOf("eve@desk.test"));
+  runas (AuthBootstrap) { Assert.NotEqual("", SignIn("ada@desk.test", "correct-horse-1").Ticket); }
+
+  // The passkey was kept: turned on again, it signs in.
+  Assert.Equal(1, PasskeysOf("ada@desk.test"));
+  DeskPasskeys.Stub(() => true);
+  Assert.NotEqual("", SignInWithKey(key, handle, 3).Ticket);
+}
+
+// An admin must use two-step sign-in, and held only a passkey: their password goes on to setting an authenticator app up.
+[Test(PasskeyDesk)]
+void with_passkeys_off_an_account_that_must_use_two_step_sign_in_sets_an_authenticator_up_past_its_password() {
+  SignInStep first = new SignInStep();
+  runas (AuthBootstrap) { first = SignIn("root@desk.test", "correct-horse-9"); }
+  var key = WebAuthn.NewTestKey();
+  PasskeyAdding adding = new PasskeyAdding();
+  runas (AuthBootstrap) { adding = AddPasskey("", "", "", "", "", first.Enrolment); }
+  runas (AuthBootstrap) {
+    AddPasskey("", "", "", "", "", first.Enrolment, adding.Token, WebAuthn.TestCreate(key, adding.Options, PasskeyCeremony.Origin()), "Laptop");
+  }
+  // On, the password alone is told to use the passkey.
+  runas (AuthBootstrap) { Assert.Contains("passkey or authenticator app", Assert.Throws<ValidationException>(() => SignIn("root@desk.test", "correct-horse-9")).Message); }
+
+  DeskPasskeys.Stub(() => false);
+  SignInStep step = new SignInStep();
+  runas (AuthBootstrap) { step = SignIn("root@desk.test", "correct-horse-9"); }
+  Assert.Equal("", step.Ticket);
+  Assert.True(step.MustEnrol);
+  var totp = Accounts.NewSecondFactorSetup("root@desk.test").Key;
+  runas (AuthBootstrap) { Assert.NotEqual("", EnableSecondFactor("root@desk.test", "", totp, Totp.Code(totp), step.Enrolment).Ticket); }
+}
+
+// Nobody is sent to a passkey they cannot add or use: a refusal names two-step sign-in or the authenticator app alone.
+[Test(PasskeyDesk)]
+void with_passkeys_off_a_refusal_sends_nobody_to_a_passkey() {
+  DeskPasskeys.Stub(() => false);
+  runas (Eve) {
+    Assert.Equal("Turn on two-step sign-in to approve this.",
+                 Assert.Throws<ValidationException>(() => PresenceProof.Issue("deploy:move-1", "", "", "battery-staple-2", "123456")).Message);
+  }
+  // Two enrolments for an admin: the first sets an authenticator app up, and the second is told to use it.
+  SignInStep mine = new SignInStep();
+  runas (AuthBootstrap) { mine = SignIn("root@desk.test", "correct-horse-9"); }
+  SignInStep other = new SignInStep();
+  runas (AuthBootstrap) { other = SignIn("root@desk.test", "correct-horse-9"); }
+  var totp = Accounts.NewSecondFactorSetup("root@desk.test").Key;
+  runas (AuthBootstrap) {
+    EnableSecondFactor("", "", totp, Totp.Code(totp), mine.Enrolment);
+    Assert.Equal("This account signs in with its authenticator app — use it to go on.",
+                 Assert.Throws<ValidationException>(() => EnableSecondFactor("", "", totp, Totp.Code(totp), other.Enrolment)).Message);
+  }
+}
+
+[Test(PasskeyDesk)]
+void with_passkeys_off_the_password_removes_a_passkey() {
+  var key = WebAuthn.NewTestKey();
+  AddKey("ada@desk.test", "correct-horse-1", key, "Phone", "");
+  DeskPasskeys.Stub(() => false);
+  runas (AuthBootstrap) { RemovePasskey("ada@desk.test", WebAuthn.TestCredentialId(key), "correct-horse-1"); }
+  Assert.Equal(0, PasskeysOf("ada@desk.test"));
+}

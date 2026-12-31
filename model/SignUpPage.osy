@@ -1,4 +1,7 @@
 namespace Osysharp.UserAccounts;
 
 [Route("/sign-up")] [Title("Create an account")] [AllowAnonymous] [Render(CSR)]
-public component SignUpPage() { render { SignUpScreen(); } }
+public component SignUpPage() {
+  head { Title = App.Setting<AccountsWords>().SignUpTitle != "" ? App.Setting<AccountsWords>().SignUpTitle : "Create an account"; }
+  render { SignUpScreen(); }
+}

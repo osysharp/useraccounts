@@ -1,4 +1,7 @@
 namespace Osysharp.UserAccounts;
 
 [Route("/login")] [Title("Sign in")] [AllowAnonymous] [Render(CSR)]
-public component SignInPage() { render { SignInScreen(); } }
+public component SignInPage() {
+  head { Title = App.Setting<AccountsWords>().SignInTitle != "" ? App.Setting<AccountsWords>().SignInTitle : "Sign in"; }
+  render { SignInScreen(); }
+}

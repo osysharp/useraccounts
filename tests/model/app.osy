@@ -36,7 +36,12 @@ app.Accounts = new AccountsSetup {
   // Two-step sign-in for nobody in particular, hours at the installation's, and no provider factor — until a test says
   // (tests/sign-in-strength.test.osy).
   SecondFactorForAll = DeskStepForAll(), SignInHours = DeskSignInHours(), ProviderFactorCounts = DeskProviderFactorCounts(),
+  // People sign in with passkeys, until a test turns them off.
+  Passkeys = DeskPasskeys(),
 };
+
+// The desk's own words on the sign-in and sign-up pages: none, so the kit's show, until a test writes one.
+app.AccountsWords = new AccountsWords { ProviderButton = DeskProviderWords(), MailNotArrivedTitle = DeskBounceTitle() };
 
 /// An app's override of the sign-in rule: it binds nobody, unless a test stubs `DeskBindsItsOwn` — then desk.test
 /// accounts sign in with Google, on top of whatever the lock binds.
@@ -125,6 +130,15 @@ string DeskLogoUrl() { return ""; }
 
 /// The desk's "Sign-in only through the provider" rule — none, until a test names one (`google acme.test`).
 string DeskProviderOnly() { return ""; }
+
+/// Whether the desk takes passkeys: yes, until a test turns them off.
+bool DeskPasskeys() { return true; }
+
+/// The desk's words for a provider's button: none, until a test writes them.
+string DeskProviderWords() { return ""; }
+
+/// The desk's title over a mail that bounced: none, until a test writes one.
+string DeskBounceTitle() { return ""; }
 
 /// Whether a sign-up proves its address before it is in — no, until a test turns it on.
 bool AddressProofRequired() { return false; }

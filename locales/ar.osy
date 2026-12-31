@@ -520,7 +520,7 @@ translations ar {
   button "Use it for texts…" => "استخدمه للرسائل النصية…";
   /// AccountSettings · a description
   /// shown through SettingsSection.description
-  /// beside: "Address", "Password", "Passkeys"
+  /// beside: "Address", "Password"
   description "A code from an app on your phone after your password, so a stolen password is not enough." => "رمز من تطبيق على هاتفك بعد كلمة المرور، فلا تكفي كلمة مرور مسروقة.";
   /// AccountSettings · a description
   /// shown through SettingsSection.description
@@ -530,15 +530,17 @@ translations ar {
   description "Another account that signs you in here." => "حساب آخر يسجّل دخولك هنا.";
   /// AccountSettings · a description
   /// shown through SettingsSection.description
-  /// beside: "Address", "Passkeys", "Two-step sign-in"
+  description "Passkeys are turned off here, so these do not sign you in." => "مفاتيح المرور معطّلة هنا، لذلك لا تسجّل هذه المفاتيح دخولك.";
+  /// AccountSettings · a description
+  /// shown through SettingsSection.description
+  /// beside: "Address", "Two-step sign-in"
   description "What you sign in with, after your address." => "ما تسجّل به الدخول بعد عنوانك.";
   /// AccountSettings · a description
   /// shown through SettingsSection.description
-  /// beside: "Password", "Passkeys", "Two-step sign-in"
+  /// beside: "Password", "Two-step sign-in"
   description "Where your mail goes, and how you sign in." => "أين يصل بريدك، وكيف تسجّل الدخول.";
   /// AccountSettings · a description
   /// shown through SettingsSection.description
-  /// beside: "Address", "Password", "Two-step sign-in"
   description "Your phone, your laptop or a security key signs you in — no password, no code." => "هاتفك أو حاسوبك أو مفتاح أمان يسجّل دخولك: بلا كلمة مرور ولا رمز.";
   /// AccountSettings · a hint under a field
   /// placeholders: {facts.MinPasswordLength} = facts.MinPasswordLength (int) — {facts.MinPasswordLength} is a count: give one text per plural form
@@ -607,7 +609,7 @@ translations ar {
   label "Not confirmed" => "غير مؤكَّد";
   /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~9 characters
   /// shown through Badge.label
-  /// beside: "You sign in with your passkeys."
+  /// beside: "Your account has no password."
   label "Off" => "متوقف";
   /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~8 characters
   /// shown through Badge.label
@@ -637,6 +639,9 @@ translations ar {
   /// AccountSettings · placeholder text inside an empty field · at most ~34 characters
   /// shown through Field.placeholder
   placeholder "MacBook, iPhone, YubiKey" => "MacBook، iPhone، YubiKey";
+  /// AccountSettings · text on the page
+  /// beside: "Off"
+  text "\"Forgot your password?\" on the sign-in page mails you a link that sets one." => "رابط \"نسيت كلمة المرور؟\" في صفحة تسجيل الدخول يرسل إليك رابطًا يعيّن واحدة.";
   /// AccountSettings · text on the page
   /// placeholders: {address.Pending} = address.Pending (string)
   /// beside: "Your account moves to it when the link in that mail is opened.", "Resend"
@@ -679,6 +684,9 @@ translations ar {
   /// beside: "Off"
   text "You sign in with your passkeys." => "تسجّل الدخول بمفاتيح المرور.";
   /// AccountSettings · text on the page
+  /// beside: "Off"
+  text "Your account has no password." => "ليست لحسابك كلمة مرور.";
+  /// AccountSettings · text on the page
   /// beside: "Resend"
   text "Your account moves to it when the link in that mail is opened." => "سينتقل حسابك إليه عند فتح الرابط الموجود في تلك الرسالة.";
   /// AccountSettings · text on the page
@@ -686,15 +694,14 @@ translations ar {
   text "{twoStep.RecoveryCodesLeft} recovery codes left" => { zero: "لا توجد رموز استرداد متبقية ({twoStep.RecoveryCodesLeft})", one: "بقي رمز استرداد واحد ({twoStep.RecoveryCodesLeft})", two: "بقي رمزا استرداد ({twoStep.RecoveryCodesLeft})", few: "بقيت {twoStep.RecoveryCodesLeft} رموز استرداد", many: "بقي {twoStep.RecoveryCodesLeft} رمز استرداد", other: "بقي {twoStep.RecoveryCodesLeft} رمز استرداد" };
   /// AccountSettings · a title
   /// shown through SettingsSection.title
-  /// beside: "Password", "Passkeys", "Two-step sign-in"
+  /// beside: "Password", "Two-step sign-in"
   title "Address" => "العنوان";
   /// AccountSettings · a title
   /// shown through SettingsSection.title
-  /// beside: "Address", "Password", "Two-step sign-in"
   title "Passkeys" => "مفاتيح المرور";
   /// AccountSettings · a title
   /// shown through SettingsSection.title
-  /// beside: "Address", "Passkeys", "Two-step sign-in"
+  /// beside: "Address", "Two-step sign-in"
   title "Password" => "كلمة المرور";
   /// AccountSettings · a title
   /// shown through SettingsSection.title
@@ -704,7 +711,7 @@ translations ar {
   title "Sign in with" => "تسجيل الدخول باستخدام";
   /// AccountSettings · a title
   /// shown through SettingsSection.title
-  /// beside: "Address", "Password", "Passkeys"
+  /// beside: "Address", "Password"
   title "Two-step sign-in" => "تسجيل الدخول بخطوتين";
 
   // ── AccountStepUpMail ──
@@ -834,12 +841,12 @@ translations ar {
   button "Send a new code" => "إرسال رمز جديد";
   /// AddressCodeStep · a label (a field, a list item, a menu entry) · at most ~26 characters
   /// shown through Field.label
-  /// beside: "Confirm your email address", "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step.", "Confirm"
+  /// beside: "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step."
   label "Code from the mail" => "الرمز من البريد";
   /// AddressCodeStep · message
   /// placeholders: {address} = address (string)
   /// shown through Alert.message
-  /// beside: "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step.", "Code from the mail", "Confirm"
+  /// beside: "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step.", "Code from the mail"
   message "Check your mail at {address}." => "تحقق من بريدك على {address}.";
   /// AddressCodeStep · message
   /// placeholders: {undelivered} = undelivered (string)
@@ -848,11 +855,11 @@ translations ar {
   /// AddressCodeStep · text on the page
   text "If a new code was due, it is on its way." => "إن كان موعد رمز جديد قد حان، فهو في طريقه إليك.";
   /// AddressCodeStep · text on the page
-  /// beside: "Confirm your email address", "Code from the mail", "Confirm"
+  /// beside: "Code from the mail"
   text "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step." => "ستجد في الرسالة الخطوة التالية: رمزًا من ستة أرقام تكتبه هنا، أو رابطًا تفتحه. كلاهما يؤكد أن العنوان لك، وهذه ليست خطوة ثانية لتسجيل الدخول.";
   /// AddressCodeStep · a title
   /// shown through Alert.title
-  /// beside: "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step.", "Code from the mail", "Confirm"
+  /// beside: "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step.", "Code from the mail"
   title "Confirm your email address" => "أكّد عنوان بريدك الإلكتروني";
   /// AddressCodeStep · a title
   /// shown through Alert.title
@@ -909,11 +916,11 @@ translations ar {
   // ── ConfirmPasswordStep ──
   /// ConfirmPasswordStep · a button's label · at most ~27 characters
   /// shown through Button.label
-  /// beside: "Your password", "I did not make this account, or forgot its password"
+  /// beside: "Your password"
   button "Confirm and sign in" => "تأكيد وتسجيل الدخول";
   /// ConfirmPasswordStep · a button's label · at most ~72 characters
   /// shown through Button.label
-  /// beside: "Your password", "Confirm and sign in"
+  /// beside: "Your password"
   button "I did not make this account, or forgot its password" => "لم أُنشئ هذا الحساب، أو نسيت كلمة مروره";
   /// ConfirmPasswordStep · a button's label · at most ~23 characters
   /// shown through Button.label
@@ -922,16 +929,15 @@ translations ar {
   button "Save and sign in" => "حفظ وتسجيل الدخول";
   /// ConfirmPasswordStep · a label (a field, a list item, a menu entry) · at most ~20 characters
   /// shown through Field.label
-  /// beside: "New password", "Save and sign in"
+  /// beside: "New password"
   /// also in ResetPasswordForm
   label "The same again" => "أعد كتابتها";
   /// ConfirmPasswordStep · a label (a field, a list item, a menu entry) · at most ~19 characters
   /// shown through Field.label
-  /// beside: "Confirm and sign in", "I did not make this account, or forgot its password"
   label "Your password" => "كلمة مرورك";
   /// ConfirmPasswordStep · text on the page
   /// placeholders: {address} = address (string)
-  /// beside: "New password", "The same again", "Save and sign in"
+  /// beside: "New password", "The same again"
   text "Choose a password for {address}. The account becomes yours: any password, two-step sign-in, phone or other sign-in set up on it before is removed." => "اختر كلمة مرور لـ {address}. سيصبح الحساب لك: ستُزال أي كلمة مرور أو تسجيل دخول بخطوتين أو هاتف أو وسيلة تسجيل دخول أخرى أُعدّت عليه من قبل.";
   /// ConfirmPasswordStep · text on the page
   /// shown through problem
@@ -939,7 +945,7 @@ translations ar {
   text "The two passwords are not the same." => "كلمتا المرور غير متطابقتين.";
   /// ConfirmPasswordStep · text on the page
   /// placeholders: {address} = address (string)
-  /// beside: "Your password", "Confirm and sign in", "I did not make this account, or forgot its password"
+  /// beside: "Your password"
   text "{address} receives mail, and the account for it was made before that was confirmed. If you made it, type the password you chose." => "يستقبل {address} البريد، وقد أُنشئ الحساب الخاص به قبل تأكيد ذلك. إن كنت أنت من أنشأه، فاكتب كلمة المرور التي اخترتها.";
 
   // ── ConfirmStep ──
@@ -1234,6 +1240,11 @@ translations ar {
   /// beside: "Made"
   label "Making the account" => "جارٍ إنشاء الحساب";
 
+  // ── Osysharp.UserAccounts.PasskeyCeremony.RefuseWhenOff ──
+  /// Osysharp.UserAccounts.PasskeyCeremony.RefuseWhenOff · an error message
+  /// shown through ValidationException
+  error "Passkeys are turned off here. Sign in with your password — \"Forgot your password?\" sets one if you have none." => "مفاتيح المرور معطّلة هنا. سجّل الدخول بكلمة مرورك، وإن لم تكن لديك واحدة فعيّنها عبر \"نسيت كلمة المرور؟\".";
+
   // ── Osysharp.UserAccounts.PasskeyCeremony.StartPresence ──
   /// Osysharp.UserAccounts.PasskeyCeremony.StartPresence · an error message
   /// shown through ValidationException
@@ -1269,9 +1280,6 @@ translations ar {
   // ── Osysharp.UserAccounts.PresenceProof.Issue ──
   /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
   /// shown through ValidationException
-  error "Add a passkey or two-step sign-in to approve this." => "أضف مفتاح مرور أو تسجيل الدخول بخطوتين للموافقة على هذا.";
-  /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
-  /// shown through ValidationException
   error "That code is not right — type the newest code your app shows." => "هذا الرمز غير صحيح. اكتب أحدث رمز يعرضه تطبيقك.";
   /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
   /// shown through ValidationException
@@ -1288,6 +1296,14 @@ translations ar {
   /// Osysharp.UserAccounts.PresenceProof.RefuseAnUnfitAct · an error message
   /// shown through ValidationException
   error "That is not something presence is proven for." => "لا يمكن إثبات الحضور لهذا الإجراء.";
+
+  // ── Osysharp.UserAccounts.PresenceProof.RefuseWithoutAFactor ──
+  /// Osysharp.UserAccounts.PresenceProof.RefuseWithoutAFactor · an error message
+  /// shown through ValidationException
+  error "Add a passkey or two-step sign-in to approve this." => "أضف مفتاح مرور أو تسجيل الدخول بخطوتين للموافقة على هذا.";
+  /// Osysharp.UserAccounts.PresenceProof.RefuseWithoutAFactor · an error message
+  /// shown through ValidationException
+  error "Turn on two-step sign-in to approve this." => "فعّل تسجيل الدخول بخطوتين للموافقة على هذا.";
 
   // ── Osysharp.UserAccounts.RoleToldState ──
   /// Osysharp.UserAccounts.RoleToldState · a label (a field, a list item, a menu entry) · at most ~13 characters
@@ -1508,17 +1524,16 @@ translations ar {
   button "Turn on two-step sign-in" => "تفعيل تسجيل الدخول بخطوتين";
   /// SecondFactorEnrolment · a label (a field, a list item, a menu entry) · at most ~24 characters
   /// shown through Field.label
-  /// beside: "1. Scan this with an authenticator app — Google Authenticator, Microsoft Authenticator, 1Password, or any other.", "Or type this key into the app:", "2. Type the six-digit code the app now shows.", "Turn on two-step sign-in"
+  /// beside: "1. Scan this with an authenticator app — Google Authenticator, Microsoft Authenticator, 1Password, or any other.", "Or type this key into the app:", "2. Type the six-digit code the app now shows."
   label "Code from the app" => "الرمز من التطبيق";
   /// SecondFactorEnrolment · message
   /// shown through Alert.message
-  /// beside: "I have saved them — continue"
   message "Two-step sign-in is on." => "تسجيل الدخول بخطوتين مفعّل.";
   /// SecondFactorEnrolment · text on the page
-  /// beside: "Or type this key into the app:", "2. Type the six-digit code the app now shows.", "Code from the app", "Turn on two-step sign-in"
+  /// beside: "Or type this key into the app:", "2. Type the six-digit code the app now shows.", "Code from the app"
   text "1. Scan this with an authenticator app — Google Authenticator, Microsoft Authenticator, 1Password, or any other." => "1. امسح هذا الرمز بتطبيق مصادقة، مثل Google Authenticator أو Microsoft Authenticator أو 1Password أو أي تطبيق آخر.";
   /// SecondFactorEnrolment · text on the page
-  /// beside: "1. Scan this with an authenticator app — Google Authenticator, Microsoft Authenticator, 1Password, or any other.", "Or type this key into the app:", "Code from the app", "Turn on two-step sign-in"
+  /// beside: "1. Scan this with an authenticator app — Google Authenticator, Microsoft Authenticator, 1Password, or any other.", "Or type this key into the app:", "Code from the app"
   text "2. Type the six-digit code the app now shows." => "2. اكتب الرمز المكوّن من ستة أرقام الذي يعرضه التطبيق الآن.";
   /// SecondFactorEnrolment · text on the page
   /// beside: "0.04em"
@@ -1560,15 +1575,13 @@ translations ar {
   button "Sign in with a text message" => "تسجيل الدخول برسالة نصية";
   /// SignInForm · a button's label · at most ~17 characters
   /// shown through Button.label
-  /// beside: "Continue"
   button "Start again" => "البدء من جديد";
   /// SignInForm · a hint under a field
   /// shown through Field.hint
-  /// beside: "Sign in with a password instead"
   hint "The number on your account, with its country code." => "الرقم المرتبط بحسابك، مع رمز البلد.";
   /// SignInForm · a label (a field, a list item, a menu entry) · at most ~14 characters
   /// shown through Field.label
-  /// beside: "Email", "Sign in", "Forgot your password?"
+  /// beside: "Email"
   /// also in SignUpForm
   label "Password" => "كلمة المرور";
   /// SignInForm · a link · at most ~24 characters
@@ -1581,7 +1594,6 @@ translations ar {
   /// beside: "Code from the text"
   text "If that number may sign in here, a six-digit code is on its way. It works for fifteen minutes." => "إن كان هذا الرقم مسموحًا له بتسجيل الدخول هنا، فرمز من ستة أرقام في طريقه إليك. صالح لمدة خمس عشرة دقيقة.";
   /// SignInForm · text on the page
-  /// beside: "Set up a passkey instead"
   text "Or use a passkey — your phone, laptop or a security key signs you in, with no code to type." => "أو استخدم مفتاح مرور: هاتفك أو حاسوبك أو مفتاح أمان يسجّل دخولك، بلا رمز تكتبه.";
   /// SignInForm · text on the page
   /// shown through problem
@@ -1596,6 +1608,7 @@ translations ar {
   // ── SignInPage (/login) ──
   /// SignInPage · /login · a title
   /// shown through [Title]
+  /// also in SignInPage /login
   title "Sign in" => "تسجيل الدخول";
 
   // ── SignInScreen ──
@@ -1632,15 +1645,15 @@ translations ar {
   // ── SignUpForm ──
   /// SignUpForm · a button's label · at most ~20 characters
   /// shown through Button.label
-  /// beside: "Your name", "Email", "Password", "I already have an account"
+  /// beside: "Your name", "Email", "Password"
   button "Create account" => "إنشاء حساب";
   /// SignUpForm · a label (a field, a list item, a menu entry) · at most ~15 characters
   /// shown through Field.label
-  /// beside: "Email", "Password", "Create account", "I already have an account"
+  /// beside: "Email", "Password"
   label "Your name" => "اسمك";
   /// SignUpForm · a link · at most ~35 characters
   /// shown through TextLink.label
-  /// beside: "Your name", "Email", "Password", "Create account"
+  /// beside: "Your name", "Email", "Password"
   link "I already have an account" => "لدي حساب بالفعل";
   /// SignUpForm · a link · at most ~38 characters
   /// shown through TextLink.label
@@ -1652,16 +1665,16 @@ translations ar {
   /// SignUpForm · message
   /// placeholders: {facts.AppName} = facts.AppName (string)
   /// shown through Alert.message
-  /// beside: "I have an account — sign in"
   message "{facts.AppName} is not open for sign-up. Ask the person who runs it for an account." => "التسجيل غير متاح في {facts.AppName}. اطلب حسابًا من المسؤول عنه.";
   /// SignUpForm · placeholder text inside an empty field · at most ~31 characters
   /// shown through Field.placeholder
-  /// beside: "Email", "Password", "Create account", "I already have an account"
+  /// beside: "Email", "Password"
   placeholder "How colleagues see you" => "كيف يراك زملاؤك";
 
   // ── SignUpPage (/sign-up) ──
   /// SignUpPage · /sign-up · a title
   /// shown through [Title]
+  /// also in SignUpPage /sign-up
   title "Create an account" => "إنشاء حساب";
 
   // ── SignUpScreen ──

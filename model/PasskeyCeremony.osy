@@ -50,6 +50,15 @@ public entity PasskeyCeremony {
 
   // ── helpers ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
+  /// SECURITY-INVARIANT(accounts-passkeys-off-sign-nobody-in): with `AccountsSetup.Passkeys` off, no passkey signs in,
+  /// confirms a change or is added, however the call arrives and whenever its ceremony began: `StartPasskeySignIn`,
+  /// `AddPasskey` (both halves) and `PasskeyCredential.Asserted`, which every sign-in and confirmation answers through, ask
+  /// this first. Guarded by Platform.Tests AccountsPasskeySettingTests.Turned_off_a_passkey_does_not_sign_in.
+  internal static void RefuseWhenOff() {
+    if (App.Setting<AccountsSetup>().Passkeys) { return; }
+    throw new ValidationException("Passkeys are turned off here. Sign in with your password — \"Forgot your password?\" sets one if you have none.");
+  }
+
   /// How long a passkey ceremony may take — the browser is told the same (`WebAuthn.TimeoutMs`).
   internal static TimeSpan Lifetime() { return TimeSpan.FromMinutes(5); }
 

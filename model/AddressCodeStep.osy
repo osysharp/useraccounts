@@ -9,6 +9,7 @@ using Osysharp.Ui;
 /// `VerifyEmailCode`) does not ask for it again. Without it, the first proof asks for it or for a new one.
 [Composable]
 internal component AddressCodeStep(string address, string then, string password = "") {
+  var words = App.Setting<AccountsWords>();
   string code = "";
   string problem = "";
   SignInStep next = new SignInStep();
@@ -46,18 +47,18 @@ internal component AddressCodeStep(string address, string then, string password 
         // It names the address, and says this step CONFIRMS it: read as a second sign-in step, a code that never came
         // looks like a broken sign-in rather than a mailbox to check (measured 2026-10-13, an operator on an address
         // with no mailbox).
-        Alert($"Check your mail at {address}.", title: "Confirm your email address", tone: Tone.Default);
+        Alert($"Check your mail at {address}.", title: words.ConfirmAddressTitle != "" ? words.ConfirmAddressTitle : "Confirm your email address", tone: Tone.Default);
         Text("The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step.",
              color: Colors.TextMuted);
         if (undelivered != "") {
           Alert($"{undelivered} No code will arrive there — if the address is wrong, go back and use the right one.",
-                title: "The mail did not arrive", tone: Tone.Danger);
+                title: words.MailNotArrivedTitle != "" ? words.MailNotArrivedTitle : "The mail did not arrive", tone: Tone.Danger);
         }
         Field("Code from the mail", value: code, placeholder: "123 456", onEnter: Confirm);
         if (problem != "") { Alert(problem, tone: Tone.Danger); }
-        Button("Confirm", onPress: Confirm, tone: Tone.Primary, size: Size.Lg);
+        Button(words.ConfirmAddressButton != "" ? words.ConfirmAddressButton : "Confirm", onPress: Confirm, tone: Tone.Primary, size: Size.Lg);
         if (resent) { Text("If a new code was due, it is on its way.", color: Colors.TextMuted, fontSize: FontSize.Label); }
-        else { Button("Send a new code", onPress: Resend, tone: Tone.Ghost); }
+        else { Button(words.NewCodeButton != "" ? words.NewCodeButton : "Send a new code", onPress: Resend, tone: Tone.Ghost); }
       }
     }
   }

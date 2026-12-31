@@ -95,7 +95,7 @@ public entity PresenceProof {
       var step = User.PresenceCodeStep(code);
       if (step == -2) {
         if (PasskeyCredential.Any(p => p.Account == me)) { throw new ValidationException("This account has no authenticator app — approve with your passkey."); }
-        throw new ValidationException("Add a passkey or two-step sign-in to approve this.");
+        RefuseWithoutAFactor();
       }
       if (code.Trim() == "") { throw new ValidationException("Type the current code from your authenticator app as well."); }
       if (step < 0) {
@@ -106,7 +106,7 @@ public entity PresenceProof {
       me.TotpLastStep = step;
       way = "app";
     }
-    if (!StepCountsAsPresence(way)) { throw new ValidationException("Add a passkey or two-step sign-in to approve this."); }
+    if (!StepCountsAsPresence(way)) { RefuseWithoutAFactor(); }
     DropSpent();
     var proof = Security.RandomId(32);
     new PresenceProof { Account = me, ActHash = actHash, TokenHash = Accounts.TokenHash(proof), Way = way, CredentialId = credential,
@@ -117,6 +117,13 @@ public entity PresenceProof {
 
   /// The sentence for a presence answer to no live presence ceremony of this account and act.
   internal static string CeremonyLapsed() { return "That confirmation has expired — start again."; }
+
+  /// Always throws: the account has no factor that proves presence. While the app takes no new passkey, none is named. It
+  /// throws, and does not answer the sentence, because only a sentence in a `throw` is translated.
+  internal static void RefuseWithoutAFactor() {
+    if (!App.Setting<AccountsSetup>().Passkeys) { throw new ValidationException("Turn on two-step sign-in to approve this."); }
+    throw new ValidationException("Add a passkey or two-step sign-in to approve this.");
+  }
 
   /// Throws for an act presence is not proven for: none, or longer than `ActLength`.
   internal static void RefuseAnUnfitAct(string act) {

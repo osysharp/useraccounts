@@ -17,4 +17,6 @@ public class AccountsFacts {
   public bool Phones = false;
   public bool SmsSignIn = false;
   public bool SmsSecondStep = false;
+  /// The app lets people sign in with a passkey (`AccountsSetup.Passkeys`).
+  public bool Passkeys = true;
 }

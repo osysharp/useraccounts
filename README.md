@@ -152,8 +152,15 @@ app.Accounts = new AccountsSetup {
   Phone = new PhonePolicy(),  // derive (`ForTexts`) to say which accounts may keep a number for texts — every account by default
   LogoUrl = "",               // the app's mark on every sign-in screen: File.Url("public/brand/logo.svg"), or https
   Marks = new ProviderMarks(), // derive to give a sign-in provider's buttons its own mark (GitHub, Google, Microsoft are built in)
+  Passkeys = true,            // false: no page offers a passkey, and none signs in
 };
+
+// The app's own titles, buttons and links on the sign-in and sign-up pages. One left out shows the kit's words.
+app.AccountsWords = new AccountsWords { SignUpLink = "Make an account", SignUpTitle = "Make an account", SignUpButton = "Make it" };
 ```
+
+`model/AccountsWords.osy` lists every member with the kit's words for it. `ProviderButton` holds `{provider}` where the
+provider's name goes.
 
 On a zone, an organisation that registered its own sign-in client in Admin has it offered on its apps' sign-in pages too, after
 the app's own providers: `org:<key>`, with the label the organisation gave it ("Continue with Acme Okta") and the mark of its
@@ -250,6 +257,10 @@ name them, and remove them. An account the app requires two-step sign-in of may 
 authenticator app. Once an account has a passkey it may **turn password sign-in off**: the password is removed, so
 nothing that knows only passwords (this app's sign-in, the command line's) can sign it in. A lost device is recovered by
 another passkey, or by "Forgot your password?", whose mailed link sets a password again.
+
+An app that does without them sets `Passkeys = false` in its `AccountsSetup`: no page offers one, and the sign-in flow
+refuses them. An account that has one signs in with its password, and sets one with "Forgot your password?" if it has
+none; a passkey is then no second step. The passkeys are kept, and work again when the setting is turned back on.
 
 What holds:
 

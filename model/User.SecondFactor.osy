@@ -80,8 +80,12 @@ partial entity User {
   /// removing_a_factor_needs_a_passed_factor, an_sms_account_cannot_enable_totp_by_password,
   /// an_sms_account_cannot_add_a_passkey_by_password, a_passkey_account_cannot_add_texts_by_password,
   /// an_sms_number_moves_not_by_password) and Platform.Tests' FactorWriteGuardTests.
+  ///
+  /// A passkey counts only while the app takes passkeys (`AccountsSetup.Passkeys`): off, it can prove nothing, so an account
+  /// with nothing else is one with no factor — asking it for the passkey would shut its owner out.
   internal bool HoldsASecondFactor() {
-    return this.TotpSecret != null || PasskeyCredential.Any(p => p.Account == this);
+    if (this.TotpSecret != null) { return true; }
+    return App.Setting<AccountsSetup>().Passkeys && PasskeyCredential.Any(p => p.Account == this);
   }
 
   /// `account`, proven by its password alone — refused when it holds a second factor or a texted step, which is asked instead.
@@ -98,8 +102,10 @@ partial entity User {
     return "This account's second step is a code texted to its phone — turn texted sign-in codes off first (that texts you a code), then set this up.";
   }
 
-  /// The sentence for an account that holds a second factor and was asked for less.
+  /// The sentence for an account that holds a second factor and was asked for less. While the app takes no passkey the
+  /// factor is an authenticator app (`HoldsASecondFactor`), so no passkey is named.
   internal static string UseYourFactor() {
+    if (!App.Setting<AccountsSetup>().Passkeys) { return "This account signs in with its authenticator app — use it to go on."; }
     return "This account signs in with its passkey or authenticator app — use it to go on.";
   }
 

@@ -520,7 +520,7 @@ translations sv {
   button "Use it for texts…" => "Använd det för sms…";
   /// AccountSettings · a description
   /// shown through SettingsSection.description
-  /// beside: "Address", "Password", "Passkeys"
+  /// beside: "Address", "Password"
   description "A code from an app on your phone after your password, so a stolen password is not enough." => "En kod från en app i din telefon efter lösenordet, så att ett stulet lösenord inte räcker.";
   /// AccountSettings · a description
   /// shown through SettingsSection.description
@@ -530,15 +530,17 @@ translations sv {
   description "Another account that signs you in here." => "Ett annat konto som loggar in dig här.";
   /// AccountSettings · a description
   /// shown through SettingsSection.description
-  /// beside: "Address", "Passkeys", "Two-step sign-in"
+  description "Passkeys are turned off here, so these do not sign you in." => "Nycklar är avstängda här, så de här loggar inte in dig.";
+  /// AccountSettings · a description
+  /// shown through SettingsSection.description
+  /// beside: "Address", "Two-step sign-in"
   description "What you sign in with, after your address." => "Det du loggar in med, efter din adress.";
   /// AccountSettings · a description
   /// shown through SettingsSection.description
-  /// beside: "Password", "Passkeys", "Two-step sign-in"
+  /// beside: "Password", "Two-step sign-in"
   description "Where your mail goes, and how you sign in." => "Dit din e-post går och hur du loggar in.";
   /// AccountSettings · a description
   /// shown through SettingsSection.description
-  /// beside: "Address", "Password", "Two-step sign-in"
   description "Your phone, your laptop or a security key signs you in — no password, no code." => "Din telefon, din dator eller en säkerhetsnyckel loggar in dig: inget lösenord, ingen kod.";
   /// AccountSettings · a hint under a field
   /// placeholders: {facts.MinPasswordLength} = facts.MinPasswordLength (int) — {facts.MinPasswordLength} is a count: give one text per plural form
@@ -607,7 +609,7 @@ translations sv {
   label "Not confirmed" => "Inte bekräftad";
   /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~9 characters
   /// shown through Badge.label
-  /// beside: "You sign in with your passkeys."
+  /// beside: "Your account has no password."
   label "Off" => "Av";
   /// AccountSettings · a label (a field, a list item, a menu entry) · at most ~8 characters
   /// shown through Badge.label
@@ -637,6 +639,9 @@ translations sv {
   /// AccountSettings · placeholder text inside an empty field · at most ~34 characters
   /// shown through Field.placeholder
   placeholder "MacBook, iPhone, YubiKey" => "MacBook, iPhone, YubiKey";
+  /// AccountSettings · text on the page
+  /// beside: "Off"
+  text "\"Forgot your password?\" on the sign-in page mails you a link that sets one." => "\"Glömt lösenordet?\" på inloggningssidan mejlar dig en länk som sätter ett.";
   /// AccountSettings · text on the page
   /// placeholders: {address.Pending} = address.Pending (string)
   /// beside: "Your account moves to it when the link in that mail is opened.", "Resend"
@@ -679,6 +684,9 @@ translations sv {
   /// beside: "Off"
   text "You sign in with your passkeys." => "Du loggar in med dina nycklar.";
   /// AccountSettings · text on the page
+  /// beside: "Off"
+  text "Your account has no password." => "Ditt konto har inget lösenord.";
+  /// AccountSettings · text on the page
   /// beside: "Resend"
   text "Your account moves to it when the link in that mail is opened." => "Ditt konto flyttas dit när länken i det mejlet öppnas.";
   /// AccountSettings · text on the page
@@ -686,15 +694,14 @@ translations sv {
   text "{twoStep.RecoveryCodesLeft} recovery codes left" => { one: "{twoStep.RecoveryCodesLeft} reservkod kvar", other: "{twoStep.RecoveryCodesLeft} reservkoder kvar" };
   /// AccountSettings · a title
   /// shown through SettingsSection.title
-  /// beside: "Password", "Passkeys", "Two-step sign-in"
+  /// beside: "Password", "Two-step sign-in"
   title "Address" => "Adress";
   /// AccountSettings · a title
   /// shown through SettingsSection.title
-  /// beside: "Address", "Password", "Two-step sign-in"
   title "Passkeys" => "Nycklar";
   /// AccountSettings · a title
   /// shown through SettingsSection.title
-  /// beside: "Address", "Passkeys", "Two-step sign-in"
+  /// beside: "Address", "Two-step sign-in"
   title "Password" => "Lösenord";
   /// AccountSettings · a title
   /// shown through SettingsSection.title
@@ -704,7 +711,7 @@ translations sv {
   title "Sign in with" => "Logga in med";
   /// AccountSettings · a title
   /// shown through SettingsSection.title
-  /// beside: "Address", "Password", "Passkeys"
+  /// beside: "Address", "Password"
   title "Two-step sign-in" => "Tvåstegsinloggning";
 
   // ── AccountStepUpMail ──
@@ -834,12 +841,12 @@ translations sv {
   button "Send a new code" => "Skicka en ny kod";
   /// AddressCodeStep · a label (a field, a list item, a menu entry) · at most ~26 characters
   /// shown through Field.label
-  /// beside: "Confirm your email address", "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step.", "Confirm"
+  /// beside: "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step."
   label "Code from the mail" => "Kod från mejlet";
   /// AddressCodeStep · message
   /// placeholders: {address} = address (string)
   /// shown through Alert.message
-  /// beside: "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step.", "Code from the mail", "Confirm"
+  /// beside: "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step.", "Code from the mail"
   message "Check your mail at {address}." => "Titta i din e-post på {address}.";
   /// AddressCodeStep · message
   /// placeholders: {undelivered} = undelivered (string)
@@ -848,11 +855,11 @@ translations sv {
   /// AddressCodeStep · text on the page
   text "If a new code was due, it is on its way." => "Om det var dags för en ny kod är den på väg.";
   /// AddressCodeStep · text on the page
-  /// beside: "Confirm your email address", "Code from the mail", "Confirm"
+  /// beside: "Code from the mail"
   text "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step." => "I mejlet står vad som händer härnäst: en sexsiffrig kod att skriva in här, eller en länk att öppna. Båda bekräftar att adressen är din. Det här är inte ett andra inloggningssteg.";
   /// AddressCodeStep · a title
   /// shown through Alert.title
-  /// beside: "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step.", "Code from the mail", "Confirm"
+  /// beside: "The mail says what comes next — a six-digit code to type here, or a link to open. Either one confirms that the address is yours; this is not a second sign-in step.", "Code from the mail"
   title "Confirm your email address" => "Bekräfta din e-postadress";
   /// AddressCodeStep · a title
   /// shown through Alert.title
@@ -909,11 +916,11 @@ translations sv {
   // ── ConfirmPasswordStep ──
   /// ConfirmPasswordStep · a button's label · at most ~27 characters
   /// shown through Button.label
-  /// beside: "Your password", "I did not make this account, or forgot its password"
+  /// beside: "Your password"
   button "Confirm and sign in" => "Bekräfta och logga in";
   /// ConfirmPasswordStep · a button's label · at most ~72 characters
   /// shown through Button.label
-  /// beside: "Your password", "Confirm and sign in"
+  /// beside: "Your password"
   button "I did not make this account, or forgot its password" => "Jag skapade inte det här kontot, eller har glömt lösenordet";
   /// ConfirmPasswordStep · a button's label · at most ~23 characters
   /// shown through Button.label
@@ -922,16 +929,15 @@ translations sv {
   button "Save and sign in" => "Spara och logga in";
   /// ConfirmPasswordStep · a label (a field, a list item, a menu entry) · at most ~20 characters
   /// shown through Field.label
-  /// beside: "New password", "Save and sign in"
+  /// beside: "New password"
   /// also in ResetPasswordForm
   label "The same again" => "Samma igen";
   /// ConfirmPasswordStep · a label (a field, a list item, a menu entry) · at most ~19 characters
   /// shown through Field.label
-  /// beside: "Confirm and sign in", "I did not make this account, or forgot its password"
   label "Your password" => "Ditt lösenord";
   /// ConfirmPasswordStep · text on the page
   /// placeholders: {address} = address (string)
-  /// beside: "New password", "The same again", "Save and sign in"
+  /// beside: "New password", "The same again"
   text "Choose a password for {address}. The account becomes yours: any password, two-step sign-in, phone or other sign-in set up on it before is removed." => "Välj ett lösenord för {address}. Kontot blir ditt: alla lösenord, tvåstegsinloggning, telefon eller annan inloggning som ställts in på det tidigare tas bort.";
   /// ConfirmPasswordStep · text on the page
   /// shown through problem
@@ -939,7 +945,7 @@ translations sv {
   text "The two passwords are not the same." => "De två lösenorden är inte likadana.";
   /// ConfirmPasswordStep · text on the page
   /// placeholders: {address} = address (string)
-  /// beside: "Your password", "Confirm and sign in", "I did not make this account, or forgot its password"
+  /// beside: "Your password"
   text "{address} receives mail, and the account for it was made before that was confirmed. If you made it, type the password you chose." => "{address} tar emot e-post, och kontot för den skapades innan det bekräftades. Om du skapade det, skriv det lösenord du valde.";
 
   // ── ConfirmStep ──
@@ -1234,6 +1240,11 @@ translations sv {
   /// beside: "Made"
   label "Making the account" => "Kontot skapas";
 
+  // ── Osysharp.UserAccounts.PasskeyCeremony.RefuseWhenOff ──
+  /// Osysharp.UserAccounts.PasskeyCeremony.RefuseWhenOff · an error message
+  /// shown through ValidationException
+  error "Passkeys are turned off here. Sign in with your password — \"Forgot your password?\" sets one if you have none." => "Nycklar är avstängda här. Logga in med ditt lösenord. Har du inget sätter du ett med \"Glömt lösenordet?\".";
+
   // ── Osysharp.UserAccounts.PasskeyCeremony.StartPresence ──
   /// Osysharp.UserAccounts.PasskeyCeremony.StartPresence · an error message
   /// shown through ValidationException
@@ -1269,9 +1280,6 @@ translations sv {
   // ── Osysharp.UserAccounts.PresenceProof.Issue ──
   /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
   /// shown through ValidationException
-  error "Add a passkey or two-step sign-in to approve this." => "Lägg till en nyckel eller tvåstegsinloggning för att godkänna det här.";
-  /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
-  /// shown through ValidationException
   error "That code is not right — type the newest code your app shows." => "Koden stämmer inte. Skriv den senaste koden som appen visar.";
   /// Osysharp.UserAccounts.PresenceProof.Issue · an error message
   /// shown through ValidationException
@@ -1288,6 +1296,14 @@ translations sv {
   /// Osysharp.UserAccounts.PresenceProof.RefuseAnUnfitAct · an error message
   /// shown through ValidationException
   error "That is not something presence is proven for." => "Det går inte att bekräfta närvaro för det här.";
+
+  // ── Osysharp.UserAccounts.PresenceProof.RefuseWithoutAFactor ──
+  /// Osysharp.UserAccounts.PresenceProof.RefuseWithoutAFactor · an error message
+  /// shown through ValidationException
+  error "Add a passkey or two-step sign-in to approve this." => "Lägg till en nyckel eller tvåstegsinloggning för att godkänna det här.";
+  /// Osysharp.UserAccounts.PresenceProof.RefuseWithoutAFactor · an error message
+  /// shown through ValidationException
+  error "Turn on two-step sign-in to approve this." => "Slå på tvåstegsinloggning för att godkänna det här.";
 
   // ── Osysharp.UserAccounts.RoleToldState ──
   /// Osysharp.UserAccounts.RoleToldState · a label (a field, a list item, a menu entry) · at most ~13 characters
@@ -1508,17 +1524,16 @@ translations sv {
   button "Turn on two-step sign-in" => "Slå på tvåstegsinloggning";
   /// SecondFactorEnrolment · a label (a field, a list item, a menu entry) · at most ~24 characters
   /// shown through Field.label
-  /// beside: "1. Scan this with an authenticator app — Google Authenticator, Microsoft Authenticator, 1Password, or any other.", "Or type this key into the app:", "2. Type the six-digit code the app now shows.", "Turn on two-step sign-in"
+  /// beside: "1. Scan this with an authenticator app — Google Authenticator, Microsoft Authenticator, 1Password, or any other.", "Or type this key into the app:", "2. Type the six-digit code the app now shows."
   label "Code from the app" => "Kod från appen";
   /// SecondFactorEnrolment · message
   /// shown through Alert.message
-  /// beside: "I have saved them — continue"
   message "Two-step sign-in is on." => "Tvåstegsinloggning är på.";
   /// SecondFactorEnrolment · text on the page
-  /// beside: "Or type this key into the app:", "2. Type the six-digit code the app now shows.", "Code from the app", "Turn on two-step sign-in"
+  /// beside: "Or type this key into the app:", "2. Type the six-digit code the app now shows.", "Code from the app"
   text "1. Scan this with an authenticator app — Google Authenticator, Microsoft Authenticator, 1Password, or any other." => "1. Skanna det här med en autentiseringsapp, till exempel Google Authenticator, Microsoft Authenticator, 1Password eller någon annan.";
   /// SecondFactorEnrolment · text on the page
-  /// beside: "1. Scan this with an authenticator app — Google Authenticator, Microsoft Authenticator, 1Password, or any other.", "Or type this key into the app:", "Code from the app", "Turn on two-step sign-in"
+  /// beside: "1. Scan this with an authenticator app — Google Authenticator, Microsoft Authenticator, 1Password, or any other.", "Or type this key into the app:", "Code from the app"
   text "2. Type the six-digit code the app now shows." => "2. Skriv in den sexsiffriga kod som appen nu visar.";
   /// SecondFactorEnrolment · text on the page
   /// beside: "0.04em"
@@ -1560,15 +1575,13 @@ translations sv {
   button "Sign in with a text message" => "Logga in med sms";
   /// SignInForm · a button's label · at most ~17 characters
   /// shown through Button.label
-  /// beside: "Continue"
   button "Start again" => "Börja om";
   /// SignInForm · a hint under a field
   /// shown through Field.hint
-  /// beside: "Sign in with a password instead"
   hint "The number on your account, with its country code." => "Numret på ditt konto, med landsnummer.";
   /// SignInForm · a label (a field, a list item, a menu entry) · at most ~14 characters
   /// shown through Field.label
-  /// beside: "Email", "Sign in", "Forgot your password?"
+  /// beside: "Email"
   /// also in SignUpForm
   label "Password" => "Lösenord";
   /// SignInForm · a link · at most ~24 characters
@@ -1581,7 +1594,6 @@ translations sv {
   /// beside: "Code from the text"
   text "If that number may sign in here, a six-digit code is on its way. It works for fifteen minutes." => "Om det numret får logga in här är en sexsiffrig kod på väg. Den gäller i femton minuter.";
   /// SignInForm · text on the page
-  /// beside: "Set up a passkey instead"
   text "Or use a passkey — your phone, laptop or a security key signs you in, with no code to type." => "Eller använd en nyckel: din telefon, din dator eller en säkerhetsnyckel loggar in dig, utan någon kod att skriva.";
   /// SignInForm · text on the page
   /// shown through problem
@@ -1596,6 +1608,7 @@ translations sv {
   // ── SignInPage (/login) ──
   /// SignInPage · /login · a title
   /// shown through [Title]
+  /// also in SignInPage /login
   title "Sign in" => "Logga in";
 
   // ── SignInScreen ──
@@ -1632,15 +1645,15 @@ translations sv {
   // ── SignUpForm ──
   /// SignUpForm · a button's label · at most ~20 characters
   /// shown through Button.label
-  /// beside: "Your name", "Email", "Password", "I already have an account"
+  /// beside: "Your name", "Email", "Password"
   button "Create account" => "Skapa konto";
   /// SignUpForm · a label (a field, a list item, a menu entry) · at most ~15 characters
   /// shown through Field.label
-  /// beside: "Email", "Password", "Create account", "I already have an account"
+  /// beside: "Email", "Password"
   label "Your name" => "Ditt namn";
   /// SignUpForm · a link · at most ~35 characters
   /// shown through TextLink.label
-  /// beside: "Your name", "Email", "Password", "Create account"
+  /// beside: "Your name", "Email", "Password"
   link "I already have an account" => "Jag har redan ett konto";
   /// SignUpForm · a link · at most ~38 characters
   /// shown through TextLink.label
@@ -1652,16 +1665,16 @@ translations sv {
   /// SignUpForm · message
   /// placeholders: {facts.AppName} = facts.AppName (string)
   /// shown through Alert.message
-  /// beside: "I have an account — sign in"
   message "{facts.AppName} is not open for sign-up. Ask the person who runs it for an account." => "{facts.AppName} är inte öppen för registrering. Be den som driver den om ett konto.";
   /// SignUpForm · placeholder text inside an empty field · at most ~31 characters
   /// shown through Field.placeholder
-  /// beside: "Email", "Password", "Create account", "I already have an account"
+  /// beside: "Email", "Password"
   placeholder "How colleagues see you" => "Så som kollegor ser dig";
 
   // ── SignUpPage (/sign-up) ──
   /// SignUpPage · /sign-up · a title
   /// shown through [Title]
+  /// also in SignUpPage /sign-up
   title "Create an account" => "Skapa ett konto";
 
   // ── SignUpScreen ──

@@ -63,6 +63,12 @@ public class AccountsSetup {
   /// An account may choose a texted code as its second step after the password. Off by default. ⚠ Never the factor
   /// `SecondFactor.Required` asks for: an account the app requires a second factor of is asked for an authenticator app.
   [OrgPolicy(OrgPolicyMode.Lock, Name = "Texted code as a second step", Area = OrgPolicyArea.SignIn)] public bool SmsSecondStep = false;
+  /// People may sign in with a passkey, and add one on the account page. On by default. Off, no page offers one, and the
+  /// kit refuses a sign-in or a confirmation with one an account already has. Such an account signs in with its password,
+  /// and one that has none sets one with "Forgot your password?". A passkey is then no second step either: an account
+  /// that must use two-step sign-in and held only a passkey is taken through setting an authenticator app up, past its
+  /// password. The passkeys are kept, and sign in again when this is turned back on.
+  public bool Passkeys = true;
   /// Accounts on these domains sign in only through this provider: `<provider> <domain>[,<domain>…]`, e.g.
   /// `google acme.com,acme.se`. The provider is google or microsoft. An account whose address is on a listed domain gets
   /// a ticket only from a sign-in through that provider whose seal carries one of the listed values — a password, a reset

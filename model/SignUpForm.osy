@@ -6,6 +6,7 @@ using Osysharp.Ui;
 [Composable]
 public component SignUpForm(string then = "") {
   AccountsFacts facts = new AccountsFacts();
+  var words = App.Setting<AccountsWords>();
   on mount { facts = Accounts.PageFacts(); }
   string name = "";
   string email = "";
@@ -42,15 +43,15 @@ public component SignUpForm(string then = "") {
         SecondFactorCodeStep(challenge, then != "" ? then : facts.HomePath);
       } else if (!facts.SignupOpen) {
         Alert($"{facts.AppName} is not open for sign-up. Ask the person who runs it for an account.", tone: Tone.Default);
-        TextLink("I have an account — sign in", to: "/login");
+        TextLink(words.ClosedSignInLink != "" ? words.ClosedSignInLink : "I have an account — sign in", to: "/login");
       } else {
         Field("Your name", value: name, placeholder: "How colleagues see you");
         Field("Email", value: email, type: "email", placeholder: "you@example.com");
         Field("Password", value: password, type: "password", onEnter: Submit,
               hint: $"At least {facts.MinPasswordLength} characters.");
         if (problem != "") { Alert(problem, tone: Tone.Danger); }
-        Button("Create account", onPress: Submit, tone: Tone.Primary, size: Size.Lg);
-        TextLink("I already have an account", to: "/login");
+        Button(words.SignUpButton != "" ? words.SignUpButton : "Create account", onPress: Submit, tone: Tone.Primary, size: Size.Lg);
+        TextLink(words.HaveAccountLink != "" ? words.HaveAccountLink : "I already have an account", to: "/login");
       }
     }
   }

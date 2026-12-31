@@ -9,6 +9,7 @@ using Osysharp.Ui;
 [Composable]
 public component SecondFactorEnrolment(string email, string password, string then, string enrolment = "") {
   SecondFactorSetup setup = new SecondFactorSetup();
+  var words = App.Setting<AccountsWords>();
   string code = "";
   string problem = "";
   string ticket = "";
@@ -40,11 +41,11 @@ public component SecondFactorEnrolment(string email, string password, string the
         Text("2. Type the six-digit code the app now shows.");
         Field("Code from the app", value: code, placeholder: "123 456", onEnter: Confirm);
         if (problem != "") { Alert(problem, tone: Tone.Danger); }
-        Button("Turn on two-step sign-in", onPress: Confirm, tone: Tone.Primary, size: Size.Lg);
+        Button(words.TwoStepOnButton != "" ? words.TwoStepOnButton : "Turn on two-step sign-in", onPress: Confirm, tone: Tone.Primary, size: Size.Lg);
       } else {
         Alert("Two-step sign-in is on.", tone: Tone.Success);
         RecoveryCodeList(codes);
-        Button("I have saved them — continue", onPress: Done, tone: Tone.Primary, size: Size.Lg);
+        Button(words.CodesSavedButton != "" ? words.CodesSavedButton : "I have saved them — continue", onPress: Done, tone: Tone.Primary, size: Size.Lg);
       }
     }
   }

@@ -396,3 +396,46 @@ void a_signed_in_person_links_a_provider_on_the_page_the_provider_sends_them_to(
   Assert.Visible("GitHub now signs in to your account.");
   runas (Ada) { Assert.True(Accounts.MyProviders().Linked.Contains("GitHub")); }
 }
+
+// ── the app's own words, and passkeys turned off ────────────────────────────────────────────────────────────────
+
+[Test(Door)]
+void the_apps_words_name_the_provider_on_its_button() {
+  Providers.Offered.Stub(() => new List<string> { "GitHub" });
+  DeskProviderWords.Stub(() => "Go on with {provider}");
+  Ui.Visit("/login");
+  Assert.Visible("Go on with GitHub");
+  Assert.Hidden("Continue with GitHub");
+}
+
+[Test(Door)]
+void the_apps_words_title_a_mail_that_did_not_arrive() {
+  DeskBounceTitle.Stub(() => "Our mail came back");
+  AddressProofRequired.Stub(() => true);
+  AddressMailProblems.Stub(a => new List<string> { "Mail to nils@desk.test bounced (Permanent General: no such mailbox)." });
+  SignUpAs("Nils", "nils@desk.test", "a-long-password");
+  Assert.Visible("Our mail came back");
+  Assert.Hidden("The mail did not arrive");
+}
+
+[Test(Door)]
+void with_passkeys_off_the_account_page_says_the_ones_kept_sign_nobody_in() {
+  runas (AuthBootstrap) {
+    new PasskeyCredential { Account = User.Single(u => u.Email == "ada@desk.test"), CredentialId = "kept", PublicKey = "kept", Name = "MacBook",
+                            CreatedAt = DateTime.UtcNow };
+  }
+  DeskPasskeys.Stub(() => false);
+  SignInAs("ada@desk.test", "correct-horse-1");
+  Assert.Visible("Welcome to the desk");
+  Ui.Visit("/account");
+  Assert.Visible("MacBook");
+  Assert.Visible("Passkeys are turned off here, so these do not sign you in.");
+  Assert.Hidden("This browser cannot make passkeys.");
+  Ui.Click("Remove…");
+  Ui.Fill("Current password", "correct-horse-1");
+  Ui.Click("Confirm");
+  Assert.Visible("\"MacBook\" no longer signs in to your account.");
+  // With none kept, there is no section about passkeys at all.
+  Assert.Hidden("Passkeys are turned off here, so these do not sign you in.");
+  Assert.Hidden("Remove…");
+}

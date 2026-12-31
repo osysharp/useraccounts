@@ -13,6 +13,7 @@ using Osysharp.Mail;
 public PasskeyAdding AddPasskey(string email, string password = "", string code = "", string passkeyToken = "",
                                 string passkeyResponse = "", string enrolment = "", string addToken = "",
                                 string addResponse = "", string name = "") {
+  PasskeyCeremony.RefuseWhenOff();
   var now = DateTime.UtcNow;
   if (addToken == "") {
     var owner = enrolment != "" ? User.Enrolling(enrolment) : User.ProvenPastAFactor(email, password, code, passkeyToken, passkeyResponse);

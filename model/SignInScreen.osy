@@ -26,5 +26,6 @@ namespace Osysharp.UserAccounts;
 
 [Composable]
 public component SignInScreen() {
-  render { AccountsFrame("Sign in") { SignInForm(); } }
+  var words = App.Setting<AccountsWords>();
+  render { AccountsFrame(words.SignInTitle != "" ? words.SignInTitle : "Sign in") { SignInForm(); } }
 }

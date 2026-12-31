@@ -18,10 +18,11 @@ public component AccountSettings() {
   ProviderFacts providers = new ProviderFacts();
   PhoneFacts phone = new PhoneFacts();
   PasskeysFacts keys = new PasskeysFacts();
+  // Whether the app offers passkeys and this browser can use them.
   bool passkeys = false;
   on mount {
     facts = Accounts.PageFacts(); twoStep = Accounts.MySecondFactor(); address = Accounts.MyAddress(); providers = Accounts.MyProviders(); phone = Accounts.MyPhone();
-    keys = Accounts.MyPasskeys(); passkeys = Passkey.Supported();
+    keys = Accounts.MyPasskeys(); passkeys = facts.Passkeys && Passkey.Supported();
   }
   var me = Session.CurrentUser;
 
@@ -273,7 +274,10 @@ public component AccountSettings() {
           }
           SettingsSection("Password", description: "What you sign in with, after your address.") {
             Stack(gap: 3, pb: 5) {
-            if (keys.PasswordOff) {
+            if (keys.PasswordOff && !facts.Passkeys) {
+              Row(gap: 2, align: Align.Center) { Badge("Off", tone: Tone.Default); Text("Your account has no password.", color: Colors.TextMuted); }
+              Text("\"Forgot your password?\" on the sign-in page mails you a link that sets one.", fontSize: FontSize.Caption, color: Colors.TextMuted);
+            } else if (keys.PasswordOff) {
               Row(gap: 2, align: Align.Center) { Badge("Off", tone: Tone.Default); Text("You sign in with your passkeys.", color: Colors.TextMuted); }
               Text("Lost every device with a passkey? \"Forgot your password?\" on the sign-in page mails you a link that sets one again.",
                    fontSize: FontSize.Caption, color: Colors.TextMuted);
@@ -282,27 +286,29 @@ public component AccountSettings() {
             }
             }
           }
-          SettingsSection("Passkeys", description: "Your phone, your laptop or a security key signs you in — no password, no code.") {
-            Stack(gap: 3, pb: 5) {
-            if (keys.Passkeys.Count == 0) { Text("No passkeys yet.", color: Colors.TextMuted); }
-            foreach (var k in keys.Passkeys) {
-              Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
-                Stack(gap: 0, grow: 1) {
-                  Text(k.Name, fontWeight: FontWeight.Semibold);
-                  Text(AccountWords.PasskeyLine(k), fontSize: FontSize.Caption, color: Colors.TextMuted);
+          if (facts.Passkeys || keys.Passkeys.Count > 0) {
+            SettingsSection("Passkeys", description: facts.Passkeys ? "Your phone, your laptop or a security key signs you in — no password, no code." : "Passkeys are turned off here, so these do not sign you in.") {
+              Stack(gap: 3, pb: 5) {
+              if (keys.Passkeys.Count == 0) { Text("No passkeys yet.", color: Colors.TextMuted); }
+              foreach (var k in keys.Passkeys) {
+                Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+                  Stack(gap: 0, grow: 1) {
+                    Text(k.Name, fontWeight: FontWeight.Semibold);
+                    Text(AccountWords.PasskeyLine(k), fontSize: FontSize.Caption, color: Colors.TextMuted);
+                  }
+                  if (k.BackedUp) { Badge("Synced", tone: Tone.Default); }
+                  Button("Rename…", onPress: () => OpenPasskey("passkey-rename", k), size: Size.Sm, tone: Tone.Ghost);
+                  Button("Remove…", onPress: () => OpenPasskey("passkey-remove", k), size: Size.Sm, tone: Tone.Ghost);
                 }
-                if (k.BackedUp) { Badge("Synced", tone: Tone.Default); }
-                Button("Rename…", onPress: () => OpenPasskey("passkey-rename", k), size: Size.Sm, tone: Tone.Ghost);
-                Button("Remove…", onPress: () => OpenPasskey("passkey-remove", k), size: Size.Sm, tone: Tone.Ghost);
               }
-            }
-            Row(gap: 2, wrap: Wrapping.Wrap) {
-              if (passkeys) { Button("Add a passkey…", onPress: () => Open("passkey-add")); }
-              if (passkeys && keys.Passkeys.Count > 0 && !keys.PasswordOff) {
-                Button("Turn off password sign-in…", onPress: () => Open("password-remove"), tone: Tone.Ghost);
+              Row(gap: 2, wrap: Wrapping.Wrap) {
+                if (passkeys) { Button("Add a passkey…", onPress: () => Open("passkey-add")); }
+                if (passkeys && keys.Passkeys.Count > 0 && !keys.PasswordOff) {
+                  Button("Turn off password sign-in…", onPress: () => Open("password-remove"), tone: Tone.Ghost);
+                }
               }
-            }
-            if (!passkeys) { Text("This browser cannot make passkeys.", fontSize: FontSize.Caption, color: Colors.TextMuted); }
+              if (facts.Passkeys && !passkeys) { Text("This browser cannot make passkeys.", fontSize: FontSize.Caption, color: Colors.TextMuted); }
+              }
             }
           }
           SettingsSection("Two-step sign-in", description: "A code from an app on your phone after your password, so a stolen password is not enough.") {
@@ -312,7 +318,7 @@ public component AccountSettings() {
               if (twoStep.On) { Text($"{twoStep.RecoveryCodesLeft} recovery codes left", color: Colors.TextMuted); }
             }
             // A passkey is both steps at once, so an account the app requires a second step of is not owed one while it has a passkey.
-            if (!twoStep.On && twoStep.Required && keys.Passkeys.Count == 0) { Alert($"{facts.AppName} asks for two-step sign-in on your account.", tone: Tone.Warning); }
+            if (!twoStep.On && twoStep.Required && (keys.Passkeys.Count == 0 || !facts.Passkeys)) { Alert($"{facts.AppName} asks for two-step sign-in on your account.", tone: Tone.Warning); }
             Row(gap: 2, wrap: Wrapping.Wrap) {
               if (!twoStep.On) {
                 Button("Set up two-step sign-in…", onPress: () => Open("two-step-on"));
@@ -394,7 +400,7 @@ public component AccountSettings() {
               } else if (step == "confirm") {
                 Text(change == "phone" && phoneUse == PhoneUse.Calls ? AccountWords.PhoneForCallsLine(newPhone) : AccountWords.ConfirmLine(change, newEmail, newPhone, provider),
                      color: Colors.TextMuted);
-                if (change == "password-remove" || (keys.PasswordOff && AccountWords.IsPasskeyChange(change))) {
+                if (change == "password-remove" || (keys.PasswordOff && facts.Passkeys && AccountWords.IsPasskeyChange(change))) {
                   // Nothing to type: one of the account's passkeys says it is you.
                 } else if (twoStep.On && (AccountWords.AsksForCode(change) || (change == "phone" && phoneUse == PhoneUse.Calls))) {
                   Field("Current password", value: current, type: "password", autoFocus: !codeFirst);
@@ -433,7 +439,7 @@ public component AccountSettings() {
                   Button(change == "password-remove" || keys.PasswordOff ? "Confirm with a passkey" : "Use a passkey instead",
                          onPress: ConfirmWithPasskey, tone: change == "password-remove" || keys.PasswordOff ? Tone.Primary : Tone.Default);
                 }
-                if (change != "password-remove" && !(keys.PasswordOff && AccountWords.IsPasskeyChange(change))) {
+                if (change != "password-remove" && !(keys.PasswordOff && facts.Passkeys && AccountWords.IsPasskeyChange(change))) {
                   Button((change == "phone" && phoneUse == PhoneUse.Texts) || change == "texted-off" ? "Text me a code" : "Confirm",
                          onPress: Confirm, tone: Tone.Primary);
                 }

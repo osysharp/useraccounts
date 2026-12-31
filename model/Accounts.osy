@@ -42,7 +42,7 @@ public static class Accounts {
       AppName = Accounts.AppName(), SignupOpen = setup.SignupOpen, MinPasswordLength = setup.MinPasswordLength,
       HomePath = setup.HomePath, LogoUrl = setup.LogoUrl, Providers = Providers.Offered(),
       Phones = PhonesOffered(), SmsSignIn = setup.SmsSignIn, SmsSecondStep = setup.SmsSecondStep,
-      Marks = Providers.MarksOf(Providers.Offered()),
+      Marks = Providers.MarksOf(Providers.Offered()), Passkeys = setup.Passkeys,
     };
   }
 

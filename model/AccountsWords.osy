@@ -1,0 +1,71 @@
+namespace Osysharp.UserAccounts;
+
+/// The app's own text for the titles, buttons and links of the sign-in and sign-up pages:
+/// `app.AccountsWords = new AccountsWords { SignUpLink = "Make an account" };`. A member left "" shows the kit's words, in
+/// the reader's language; text the app sets is the app's to translate, as any text it writes is.
+///
+/// A setting of its own, and not members of `AccountsSetup`: a page reads it with no round trip, so the kit's words never
+/// show first. It is sent to every visitor's browser.
+[AppSetting("AccountsWords", Browser = true)]
+public class AccountsWords {
+  // The sign-in page.
+
+  /// "Sign in". The sign-in page's title: its heading, and the browser tab.
+  public string SignInTitle = "";
+  /// "Sign in".
+  public string SignInButton = "";
+  /// "Sign in with a passkey".
+  public string PasskeyButton = "";
+  /// "Continue with {provider}". `{provider}` stands for the provider's name.
+  public string ProviderButton = "";
+  /// "Sign in with a text message".
+  public string TextMessageButton = "";
+  /// "Create an account". The link to the sign-up page.
+  public string SignUpLink = "";
+  /// "Forgot your password?"
+  public string ForgotPasswordLink = "";
+  /// "Text me a code".
+  public string SendTextButton = "";
+  /// "Sign in with a password instead".
+  public string UsePasswordButton = "";
+  /// "Continue". The button under a two-step code.
+  public string CodeButton = "";
+  /// "Start again". The way back from a two-step code.
+  public string StartAgainButton = "";
+  /// "Back to sign in".
+  public string BackToSignInButton = "";
+  /// "Set up a passkey instead". Beside setting two-step sign-in up.
+  public string SetUpPasskeyButton = "";
+
+  // The sign-up page.
+
+  /// "Create an account". The sign-up page's title: its heading, and the browser tab.
+  public string SignUpTitle = "";
+  /// "Create account".
+  public string SignUpButton = "";
+  /// "I already have an account". The link back to the sign-in page.
+  public string HaveAccountLink = "";
+  /// "I have an account — sign in". The same link when sign-up is closed.
+  public string ClosedSignInLink = "";
+
+  // The steps either page may go on to, wherever the kit shows them.
+
+  /// "Confirm your email address". The title over "Check your mail at …".
+  public string ConfirmAddressTitle = "";
+  /// "Confirm".
+  public string ConfirmAddressButton = "";
+  /// "The mail did not arrive". The title over what the carrier said of a mail that bounced.
+  public string MailNotArrivedTitle = "";
+  /// "Send a new code".
+  public string NewCodeButton = "";
+  /// "Turn on two-step sign-in".
+  public string TwoStepOnButton = "";
+  /// "I have saved them — continue". Under the recovery codes.
+  public string CodesSavedButton = "";
+  /// "Confirm and sign in". An account made before its address was proven: its password is typed again.
+  public string ConfirmPasswordButton = "";
+  /// "I did not make this account, or forgot its password". …or a new one is chosen.
+  public string ChoosePasswordButton = "";
+  /// "Save and sign in".
+  public string SavePasswordButton = "";
+}

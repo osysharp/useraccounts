@@ -2,5 +2,6 @@ namespace Osysharp.UserAccounts;
 
 [Composable]
 public component SignUpScreen() {
-  render { AccountsFrame("Create an account") { SignUpForm(); } }
+  var words = App.Setting<AccountsWords>();
+  render { AccountsFrame(words.SignUpTitle != "" ? words.SignUpTitle : "Create an account") { SignUpForm(); } }
 }
